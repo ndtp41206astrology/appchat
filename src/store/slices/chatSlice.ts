@@ -54,7 +54,7 @@ export const chatSlice = createSlice({
       state.messages = [];
       state.page = 0;
       state.hasMore = true;
-      state.isLoading = Boolean(action.payload);
+      state.isLoading = false;
       state.isLoadingOlder = false;
     },
     setMessages(state, action: PayloadAction<ChatMessage[]>) {
