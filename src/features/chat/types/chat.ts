@@ -4,6 +4,6 @@ export interface Conversation {
   actionTime: string;
   lastMessage?: string;
   unreadCount?: number;
-  avatar: string;
+  avatar?: string;
 }
 export type TabType = 'all' | 'personal' | 'group' ;

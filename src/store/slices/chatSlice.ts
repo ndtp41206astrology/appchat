@@ -9,7 +9,7 @@ export interface ChatMessage {
   type: 0 | 1;
 }
 
-export interface Conversation {
+export interface ChatConversation {
   id: string;
   name: string;
   type: 0 | 1;
@@ -19,8 +19,9 @@ export interface Conversation {
 
 interface ChatState {
   activeConversationId: string | null;
-  conversations: Conversation[];
+  conversations: ChatConversation[];
   messages: ChatMessage[];
+  messagesByConversation: Record<string, ChatMessage[]>;
   isLoading: boolean;
   isLoadingOlder: boolean;
   hasMore: boolean;
@@ -37,6 +38,7 @@ const initialState: ChatState = {
     { id: 'minhtran', name: 'Minh Trần', type: 0, lastMessage: 'Cảm ơn bạn!' },
   ],
   messages: [],
+  messagesByConversation: {},
   isLoading: false,
   isLoadingOlder: false,
   hasMore: true,
@@ -49,24 +51,50 @@ export const chatSlice = createSlice({
   name: 'chat',
   initialState,
   reducers: {
+    setConversations(state, action: PayloadAction<ChatConversation[]>) {
+      state.conversations = action.payload;
+    },
     selectConversation(state, action: PayloadAction<string | null>) {
       state.activeConversationId = action.payload;
-      state.messages = [];
-      state.page = 0;
-      state.hasMore = true;
+      state.messages = action.payload ? [... (state.messagesByConversation[action.payload] || [])] : state.messages;
+      state.page = state.messages.length ? 1 : 0;
+      state.hasMore = state.messages.length >= state.pageSize;
       state.isLoading = false;
       state.isLoadingOlder = false;
     },
     setMessages(state, action: PayloadAction<ChatMessage[]>) {
       state.messages = action.payload;
+
+      if (state.activeConversationId) {
+        state.messagesByConversation[state.activeConversationId] = action.payload;
+      }
       state.isLoading = false;
       state.isLoadingOlder = false;
       state.page = action.payload.length ? 1 : 0;
       state.hasMore = action.payload.length >= state.pageSize;
     },
     appendMessage(state, action: PayloadAction<ChatMessage>) {
-      if (!state.messages.some((message) => message.id === action.payload.id)) {
-        state.messages.push(action.payload);
+      const message = action.payload;
+      const conversationId = message.to
+      if (state.messagesByConversation [conversationId]) {
+        state.messagesByConversation[conversationId].push(message);
+      }
+      const history = state.messagesByConversation[conversationId];
+
+      if (!history.some((item) => item.id === message.id)) {
+        history.push(message);
+      }
+
+      if (state.activeConversationId === conversationId) {
+        state.messages = [...history];
+      }
+
+      const conversation = state.conversations.find(
+        (item) => item.id === conversationId
+      );
+
+      if (conversation) {
+        conversation.lastMessage = message.mes;
       }
     },
     prependMessages(state, action: PayloadAction<ChatMessage[]>) {
@@ -82,5 +110,5 @@ export const chatSlice = createSlice({
   },
 });
 
-export const { selectConversation, setMessages, appendMessage, prependMessages, setLoading, setLoadingOlder, setHasMore } = chatSlice.actions;
+export const { setConversations, selectConversation, setMessages, appendMessage, prependMessages, setLoading, setLoadingOlder, setHasMore } = chatSlice.actions;
 export default chatSlice.reducer;
