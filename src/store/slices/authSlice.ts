@@ -1,6 +1,5 @@
 import {createSlice, type PayloadAction} from '@reduxjs/toolkit';
 import type {RootState} from "../ index.ts";
-import type {Root} from "react-dom/client";
 
 export interface User {
     username: string;
