@@ -12,9 +12,12 @@
   "dependencies": {
     "@reduxjs/toolkit": "^2.13.0",
     "@tailwindcss/vite": "^4.3.3",
+    "i18next": "^27.1.1",
+    "i18next-browser-languagedetector": "^8.3.0",
     "lucide-react": "^1.70.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-i18next": "^18.0.1",
     "react-redux": "^9.3.1",
     "react-router-dom": "^7.18.5",
     "tailwindcss": "^4.3.3"

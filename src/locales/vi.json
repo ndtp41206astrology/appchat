@@ -1,0 +1,15 @@
+{
+  "auth": {
+    "register_title": "Đăng ký",
+    "username_label": "Tên đăng nhập",
+    "username_placeholder": "Nhập tên người dùng",
+    "password_label": "Mật khẩu",
+    "password_placeholder": "Nhập mật khẩu của bạn",
+    "confirm_password_label": "Nhập lại mật khẩu",
+    "confirm_password_placeholder": "Nhập lại mật khẩu",
+    "registering": "Đang đăng ký...",
+    "register_button": "Đăng ký",
+    "already_have_account": "Bạn đã có tài khoản?",
+    "login_link": "Đăng nhập"
+  }
+}

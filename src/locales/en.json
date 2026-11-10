@@ -1,0 +1,16 @@
+{
+  "auth": {
+    "register_title": "Sign Up",
+    "username_label": "Username",
+    "username_placeholder": "Enter your username",
+    "password_label": "Password",
+    "password_placeholder": "Enter your password",
+    "confirm_password_label": "Confirm Password",
+    "confirm_password_placeholder": "Re-enter your password",
+    "registering": "Signing up...",
+    "register_button": "Sign Up",
+    "already_have_account": "Already have an account?",
+    "login_link": "Log In"
+  }
+
+}
