@@ -1,7 +1,8 @@
-import React from "react";
-import { useTheme } from "../../hooks/useTheme";
 
-export const ThemeToggle: React.FC = () => {
+import { Sun, Moon } from "lucide-react";
+import { useTheme } from "../../hooks/useTheme.ts";
+
+export const ThemeToggle = () => {
     const { theme, toggleTheme } = useTheme();
 
     return (
@@ -9,14 +10,18 @@ export const ThemeToggle: React.FC = () => {
             type="button"
             onClick={toggleTheme}
             aria-label="Chuyển đổi giao diện sáng/tối"
-            className="p-2 rounded-xl transition-all duration-200 border
-                 bg-white text-gray-700 border-gray-200 hover:bg-gray-100
-                 dark:bg-gray-800 dark:text-yellow-400 dark:border-gray-700 dark:hover:bg-gray-700"
+            title={theme === "dark" ? "Light Mode" : "Dark Mode"}
+            className="flex h-10 w-10 items-center justify-center rounded-lg
+                border border-[var(--border)]
+                bg-[var(--card-bg)] text-[var(--text-h)]
+                transition-all duration-200
+                hover:border-[var(--accent)]
+                hover:text-[var(--accent)]"
         >
             {theme === "dark" ? (
-                <span className="text-lg">☀️</span>
+                <Sun size={19} />
             ) : (
-                <span className="text-lg">🌙</span>
+                <Moon size={19} />
             )}
         </button>
     );

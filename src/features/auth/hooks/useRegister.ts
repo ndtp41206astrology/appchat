@@ -19,8 +19,7 @@ export const useRegister = () => {
     const [isLoading, setIsLoading] = useState(false);
     const [successMessage, setSuccessMessage] = useState('');
 
-    const usernameRef = useRef(username);
-    usernameRef.current = username;
+    const usernameRef = useRef('');
 
     useEffect(() => {
         websocketService.connect();
@@ -61,7 +60,11 @@ export const useRegister = () => {
 
         setIsLoading(true);
         setErrors({});
-        const sent = websocketService.send("REGISTER", {user: username.trim(), pass: password});
+
+        const trimU = username.trim();
+        usernameRef.current = trimU;
+
+        const sent = websocketService.send("REGISTER", {user: trimU, pass: password});
 
         if (!sent) {
             setIsLoading(false);
