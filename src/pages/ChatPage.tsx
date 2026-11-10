@@ -3,29 +3,21 @@ import { useChat } from "../features/chat/hooks/useChat";
 import { ChatHeader } from "../features/chat/components/ChatHeader";
 import { MessageComposer } from "../features/chat/components/MessageComposer";
 import { WelcomeState } from "../features/chat/components/WelcomeState";
-import { ChatSidebar } from "../features/chat/components/ChatSidebar";
+import {Sidebar} from "../features/chat/components/Sidebar.tsx";
 
 export const ChatPage = () => {
   const {
-    conversations,
-    activeConversationId,
     messages,
     isLoading,
     isLoadingOlder,
     currentUsername,
     conversation,
     conversationIndex,
-    handleSelectConversation,
     handleSendMessage,
   } = useChat();
   return (
     <section className="chat-workspace" aria-label="Không gian trò chuyện">
-      <ChatSidebar
-        conversations={conversations}
-        activeConversationId={activeConversationId}
-        currentUsername={currentUsername}
-        onSelectConversation={handleSelectConversation}
-      />
+      <Sidebar />
 
       <section className="chat-panel">
         {conversation ? (
