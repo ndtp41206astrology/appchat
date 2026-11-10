@@ -33,6 +33,13 @@ const initialState: AuthState = {
     error: null,
 }
 
+export interface FormErrors {
+    username?: string;
+    password?: string;
+    confirmPassword?: string;
+    serverError?: string;
+}
+
 export const authSlice = createSlice({
     name: 'auth',
     initialState,
@@ -82,6 +89,7 @@ export const authSlice = createSlice({
 
     },
 })
+
 
 export const {
     setLoading,
