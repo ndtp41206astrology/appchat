@@ -1,0 +1,29 @@
+{
+  "auth": {
+    "register_title": "Đăng ký",
+    "login_title": "Đăng nhập",
+    "username_label": "Tên đăng nhập",
+    "username_placeholder": "Nhập tên người dùng",
+    "password_label": "Mật khẩu",
+    "password_placeholder": "Nhập mật khẩu của bạn",
+    "confirm_password_label": "Nhập lại mật khẩu",
+    "confirm_password_placeholder": "Nhập lại mật khẩu",
+    "registering": "Đang đăng ký...",
+    "register_button": "Đăng ký",
+    "logging_in": "Đang đăng nhập...",
+    "already_have_account": "Bạn đã có tài khoản?",
+    "login_link": "Đăng nhập",
+    "username_required": "Vui lòng nhập tên người dùng",
+    "password_required": "Vui lòng nhập mật khẩu",
+    "username_invalid": "Tên đăng nhập phải từ 3 đến 20 ký tự và chỉ chứa chữ cái và số",
+    "password_invalid": "Mật khẩu phải có ít nhất 6 ký tự",
+    "confirm_password_required": "Vui lòng xác nhận mật khẩu",
+    "password_mismatch": "Mật khẩu không khớp",
+    "dont_have_account": "Bạn chưa có tài khoản?",
+    "register_failed": "Đăng ký thất bại. Vui lòng thử lại.",
+    "login_failed": "Đăng nhập thất bại. Vui lòng kiểm tra thông",
+    "register_success": "Đăng ký thành công. Bạn có thể đăng nhập ngay bây giờ.",
+    "register_failed_connection": "Đăng ký thất bại do sự cố kết nối. Vui lòng thử lại sau.",
+    "login_failed_connection": "Đăng nhập thất bại do sự cố kết nối. Vui lòng thử lại sau."
+  }
+}
