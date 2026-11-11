@@ -24,6 +24,8 @@
     "login_failed": "Đăng nhập thất bại. Vui lòng kiểm tra thông",
     "register_success": "Đăng ký thành công. Bạn có thể đăng nhập ngay bây giờ.",
     "register_failed_connection": "Đăng ký thất bại do sự cố kết nối. Vui lòng thử lại sau.",
-    "login_failed_connection": "Đăng nhập thất bại do sự cố kết nối. Vui lòng thử lại sau."
+    "login_failed_connection": "Đăng nhập thất bại do sự cố kết nối. Vui lòng thử lại sau.",
+    "login_success": "Đăng nhập thành công. Chào mừng bạn trở lại!",
+    "server_error": "Lỗi máy chủ. Vui lòng thử lại sau."
   }
 }

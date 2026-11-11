@@ -24,6 +24,8 @@
     "password_invalid": "Password must be at least 6 characters long",
     "confirm_password_required": "Please confirm your password",
     "password_mismatch": "Passwords do not match",
-    "dont_have_account": "Don't have an account?"
+    "dont_have_account": "Don't have an account?",
+    "login_success": "Login successful. Welcome back!",
+    "server_error": "Server error. Please try again later."
   }
 }

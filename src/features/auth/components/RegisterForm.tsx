@@ -64,7 +64,7 @@ export const RegisterForm = () => {
 
       {successMessage && (
         <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-600 dark:bg-green-950/30 dark:text-green-400">
-          {successMessage}
+          {t(successMessage)}
         </p>
       )}
 

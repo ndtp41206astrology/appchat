@@ -10,6 +10,7 @@ export const LoginForm = () => {
     setUsername,
     password,
     setPassword,
+    message: successMessage,
     errors,
     isLoading,
     handleSubmit,
@@ -44,6 +45,12 @@ export const LoginForm = () => {
       {errors.serverError && (
         <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-500 dark:bg-red-950/30 dark:text-red-400">
           {errors.serverError}
+        </p>
+      )}
+
+      {successMessage && (
+        <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-600 dark:bg-green-950/30 dark:text-green-400">
+          {t(successMessage)}
         </p>
       )}
 

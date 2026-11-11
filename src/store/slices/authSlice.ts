@@ -71,7 +71,7 @@ export const authSlice = createSlice({
       state.isLoading = false;
       state.isInitializing = false;
       state.error = null;
-      localStorage.setItem("RE_LOGIN_CODE", JSON.stringify(state));
+      localStorage.setItem("RE_LOGIN_CODE", reloginCode);
       localStorage.setItem("USER_NAME", username);
     },
     updateUser: (state, action: PayloadAction<User>) => {
