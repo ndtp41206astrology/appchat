@@ -1,24 +1,51 @@
-import {isRequired, isValiPass, isValiUserName} from "../../../utils/validations.ts";
-import type {FormErrors} from "../../../store/slices/authSlice.ts";
+import {
+  isRequired,
+  isValiPass,
+  isValiUserName,
+} from "../../../utils/validations.ts";
+import type { FormErrors } from "../../../store/slices/authSlice.ts";
 
-export const validationsRegister = (username: string, password: string, confirmPassword: string): FormErrors => {
-    const errors: FormErrors = {};
+export const validationsRegister = (
+  username: string,
+  password: string,
+  confirmPassword: string,
+): FormErrors => {
+  const errors: FormErrors = {};
 
-    if (!isRequired(username)) {
-        errors.username = 'Tên đăng nhập không được để trống'
-    } else if (!isValiUserName(username)) {
-        errors.username = 'Tên đăng nhập từ 3 đến 20, không chưa ký tự đặt biệt';
-    }
+  if (!isRequired(username)) {
+    errors.username = "auth.username_required";
+  } else if (!isValiUserName(username)) {
+    errors.username = "auth.username_invalid";
+  }
 
-    if (!isRequired(password)) {
-        errors.password = 'Mật khẩu không được để trống';
-    }else if(!isValiPass(password)) {
-        errors.password ='Mật khẩu phải có ít nhất 6 ký tự';
-    }
+  if (!isRequired(password)) {
+    errors.password = "auth.password_required";
+  } else if (!isValiPass(password)) {
+    errors.password = "auth.password_invalid";
+  }
 
-    if(confirmPassword !== password){
-        errors.confirmPassword = 'Mật khẩu nhập lại không trùng khớp';
-    }
+  if (!isRequired(confirmPassword)) {
+    errors.confirmPassword = "auth.confirm_password_required";
+  } else if (confirmPassword !== password) {
+    errors.confirmPassword = "auth.password_mismatch";
+  }
 
-    return errors;
-}
+  return errors;
+};
+
+export const validationsLogin = (
+  username: string,
+  password: string,
+): FormErrors => {
+  const errors: FormErrors = {};
+
+  if (!isRequired(username)) {
+    errors.username = "auth.username_required";
+  }
+
+  if (!isRequired(password)) {
+    errors.password = "auth.password_required";
+  }
+
+  return errors;
+};

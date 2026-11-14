@@ -1,16 +1,16 @@
-export interface WsRequestPayload {
+export interface WsRequestPayload<T = unknown> {
     action: 'onchat';
     data: {
         event: string;
-        data?: unknown;
+        data?: T;
     };
 }
 
-export interface WsResponsePayload {
+export interface WsResponsePayload<T = unknown> {
     status: 'success' | 'error';
     event: string;
-    data?: unknown;
+    data?: T;
     mes?: string;
 }
 
-export type WsCallback = (response: WsResponsePayload) => void;
+export type WsCallback<T = unknown> = (response: WsResponsePayload<T>) => void;

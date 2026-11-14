@@ -30,18 +30,18 @@ export const RegisterForm = () => {
         value={username}
         onChange={setUsername}
         placeholder={t("auth.username_placeholder")}
-        errors={errors.username || ""}
+        errors={errors.username ? t(errors.username) : ""}
         disabled={isLoading}
       />
 
       <FormInput
-        label="Mật khẩu"
+        label={t("auth.password_label")}
         name="password"
         value={password}
         onChange={setPassword}
         placeholder={t("auth.password_placeholder")}
         type="password"
-        errors={errors.password || ""}
+        errors={errors.password ? t(errors.password) : ""}
         disabled={isLoading}
       />
 
@@ -52,7 +52,7 @@ export const RegisterForm = () => {
         onChange={setConfirmPassword}
         placeholder={t("auth.confirm_password_placeholder")}
         type="password"
-        errors={errors.confirmPassword || ""}
+        errors={errors.confirmPassword ? t(errors.confirmPassword) : ""}
         disabled={isLoading}
       />
 
@@ -64,7 +64,7 @@ export const RegisterForm = () => {
 
       {successMessage && (
         <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-600 dark:bg-green-950/30 dark:text-green-400">
-          {successMessage}
+          {t(successMessage)}
         </p>
       )}
 
@@ -73,7 +73,7 @@ export const RegisterForm = () => {
         disabled={isLoading}
         className="min-h-[46px] w-full rounded-lg bg-[var(--accent)] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#8425D1] disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {isLoading ? t("auth.registering") : t("auth.register_button")}
+        {isLoading ? t("auth.logging_in") : t("auth.login_title")}
       </button>
 
       <p className="text-center text-sm text-[var(--text)]">
