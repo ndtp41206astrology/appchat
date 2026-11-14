@@ -21,17 +21,30 @@ export const ChatPage = () => {
     handleSendMessage,
   } = useChat();
   useEffect(() => {dispatch(setIsLoading(true));
-    (websocketService.send("GET-USER-LIST"));
+    (websocketService.send("GET-USER-LIST")); // lần đầu đăng nhập vào thì có những danh sách hội thoại như vậy
     const handleUserListResponse = (response: any) => {
       dispatch(setIsLoading(false));
-      const rawData = response.data || response.result || [];
-      if (Array.isArray(rawData)) {
-        dispatch(setConversation(rawData));
+      if (response.status === "success" && Array.isArray(response.data)) {
+        dispatch(setConversation(response.data));
+      } else {
+        dispatch(setConversation([]));
+      }
+    };
+    //tự động gọi lại API khi có sự thay đổi
+    const handleRefreshUserList = (response: any) => {
+      if (response.status === "success" ) {    
+        websocketService.send("GET-USER-LIST");
       }
     };
     websocketService.on("GET-USER-LIST", handleUserListResponse);
+    websocketService.on("CREATE-ROOM", handleRefreshUserList);
+    websocketService.on("JOIN-ROOM", handleRefreshUserList);
+    websocketService.on("SEND-MESSAGE", handleRefreshUserList);
     return () => {
       websocketService.off("GET-USER-LIST", handleUserListResponse);
+      websocketService.off("CREATE-ROOM", handleRefreshUserList);
+      websocketService.off("JOIN-ROOM", handleRefreshUserList);
+      websocketService.off("SEND-MESSAGE", handleRefreshUserList);
     };
   }, [dispatch]);
   return (
