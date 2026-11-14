@@ -4,6 +4,47 @@ export interface Conversation {
   actionTime: string;
   lastMessage?: string;
   unreadCount?: number;
-  avatar: string;
+  avatar?: string;
 }
-export type TabType = 'all' | 'personal' | 'group' ;
+export type TabType = "all" | "personal" | "group";
+
+export interface ChatMessage {
+  id: string;
+  name: string;
+  to: string;
+  mes: string;
+  createAt: string;
+  type: 0 | 1;
+}
+
+export interface MessageBubbleProps {
+  message: ChatMessage;
+  currentUsername: string;
+  conversationType: 0 | 1;
+}
+
+export interface MessageListProps {
+  conversationId: string;
+  conversationType: 0 | 1;
+  messages: ChatMessage[];
+  currentUsername: string;
+  isLoading: boolean;
+  isLoadingOlder: boolean;
+}
+
+export interface ChatHeaderProps {
+  name: string;
+  type: 0 | 1;
+  avatarIndex: number;
+}
+
+export interface MessageComposerProps {
+  onSendMessage: (text: string) => void;
+}
+
+export interface ChatSidebarProps {
+  conversations: Conversation[];
+  activeConversationId: string | null;
+  currentUsername: string;
+  onSelectConversation: (id: string) => void;
+}

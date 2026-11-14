@@ -82,16 +82,17 @@ class WebSocketService {
   }
 
   //on
-  public on(event: string, callback: WsCallback) {
+  public on<T = unknown>(event: string, callback: WsCallback<T>): void {
     if (!this.listeners.has(event)) {
       this.listeners.set(event, new Set());
     }
-    this.listeners.get(event)!.add(callback);
+
+    this.listeners.get(event)!.add(callback as WsCallback);
   }
 
   //off
-  public off(event: string, callback: WsCallback) {
-    this.listeners.get(event)?.delete(callback);
+  public off<T = unknown>(event: string, callback: WsCallback<T>): void {
+    this.listeners.get(event)?.delete(callback as WsCallback);
   }
 
   // disconnect

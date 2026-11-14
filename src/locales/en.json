@@ -1,0 +1,31 @@
+{
+  "auth": {
+    "register_title": "Sign Up",
+    "login_title": "Log In",
+    "username_label": "Username",
+    "username_placeholder": "Enter your username",
+    "password_label": "Password",
+    "password_placeholder": "Enter your password",
+    "confirm_password_label": "Confirm Password",
+    "confirm_password_placeholder": "Re-enter your password",
+    "registering": "Signing up...",
+    "register_button": "Sign Up",
+    "already_have_account": "Already have an account?",
+    "login_link": "Log In",
+    "register_failed": "Registration failed. Please try again.",
+    "login_failed": "Login failed. Please check your credentials.",
+    "register_success": "Registration successful. You can now log in.",
+    "register_failed_connection": "Registration failed due to connection issues. Please try again later.",
+    "login_failed_connection": "Login failed due to connection issues. Please try again later.",
+    "logging_in": "Logging in...",
+    "username_required": "Please enter your username",
+    "username_invalid": "Username must be between 3 and 20 characters and contain only letters and numbers",
+    "password_required": "Please enter your password",
+    "password_invalid": "Password must be at least 6 characters long",
+    "confirm_password_required": "Please confirm your password",
+    "password_mismatch": "Passwords do not match",
+    "dont_have_account": "Don't have an account?",
+    "login_success": "Login successful. Welcome back!",
+    "server_error": "Server error. Please try again later."
+  }
+}

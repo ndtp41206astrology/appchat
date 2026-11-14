@@ -1,21 +1,5 @@
-import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-
-export interface ChatMessage {
-  id: string;
-  name: string;
-  to: string;
-  mes: string;
-  createAt: string;
-  type: 0 | 1;
-}
-
-export interface Conversation {
-  id: string;
-  name: string;
-  type: 0 | 1;
-  lastMessage?: string;
-  unread?: number;
-}
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
+import type { Conversation, ChatMessage } from "../../features/chat/types/chat";
 
 interface ChatState {
   activeConversationId: string | null;
@@ -32,9 +16,22 @@ interface ChatState {
 const initialState: ChatState = {
   activeConversationId: null,
   conversations: [
-    { id: 'linhnguyen', name: 'Linh Nguyễn', type: 0, lastMessage: 'Mai mình trao đổi tiếp nhé', unread: 2 },
-    { id: 'frontend-team', name: 'Frontend Team', type: 1, lastMessage: 'Đã cập nhật giao diện chat' },
-    { id: 'minhtran', name: 'Minh Trần', type: 0, lastMessage: 'Cảm ơn bạn!' },
+    {
+      name: "Linh Nguyễn",
+      type: 0,
+      actionTime: "2023-08-01T10:00:00Z",
+      lastMessage: "Mai mình trao đổi tiếp nhé",
+      unreadCount: 2,
+      avatar: "https://randomuser.me/api/portraits/women/1.jpg",
+    },
+    {
+      name: "Nhóm Dự Án A",
+      type: 1,
+      actionTime: "2023-08-01T09:30:00Z",
+      lastMessage: "Mọi người nhớ gửi báo cáo trước 5h chiều",
+      unreadCount: 0,
+      avatar: "https://randomuser.me/api/portraits/lego/1.jpg",
+    },
   ],
   messages: [],
   isLoading: false,
@@ -42,11 +39,11 @@ const initialState: ChatState = {
   hasMore: true,
   page: 0,
   pageSize: 50,
-  currentUsername: 'duythuc',
+  currentUsername: "duythuc",
 };
 
 export const chatSlice = createSlice({
-  name: 'chat',
+  name: "chat",
   initialState,
   reducers: {
     selectConversation(state, action: PayloadAction<string | null>) {
@@ -71,16 +68,33 @@ export const chatSlice = createSlice({
     },
     prependMessages(state, action: PayloadAction<ChatMessage[]>) {
       const existingIds = new Set(state.messages.map((message) => message.id));
-      state.messages = [...action.payload.filter((message) => !existingIds.has(message.id)), ...state.messages];
+      state.messages = [
+        ...action.payload.filter((message) => !existingIds.has(message.id)),
+        ...state.messages,
+      ];
       state.page += 1;
       state.isLoadingOlder = false;
       state.hasMore = action.payload.length >= state.pageSize;
     },
-    setLoading(state, action: PayloadAction<boolean>) { state.isLoading = action.payload; },
-    setLoadingOlder(state, action: PayloadAction<boolean>) { state.isLoadingOlder = action.payload; },
-    setHasMore(state, action: PayloadAction<boolean>) { state.hasMore = action.payload; },
+    setLoading(state, action: PayloadAction<boolean>) {
+      state.isLoading = action.payload;
+    },
+    setLoadingOlder(state, action: PayloadAction<boolean>) {
+      state.isLoadingOlder = action.payload;
+    },
+    setHasMore(state, action: PayloadAction<boolean>) {
+      state.hasMore = action.payload;
+    },
   },
 });
 
-export const { selectConversation, setMessages, appendMessage, prependMessages, setLoading, setLoadingOlder, setHasMore } = chatSlice.actions;
+export const {
+  selectConversation,
+  setMessages,
+  appendMessage,
+  prependMessages,
+  setLoading,
+  setLoadingOlder,
+  setHasMore,
+} = chatSlice.actions;
 export default chatSlice.reducer;
