@@ -21,9 +21,8 @@ export const ConversationItem: React.FC<ConversationItemProps> = ({ item, isSele
     };
 
     return (
-        <div onClick={() => onSelect(item)} className={`flex items-center gap-3 p-3 rounded-2xl cursor-pointer transition-all duration-200 ${isSelected 
-                    ? 'bg-[#F3EFFE] border border-[#A78BFA]/30 shadow-sm' 
-                    : 'hover:bg-gray-50 border border-transparent'
+        <div onClick={() => onSelect(item)} className={`flex items-center gap-3 p-3 rounded-2xl cursor-pointer transition-all duration-200 ${isSelected ? 'bg-[#F3EFFE] border border-[#A78BFA]/30 shadow-sm' 
+: 'hover:bg-gray-50 border border-transparent'
             }`}
         >
             {/* Avt hoặc chữ cái đầu */}

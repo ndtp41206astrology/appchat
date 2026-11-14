@@ -17,13 +17,19 @@ const initialState: ContactState = {
   isLoading: false,
   isCreateModalOpen: false,
 };
-
+const sortConversationsByActionTime = (conversations: Conversation[]) => {
+  return conversations.sort((a, b) => {
+    const timeA = new Date(a.actionTime?.replace(" ", "T")|| 0).getTime();
+    const timeB = new Date(b.actionTime?.replace(" ", "T")|| 0).getTime();
+    return timeB - timeA;
+  });
+};
 export const contactSlice = createSlice({
   name: "contact",
   initialState,
   reducers: {
     setConversation: (state, action: PayloadAction<Conversation[]>) => {
-      state.conversations = action.payload;
+      state.conversations = sortConversationsByActionTime(action.payload);
     },
     setActiveTab: (state, action: PayloadAction<TabType>) => {
       state.activeTab = action.payload;
