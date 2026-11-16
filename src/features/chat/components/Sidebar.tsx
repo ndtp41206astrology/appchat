@@ -26,20 +26,22 @@ export const Sidebar: React.FC = () => {
     if(!targetUser) return;
     //kiểm tra tk tồn tại k
       const handleCheckResponse = (response:any)=> {
-        if (response?.event ==="CHECK_USER_EXIST" && response?.status === "successs") {
+        if (response?.event ==="CHECK_USER_EXIST" && response?.status === "success") {
           websocketService.off("CHECK_USER_EXIST",handleCheckResponse);
-          if(response.data === true) {
+
+          const isExist = response?.data?.status === true;
+          if(isExist) {
             dispatch(
-      addConversation({
-        name: targetUser,
-        type:0,
-        actionTime: new Date().toISOString(),
+              addConversation({
+                name: targetUser,
+                type:0,
+                actionTime: new Date().toISOString(),
       })
      );
   selectConversation(targetUser);
   updateSearchKeyword("");
 } else {
-  alert('Tài khoản"${targetUser} không tồn tại')
+  alert(`Tài khoản"${targetUser} không tồn tại`)
 }
           }
         };
