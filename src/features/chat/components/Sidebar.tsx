@@ -2,8 +2,12 @@ import React from "react";
 import { useSidebar } from "../hooks/useSidebar";
 import { ContactSkeleton } from "./ContactSkeleton";
 import { ConversationItem } from "./ConversationItem";
+import { useAppDispatch} from "../../../store/hooks"
+import { addConversation } from "../../../store/slices/contactSlice";
+import { websocketService } from "../../../services/websocket/websocket";
 
 export const Sidebar: React.FC = () => {
+  const dispatch = useAppDispatch()
   const {
     activeTab,
     activeConversationId,
@@ -17,6 +21,22 @@ export const Sidebar: React.FC = () => {
     updateSearchKeyword,
   } = useSidebar();
 
+  const handleStartNewChat = ()=>{
+    const targetUser = searchKeyword.trim();
+    if(!targetUser) return;
+    //kiểm tra tk tồn tại k
+    websocketService.send("CHECK_USER_EXIST", {user:targetUser});
+
+    dispatch(
+      addConversation({
+        name: targetUser,
+        type:0,
+        actionTime: new Date().toISOString(),
+      })
+     );
+  selectConversation(targetUser);
+  updateSearchKeyword("");
+}
   return (
     <aside className="w-full md:w-80 lg:w-96 bg-white border-r border-gray-200 flex flex-col h-full select-none">
       {/* Header Sidebar & Nút tạo phòng */}
@@ -113,32 +133,51 @@ export const Sidebar: React.FC = () => {
               key={item.name}
               item={item}
               isSelected={activeConversationId === item.name}
-              onSelect={(conversation) => selectConversation(conversation.name)}
+              onSelect={() => selectConversation(item.name)}
             />
           ))
-        ) : (
+  ) : (
           <div className="h-64 flex flex-col items-center justify-center text-center p-4">
-            <div className="w-12 h-12 bg-purple-50 text-[#A78BFA] rounded-full flex items-center justify-center mb-3">
-              <svg
-                className="w-6 h-6"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
-                />
-              </svg>
-            </div>
-            <p className="text-sm font-medium text-gray-600">
-              Không tìm thấy hội thoại
-            </p>
-            <p className="text-xs text-gray-400 mt-1">
-              Thử điều chỉnh từ khóa hoặc đổi tab danh mục.
-            </p>
+            {searchKeyword.trim() !== "" ? (
+              <>
+                <p className="text-sm text-gray-600 mb-3">
+                  Chưa có cuộc trò chuyện với{" "}
+                  <span className="font-bold text-gray-800">
+                    "{searchKeyword.trim()}"
+                  </span>
+                </p>
+                <button
+                  onClick={handleStartNewChat}
+                  className="px-4 py-2 bg-[#A78BFA] hover:bg-[#8B5CF6] text-white text-xs font-semibold rounded-xl transition-colors shadow-sm"
+                >
+                  Nhắn tin cho {searchKeyword.trim()}
+                </button>
+              </>
+            ) : (
+              <>
+                <div className="w-12 h-12 bg-purple-50 text-[#A78BFA] rounded-full flex items-center justify-center mb-3">
+                  <svg
+                    className="w-6 h-6"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
+                    />
+                  </svg>
+                </div>
+                <p className="text-sm font-medium text-gray-600">
+                  Không tìm thấy hội thoại
+                </p>
+                <p className="text-xs text-gray-400 mt-1">
+                  Thử điều chỉnh từ khóa hoặc đổi tab danh mục.
+                </p>
+              </>
+            )}
           </div>
         )}
       </div>

@@ -6,12 +6,12 @@ import {
   setIsCreateModalOpen,
   setSearchKeyword,
 } from "../../../store/slices/contactSlice";
-import type { TabType } from "../types/chat";
+import type { Conversation, TabType } from "../types/chat";
 
 export const useSidebar = () => {
   const dispatch = useAppDispatch();
-  const { activeTab, searchKeyword } = useAppSelector((state) => state.contact);
-  const { conversations, activeConversationId, isLoading } = useAppSelector(
+  const { activeTab, searchKeyword, conversations, isLoading } = useAppSelector((state) => state.contact);
+  const { activeConversationId } = useAppSelector(
     (state) => state.chat,
   );
 
@@ -51,7 +51,10 @@ export const useSidebar = () => {
     searchKeyword,
     createRoom: () => dispatch(setIsCreateModalOpen(true)),
     selectTab: (tab: TabType) => dispatch(setActiveTab(tab)),
-    selectConversation: (name: string) => dispatch(selectConversation(name)),
+    selectConversation: (payload: string | Conversation) => {
+      const name = typeof payload === "string" ? payload : payload.name;
+      dispatch(selectConversation(name));
+    },
     updateSearchKeyword: (keyword: string) =>
       dispatch(setSearchKeyword(keyword)),
   };

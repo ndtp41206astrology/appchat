@@ -20,12 +20,16 @@ export const ChatPage = () => {
     conversationIndex,
     handleSendMessage,
   } = useChat();
+
   useEffect(() => {dispatch(setIsLoading(true));
-    (websocketService.send("GET-USER-LIST")); // lần đầu đăng nhập vào thì có những danh sách hội thoại như vậy
+    (websocketService.send("GET_USER_LIST")); // lần đầu đăng nhập vào thì có những danh sách hội thoại như vậy
     const handleUserListResponse = (response: any) => {
+      console.log ("dữ liệu GET_USER_LIST:",response);
       dispatch(setIsLoading(false));
       if (response.status === "success" && Array.isArray(response.data)) {
         dispatch(setConversation(response.data));
+      } else if(Array.isArray(response)){
+        dispatch(setConversation(response));
       } else {
         dispatch(setConversation([]));
       }
@@ -33,18 +37,22 @@ export const ChatPage = () => {
     //tự động gọi lại API khi có sự thay đổi
     const handleRefreshUserList = (response: any) => {
       if (response.status === "success" ) {    
-        websocketService.send("GET-USER-LIST");
+        websocketService.send("GET_USER_LIST");
       }
     };
-    websocketService.on("GET-USER-LIST", handleUserListResponse);
-    websocketService.on("CREATE-ROOM", handleRefreshUserList);
-    websocketService.on("JOIN-ROOM", handleRefreshUserList);
-    websocketService.on("SEND-MESSAGE", handleRefreshUserList);
+    websocketService.on("LOGIN",handleRefreshUserList);
+    websocketService.on("RE_LOGIN",handleRefreshUserList);
+    websocketService.on("GET_USER_LIST", handleUserListResponse);
+    websocketService.on("CREATE_ROOM", handleRefreshUserList);
+    websocketService.on("JOIN_ROOM", handleRefreshUserList);
+    websocketService.on("SEND_CHAT", handleRefreshUserList);
     return () => {
-      websocketService.off("GET-USER-LIST", handleUserListResponse);
-      websocketService.off("CREATE-ROOM", handleRefreshUserList);
-      websocketService.off("JOIN-ROOM", handleRefreshUserList);
-      websocketService.off("SEND-MESSAGE", handleRefreshUserList);
+      websocketService.off("LOGIN",handleRefreshUserList);
+      websocketService.off("RE_LOGIN",handleRefreshUserList)
+      websocketService.off("GET_USER_LIST", handleUserListResponse);
+      websocketService.off("CREATE_ROOM", handleRefreshUserList);
+      websocketService.off("JOIN_ROOM", handleRefreshUserList);
+      websocketService.off("SEND_CHAT", handleRefreshUserList);
     };
   }, [dispatch]);
   return (

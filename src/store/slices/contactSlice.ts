@@ -24,12 +24,19 @@ const sortConversationsByActionTime = (conversations: Conversation[]) => {
     return timeB - timeA;
   });
 };
+
 export const contactSlice = createSlice({
   name: "contact",
   initialState,
   reducers: {
     setConversation: (state, action: PayloadAction<Conversation[]>) => {
       state.conversations = sortConversationsByActionTime(action.payload);
+    },
+    addConversation: (state, action: PayloadAction<Conversation>) => {
+      const exists = state.conversations.some((c) => c.name === action.payload.name);
+      if (!exists) {
+        state.conversations = [action.payload, ...state.conversations];
+      }
     },
     setActiveTab: (state, action: PayloadAction<TabType>) => {
       state.activeTab = action.payload;
@@ -53,6 +60,7 @@ export const contactSlice = createSlice({
 });
 export const {
   setConversation,
+  addConversation,
   setActiveTab,
   setSearchKeyword,
   setSelectedConversation,
