@@ -25,9 +25,11 @@ export const Sidebar: React.FC = () => {
     const targetUser = searchKeyword.trim();
     if(!targetUser) return;
     //kiểm tra tk tồn tại k
-    websocketService.send("CHECK_USER_EXIST", {user:targetUser});
-
-    dispatch(
+      const handleCheckResponse = (response:any)=> {
+        if (response?.event ==="CHECK_USER_EXIST" && response?.status === "successs") {
+          websocketService.off("CHECK_USER_EXIST",handleCheckResponse);
+          if(response.data === true) {
+            dispatch(
       addConversation({
         name: targetUser,
         type:0,
@@ -36,7 +38,16 @@ export const Sidebar: React.FC = () => {
      );
   selectConversation(targetUser);
   updateSearchKeyword("");
+} else {
+  alert('Tài khoản"${targetUser} không tồn tại')
 }
+          }
+        };
+        websocketService.on("CHECK_USER_EXIST", handleCheckResponse);
+        websocketService.send("CHECK_USER_EXIST",{user: targetUser});
+      };
+      
+    
   return (
     <aside className="w-full md:w-80 lg:w-96 bg-white border-r border-gray-200 flex flex-col h-full select-none">
       {/* Header Sidebar & Nút tạo phòng */}
