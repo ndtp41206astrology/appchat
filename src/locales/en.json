@@ -45,5 +45,17 @@
     "theme_dark": "Tối",
     "language": "Ngôn ngữ",
     "logout": "Đăng xuất"
+  },
+  
+  "create_room": {
+    "title": "Create New Room",
+    "name_label": "Room Name",
+    "name_placeholder": "Enter room name...",
+    "cancel": "Cancel",
+    "submit": "Create Room",
+    "creating": "Creating...",
+    "name_required": "Please enter a room name.",
+    "connection_error": "Unable to connect to server. Please try again."
   }
 }
+

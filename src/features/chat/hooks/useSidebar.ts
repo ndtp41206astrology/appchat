@@ -9,7 +9,6 @@ import { selectConversation } from "../../../store/slices/chatSlice";
 import {
   addConversation,
   setActiveTab,
-  setIsCreateModalOpen,
   setSearchKeyword,
 } from "../../../store/slices/contactSlice";
 import type { Conversation, TabType } from "../types/chat";
@@ -21,6 +20,7 @@ export const useSidebar = () => {
   const {theme, toggleTheme} = useTheme();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [isCreatingRoom, setIsCreatingRoom] = useState(false);
   const settingsRef = useRef<HTMLDivElement>(null);
   const { activeTab, searchKeyword, conversations, isLoading } = useAppSelector((state) => state.contact);
   const { activeConversationId } = useAppSelector(
@@ -115,6 +115,60 @@ export const useSidebar = () => {
     setIsLoggingOut(false);
     navigate("/login");
     };
+   const createRoom = () => {
+    const roomName = searchKeyword.trim();
+    if (!roomName || isCreatingRoom) {
+      if (!roomName) {
+        alert("Vui lòng nhập tên phòng vào ô tìm kiếm trước.");
+      }
+      return;
+    }
+
+    setIsCreatingRoom(true);
+
+    const handleCreateRoomResponse = (response: any) => {
+      const payload = response?.data?.event ? response.data : response;
+      if (payload?.event !== "CREATE_ROOM") return;
+
+      websocketService.off("CREATE_ROOM", handleCreateRoomResponse);
+      setIsCreatingRoom(false);
+
+      if (payload?.status === "success") {
+        const createdName = payload?.data?.name || roomName;
+        dispatch(
+          addConversation({
+            name: createdName,
+            type: 1,
+            actionTime: new Date().toISOString(),
+          }),
+        );
+        dispatch(selectConversation(createdName));
+        dispatch(setSearchKeyword(""));
+      } else {
+        alert(payload?.mes || "Không thể tạo phòng (phòng đã tồn tại hoặc lỗi).");
+      }
+    };
+
+    websocketService.on("CREATE_ROOM", handleCreateRoomResponse);
+
+    const sent = websocketService.send("CREATE_ROOM", { name: roomName });
+    if (!sent) {
+      websocketService.off("CREATE_ROOM", handleCreateRoomResponse);
+      setIsCreatingRoom(false);
+      alert("Không thể kết nối máy chủ WebSocket.");
+      return;
+    }
+
+    window.setTimeout(() => {
+      websocketService.off("CREATE_ROOM", handleCreateRoomResponse);
+      setIsCreatingRoom((prev) => {
+        if (prev) {
+          alert("Hết thời gian chờ phản hồi từ máy chủ.");
+        }
+        return false;
+      });
+    }, 10000);
+  };
   return {
     activeTab,
     activeConversationId,
@@ -127,7 +181,7 @@ export const useSidebar = () => {
     currentLanguage: i18n.language,
     isSettingsOpen,
     settingsRef,
-    createRoom: () => dispatch(setIsCreateModalOpen(true)),
+    createRoom,
     selectTab: (tab: TabType) => dispatch(setActiveTab(tab)),
     selectConversation: (payload: string | Conversation) => {
       const name = typeof payload === "string" ? payload : payload.name;

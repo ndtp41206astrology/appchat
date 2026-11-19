@@ -45,5 +45,16 @@
     "theme_dark": "Dark",
     "language": "Language",
     "logout": "Log Out"
+  },
+  "create_room": {
+    "title": "Tạo phòng chat mới",
+    "name_label": "Tên phòng",
+    "name_placeholder": "Nhập tên phòng...",
+    "cancel": "Hủy",
+    "submit": "Tạo phòng",
+    "creating": "Đang tạo...",
+    "name_required": "Vui lòng nhập tên phòng.",
+    "connection_error": "Không thể kết nối máy chủ. Vui lòng thử lại."
   }
 }
+

@@ -8,10 +8,8 @@ interface ConversationItemProps {
 }
 
 export const ConversationItem: React.FC<ConversationItemProps> = ({ item, isSelected, onSelect }) => {
-    // Lấy chữ cái đầu làm avatar mặc định
     const getInitials = (name: string) => (name ? name.charAt(0).toUpperCase() : '');
 
-    // Định dạng thời gian
     const formatTime = (time: string) => {
         if (!time) return '';
         const formattedString = time.replace(' ', 'T');
@@ -21,8 +19,12 @@ export const ConversationItem: React.FC<ConversationItemProps> = ({ item, isSele
     };
 
     return (
-        <div onClick={() => onSelect(item)} className={`flex items-center gap-3 p-3 rounded-2xl cursor-pointer transition-all duration-200 ${isSelected ? 'bg-[#F3EFFE] border border-[#A78BFA]/30 shadow-sm' 
-: 'hover:bg-gray-50 border border-transparent'
+        <div
+            onClick={() => onSelect(item)}
+            className={`flex items-center gap-3 p-3 rounded-2xl cursor-pointer transition-all duration-200 border ${
+                isSelected
+                    ? 'bg-[var(--accent-bg)] border-[var(--accent-border)] shadow-sm'
+                    : 'border-transparent hover:bg-[var(--bg)]'
             }`}
         >
             {/* Avt hoặc chữ cái đầu */}
@@ -36,9 +38,9 @@ export const ConversationItem: React.FC<ConversationItemProps> = ({ item, isSele
                 ) : (
                     <div
                         className={`w-12 h-12 rounded-full flex items-center justify-center font-semibold text-lg ${
-                            item.type === 1
-                                ? 'bg-[#E8E1FD] text-[#6A3EA1]'
-                                : 'bg-purple-100 text-[#7C3AED]'
+                            isSelected
+                                ? 'bg-[var(--accent)] text-white dark:text-slate-950'
+                                : 'bg-[var(--accent-bg)] text-[var(--accent)]'
                         }`}
                     >
                         {item.type === 1 ? (
@@ -55,17 +57,21 @@ export const ConversationItem: React.FC<ConversationItemProps> = ({ item, isSele
                 )}
             </div>
 
-           {/* //thông tin hội thoại */}
+            {/* Thông tin hội thoại */}
             <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between mb-1">
-                    <h4 className="font-semibold text-gray-900 truncate text-sm">
+                    <h4
+                        className={`font-semibold truncate text-sm ${
+                            isSelected ? 'text-[var(--text-h)]' : 'text-[var(--text-h)]'
+                        }`}
+                    >
                         {item.name}
                     </h4>
-                    <span className="text-xs text-gray-400 flex-shrink-0">
+                    <span className="text-xs text-[var(--text)] flex-shrink-0">
                         {formatTime(item.actionTime)}
                     </span>
                 </div>
-                <p className="text-xs text-gray-500 truncate">
+                <p className="text-xs text-[var(--text)] truncate">
                     {item.lastMessage || (item.type === 1 ? 'Phòng chat công khai' : 'Hội thoại cá nhân')}
                 </p>
             </div>
