@@ -27,5 +27,23 @@
     "dont_have_account": "Don't have an account?",
     "login_success": "Login successful. Welcome back!",
     "server_error": "Server error. Please try again later."
+  },
+  "sidebar": {
+    "title": "Tin nhắn",
+    "create_room":"Tạo phòng",
+    "search_placeholder": "Tìm kiếm người dùng hoặc nhóm",
+    "tab_all": "Tất cả",
+    "tab_personal": "Cá nhân",
+    "tab_group": "Nhóm",
+    "no_chat_with": "Chưa có cuộc trò chuyện với",
+    "chat_with": "Nhắn tin cho",
+    "empty_title": "Không tìm thấy hội thoại",
+    "empty_desc": "Thử điều chỉnh từ khóa hoặc đổi tab danh mục.",
+    "settings": "Cài đặt",
+    "theme": "Giao diện",
+    "theme_light": "Sáng",
+    "theme_dark": "Tối",
+    "language": "Ngôn ngữ",
+    "logout": "Đăng xuất"
   }
 }

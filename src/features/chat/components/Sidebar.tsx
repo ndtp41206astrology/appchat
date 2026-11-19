@@ -1,64 +1,44 @@
-import React from "react";
+import React  from "react";
 import { useSidebar } from "../hooks/useSidebar";
 import { ContactSkeleton } from "./ContactSkeleton";
 import { ConversationItem } from "./ConversationItem";
-import { useAppDispatch} from "../../../store/hooks"
-import { addConversation } from "../../../store/slices/contactSlice";
-import { websocketService } from "../../../services/websocket/websocket";
-
+import {useTranslation} from "react-i18next";
 export const Sidebar: React.FC = () => {
-  const dispatch = useAppDispatch()
+  const{t} = useTranslation();
   const {
     activeTab,
     activeConversationId,
     counts,
     filteredConversations,
     isLoading,
+    isLoggingOut,
     searchKeyword,
+    theme,
+    currentLanguage,
+    isSettingsOpen,
+    settingsRef,
     createRoom,
     selectTab,
     selectConversation,
     updateSearchKeyword,
+    handleStartNewChat,
+    toggleSettings,
+    toggleTheme,
+    toggleLanguage,
+    handleLogout,
   } = useSidebar();
 
-  const handleStartNewChat = ()=>{
-    const targetUser = searchKeyword.trim();
-    if(!targetUser) return;
-    //kiểm tra tk tồn tại k
-      const handleCheckResponse = (response:any)=> {
-        if (response?.event ==="CHECK_USER_EXIST" && response?.status === "success") {
-          websocketService.off("CHECK_USER_EXIST",handleCheckResponse);
-
-          const isExist = response?.data?.status === true;
-          if(isExist) {
-            dispatch(
-              addConversation({
-                name: targetUser,
-                type:0,
-                actionTime: new Date().toISOString(),
-      })
-     );
-  selectConversation(targetUser);
-  updateSearchKeyword("");
-} else {
-  alert(`Tài khoản"${targetUser} không tồn tại`)
-}
-          }
-        };
-        websocketService.on("CHECK_USER_EXIST", handleCheckResponse);
-        websocketService.send("CHECK_USER_EXIST",{user: targetUser});
-      };
-      
-    
-  return (
-    <aside className="w-full md:w-80 lg:w-96 bg-white border-r border-gray-200 flex flex-col h-full select-none">
+ return (
+    <aside className="w-full md:w-80 lg:w-96 bg-[var(--card-bg)] border-r border-[var(--border)] flex flex-col h-full select-none text-[var(--text)] transition-colors">
       {/* Header Sidebar & Nút tạo phòng */}
-      <div className="p-4 space-y-4 border-b border-gray-100">
+      <div className="p-4 space-y-4 border-b border-[var(--border)]">
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold text-gray-800">Tin nhắn</h2>
+          <h2 className="text-xl font-bold text-[var(--text-h)]">
+            {t("sidebar.title")}
+          </h2>
           <button
             onClick={createRoom}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-[#A78BFA] hover:bg-[#8B5CF6] text-white text-xs font-semibold rounded-xl transition-colors shadow-sm"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--accent)] hover:opacity-90 text-white dark:text-slate-950 text-xs font-semibold rounded-xl transition-all shadow-[var(--shadow)]"
           >
             <svg
               className="w-4 h-4"
@@ -73,14 +53,14 @@ export const Sidebar: React.FC = () => {
                 d="M12 4.5v15m7.5-7.5h-15"
               />
             </svg>
-            Tạo phòng
+            {t("sidebar.create_room")}
           </button>
         </div>
 
         {/* Thanh tìm kiếm */}
         <div className="relative">
           <svg
-            className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+            className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text)]"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -96,42 +76,42 @@ export const Sidebar: React.FC = () => {
             type="text"
             value={searchKeyword}
             onChange={(e) => updateSearchKeyword(e.target.value)}
-            placeholder="Tìm kiếm người dùng hoặc phòng..."
-            className="w-full pl-9 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#A78BFA]/50 focus:bg-white transition-all"
+            placeholder={t("sidebar.search_placeholder")}
+            className="w-full pl-9 pr-4 py-2 bg-[var(--bg)] text-[var(--text-h)] placeholder:text-[var(--text)] border border-[var(--border)] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-border)] focus:bg-[var(--card-bg)] transition-all"
           />
         </div>
 
-        {/* Tab điều hướng*/}
-        <div className="flex bg-gray-100 p-1 rounded-xl text-xs font-semibold text-gray-500">
+        {/* Tab điều hướng */}
+        <div className="flex bg-[var(--bg)] border border-[var(--border)] p-1 rounded-xl text-xs font-semibold text-[var(--text)]">
           <button
             onClick={() => selectTab("all")}
             className={`flex-1 py-1.5 rounded-lg transition-all ${
               activeTab === "all"
-                ? "bg-white text-[#7C3AED] shadow-sm font-bold"
-                : "hover:text-gray-800"
+                ? "bg-[var(--card-bg)] text-[var(--accent)] shadow-sm font-bold"
+                : "hover:text-[var(--text-h)]"
             }`}
           >
-            Tất cả ({counts.all})
+            {t("sidebar.tab_all")} ({counts.all})
           </button>
           <button
             onClick={() => selectTab("personal")}
             className={`flex-1 py-1.5 rounded-lg transition-all ${
               activeTab === "personal"
-                ? "bg-white text-[#7C3AED] shadow-sm font-bold"
-                : "hover:text-gray-800"
+                ? "bg-[var(--card-bg)] text-[var(--accent)] shadow-sm font-bold"
+                : "hover:text-[var(--text-h)]"
             }`}
           >
-            Cá nhân ({counts.personal})
+            {t("sidebar.tab_personal")} ({counts.personal})
           </button>
           <button
             onClick={() => selectTab("group")}
             className={`flex-1 py-1.5 rounded-lg transition-all ${
               activeTab === "group"
-                ? "bg-white text-[#7C3AED] shadow-sm font-bold"
-                : "hover:text-gray-800"
+                ? "bg-[var(--card-bg)] text-[var(--accent)] shadow-sm font-bold"
+                : "hover:text-[var(--text-h)]"
             }`}
           >
-            Nhóm ({counts.group})
+            {t("sidebar.tab_group")} ({counts.group})
           </button>
         </div>
       </div>
@@ -149,26 +129,26 @@ export const Sidebar: React.FC = () => {
               onSelect={() => selectConversation(item.name)}
             />
           ))
-  ) : (
+        ) : (
           <div className="h-64 flex flex-col items-center justify-center text-center p-4">
             {searchKeyword.trim() !== "" ? (
               <>
-                <p className="text-sm text-gray-600 mb-3">
-                  Chưa có cuộc trò chuyện với{" "}
-                  <span className="font-bold text-gray-800">
+                <p className="text-sm text-[var(--text)] mb-3">
+                  {t("sidebar.no_chat_with")}{" "}
+                  <span className="font-bold text-[var(--text-h)]">
                     "{searchKeyword.trim()}"
                   </span>
                 </p>
                 <button
                   onClick={handleStartNewChat}
-                  className="px-4 py-2 bg-[#A78BFA] hover:bg-[#8B5CF6] text-white text-xs font-semibold rounded-xl transition-colors shadow-sm"
+                  className="px-4 py-2 bg-[var(--accent)] hover:opacity-90 text-white dark:text-slate-950 text-xs font-semibold rounded-xl transition-all shadow-[var(--shadow)]"
                 >
-                  Nhắn tin cho {searchKeyword.trim()}
+                  {t("sidebar.chat_with")} {searchKeyword.trim()}
                 </button>
               </>
             ) : (
               <>
-                <div className="w-12 h-12 bg-purple-50 text-[#A78BFA] rounded-full flex items-center justify-center mb-3">
+                <div className="w-12 h-12 bg-[var(--accent-bg)] text-[var(--accent)] rounded-full flex items-center justify-center mb-3">
                   <svg
                     className="w-6 h-6"
                     fill="none"
@@ -183,16 +163,170 @@ export const Sidebar: React.FC = () => {
                     />
                   </svg>
                 </div>
-                <p className="text-sm font-medium text-gray-600">
-                  Không tìm thấy hội thoại
+                <p className="text-sm font-medium text-[var(--text-h)]">
+                  {t("sidebar.empty_title")}
                 </p>
-                <p className="text-xs text-gray-400 mt-1">
-                  Thử điều chỉnh từ khóa hoặc đổi tab danh mục.
+                <p className="text-xs text-[var(--text)] mt-1">
+                  {t("sidebar.empty_desc")}
                 </p>
               </>
             )}
           </div>
         )}
+      </div>
+
+      {/* Footer Sidebar: Nút Setting & Pop-up Menu */}
+      <div
+        ref={settingsRef}
+        className="relative p-3 border-t border-[var(--border)] bg-[var(--card-bg)]"
+      >
+        {isSettingsOpen && (
+          <div className="absolute bottom-full left-3 right-3 mb-2 bg-[var(--card-bg)] border border-[var(--border)] rounded-2xl shadow-[var(--shadow)] p-1.5 z-50 space-y-1">
+            {/* Chỉnh Light / Dark mode */}
+            <button
+              onClick={toggleTheme}
+              className="w-full flex items-center justify-between px-3 py-2.5 text-sm text-[var(--text-h)] hover:bg-[var(--bg)] rounded-xl transition-colors"
+            >
+              <div className="flex items-center gap-2.5">
+                {theme === "dark" ? (
+                  <svg
+                    className="w-4 h-4 text-[var(--accent)]"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"
+                    />
+                  </svg>
+                ) : (
+                  <svg
+                    className="w-4 h-4 text-[var(--accent)]"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"
+                    />
+                  </svg>
+                )}
+                <span>{t("sidebar.theme")}</span>
+              </div>
+              <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-[var(--accent-bg)] text-[var(--accent)]">
+                {theme === "dark"
+                  ? t("sidebar.theme_dark")
+                  : t("sidebar.theme_light")}
+              </span>
+            </button>
+
+            {/* Chỉnh ngôn ngữ */}
+            <button
+              onClick={toggleLanguage}
+              className="w-full flex items-center justify-between px-3 py-2.5 text-sm text-[var(--text-h)] hover:bg-[var(--bg)] rounded-xl transition-colors"
+            >
+              <div className="flex items-center gap-2.5">
+                <svg
+                  className="w-4 h-4 text-[var(--accent)]"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"
+                  />
+                </svg>
+                <span>{t("sidebar.language")}</span>
+              </div>
+              <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-[var(--accent-bg)] text-[var(--accent)] uppercase">
+                {currentLanguage?.startsWith("en") ? "EN" : "VI"}
+              </span>
+            </button>
+
+            <div className="my-1 border-t border-[var(--border)]" />
+
+            {/* Đăng xuất */}
+            <button
+              onClick={handleLogout}
+              className="w-full flex items-center gap-2.5 px-3 py-2.5 text-sm font-medium text-red-500 hover:bg-red-500/10 rounded-xl transition-colors"
+            >
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
+                />
+              </svg>
+              <span>{t("sidebar.logout")}</span>
+            </button>
+          </div>
+        )}
+
+        {/* Nút bấm mở Settings */}
+        <button
+          onClick={toggleSettings}
+          className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+            isSettingsOpen
+              ? "bg-[var(--accent-bg)] text-[var(--accent)]"
+              : "text-[var(--text-h)] hover:bg-[var(--bg)]"
+          }`}
+        >
+          <div className="flex items-center gap-2.5">
+            <svg
+              className={`w-5 h-5 transition-transform duration-200 ${
+                isSettingsOpen
+                  ? "rotate-90 text-[var(--accent)]"
+                  : "text-[var(--text)]"
+              }`}
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
+              />
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+              />
+            </svg>
+            <span>{t("sidebar.settings")}</span>
+          </div>
+          <svg
+            className={`w-4 h-4 text-[var(--text)] transition-transform ${
+              isSettingsOpen ? "rotate-180" : ""
+            }`}
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M5 15l7-7 7 7"
+            />
+          </svg>
+        </button>
       </div>
     </aside>
   );
