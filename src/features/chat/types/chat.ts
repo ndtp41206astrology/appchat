@@ -9,7 +9,7 @@ export interface Conversation {
 export type TabType = "all" | "personal" | "group";
 
 export interface ChatMessage {
-  id: string;
+  id: number;
   name: string;
   to: string;
   mes: string;
@@ -30,6 +30,9 @@ export interface MessageListProps {
   currentUsername: string;
   isLoading: boolean;
   isLoadingOlder: boolean;
+  loadOlderMessages: () => void;
+  historyError: string;
+  retryHistory: () => void;
 }
 
 export interface ChatHeaderProps {
