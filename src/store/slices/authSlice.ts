@@ -19,15 +19,15 @@ export interface LoginSuccessPayload {
   reloginCode: string;
 }
 
-const savedReLoginCode = localStorage.getItem("RE_LOGIN_CODE");
-const savedUsername = localStorage.getItem("RE_USERNAME");
+const reLoginCode = localStorage.getItem("RE_LOGIN_CODE");
+const savedUsername = localStorage.getItem("USER_NAME");
 
 const initialState: AuthState = {
   user: savedUsername ? { username: savedUsername } : null,
-  reLoginCode: savedReLoginCode || null,
+  reLoginCode: reLoginCode,
   isAuthenticated: false,
   isLoading: false,
-  isInitializing: !!savedReLoginCode,
+  isInitializing: Boolean(savedUsername && reLoginCode),
   error: null,
 };
 

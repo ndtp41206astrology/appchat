@@ -7,6 +7,7 @@ import { Sidebar } from "../features/chat/components/Sidebar.tsx";
 import { useUserList } from "../features/chat/hooks/useUserList";
 
 export const ChatPage = () => {
+  useUserList();
   const {
     messages,
     isLoading,

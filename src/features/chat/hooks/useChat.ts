@@ -43,6 +43,7 @@ export const useChat = () => {
   const [historyError, setHistoryError] = useState("");
   const [retryCount, setRetryCount] = useState(0);
 
+
   useEffect(() => {
     const event = "GET_PEOPLE_CHAT_MES";
     setHistoryError("");
