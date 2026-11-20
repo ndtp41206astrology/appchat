@@ -27,5 +27,34 @@
     "login_failed_connection": "Đăng nhập thất bại do sự cố kết nối. Vui lòng thử lại sau.",
     "login_success": "Đăng nhập thành công. Chào mừng bạn trở lại!",
     "server_error": "Lỗi máy chủ. Vui lòng thử lại sau."
+  },
+  "sidebar": {
+    "title": "Messages",
+    "create_room": "New Room",
+    "search_placeholder": "Search users or rooms...",
+    "tab_all": "All",
+    "tab_personal": "People",
+    "tab_group": "Groups",
+    "no_chat_with": "No conversation with",
+    "chat_with": "Message",
+    "empty_title": "No conversations found",
+    "empty_desc": "Try adjusting your keyword or switching category tabs.",
+    "settings": "Settings",
+    "theme": "Theme",
+    "theme_light": "Light",
+    "theme_dark": "Dark",
+    "language": "Language",
+    "logout": "Log Out"
+  },
+  "create_room": {
+    "title": "Tạo phòng chat mới",
+    "name_label": "Tên phòng",
+    "name_placeholder": "Nhập tên phòng...",
+    "cancel": "Hủy",
+    "submit": "Tạo phòng",
+    "creating": "Đang tạo...",
+    "name_required": "Vui lòng nhập tên phòng.",
+    "connection_error": "Không thể kết nối máy chủ. Vui lòng thử lại."
   }
 }
+

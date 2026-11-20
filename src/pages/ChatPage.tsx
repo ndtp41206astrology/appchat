@@ -4,7 +4,6 @@ import { ChatHeader } from "../features/chat/components/ChatHeader";
 import { MessageComposer } from "../features/chat/components/MessageComposer";
 import { WelcomeState } from "../features/chat/components/WelcomeState";
 import {Sidebar} from "../features/chat/components/Sidebar.tsx";
-
 export const ChatPage = () => {
   const {
     messages,

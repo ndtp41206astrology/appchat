@@ -42,7 +42,23 @@ class WebSocketService {
     const socket = new WebSocket(WS_URL);
     this.socket = socket;
 
-    socket.onopen = () => console.log("WebSocket Connected!");
+    socket.onopen = () => {
+      console.log("WebSocket Connected!");
+
+    const savedUser = localStorage.getItem("chat_user");
+      if (savedUser) {
+        try {
+          const { user, pass, code } = JSON.parse(savedUser);
+          if (code) {
+            this.send("RE_LOGIN", { user, code }); // Dùng trực tiếp this.send ở đây
+          } else if (user && pass) {
+            this.send("LOGIN", { user, pass });
+          }
+        } catch (e) {
+          console.error("Lỗi parse savedUser", e);
+        }
+      }
+    };
 
     socket.onmessage = (message) => {
       try {
