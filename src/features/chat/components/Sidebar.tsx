@@ -1,10 +1,10 @@
-import React  from "react";
+import React from "react";
 import { useSidebar } from "../hooks/useSidebar";
 import { ContactSkeleton } from "./ContactSkeleton";
 import { ConversationItem } from "./ConversationItem";
-import {useTranslation} from "react-i18next";
+import { useTranslation } from "react-i18next";
 export const Sidebar: React.FC = () => {
-  const{t} = useTranslation();
+  const { t } = useTranslation();
   const {
     activeTab,
     activeConversationId,
@@ -28,7 +28,7 @@ export const Sidebar: React.FC = () => {
     handleLogout,
   } = useSidebar();
 
- return (
+  return (
     <aside className="w-full md:w-80 lg:w-96 bg-[var(--card-bg)] border-r border-[var(--border)] flex flex-col h-full select-none text-[var(--text)] transition-colors">
       {/* Header Sidebar & Nút tạo phòng */}
       <div className="p-4 space-y-4 border-b border-[var(--border)]">

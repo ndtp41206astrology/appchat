@@ -9,12 +9,16 @@ export const MessageList: React.FC<MessageListProps> = ({
   currentUsername,
   isLoading,
   isLoadingOlder,
+  loadOlderMessages,
+  historyError,
+  retryHistory,
 }) => {
   const { viewportRef, sortedMessages, handleScroll } = useMessageScroll(
     conversationId,
     messages,
     isLoading,
     isLoadingOlder,
+    loadOlderMessages,
   );
 
   return (
@@ -27,6 +31,14 @@ export const MessageList: React.FC<MessageListProps> = ({
       <div className="date-divider">
         <span>HÔM NAY</span>
       </div>
+      {historyError && (
+        <div role="alert">
+          <p>{historyError}</p>
+          <button type="button" onClick={retryHistory}>
+            Thử lại
+          </button>
+        </div>
+      )}
       {isLoadingOlder ? (
         <div className="older-loading" role="status">
           Đang tải tin nhắn cũ…

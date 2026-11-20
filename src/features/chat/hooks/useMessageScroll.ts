@@ -6,6 +6,7 @@ export const useMessageScroll = (
   messages: ChatMessage[],
   isLoading: boolean,
   isLoadingOlder: boolean,
+  loadOlderMessages: () => void,
 ) => {
   const viewportRef = useRef<HTMLDivElement>(null);
   const previousHeight = useRef(0);
@@ -54,10 +55,6 @@ export const useMessageScroll = (
     previousFirstId.current = firstId;
     previousLastId.current = lastId;
     previousHeight.current = viewport.scrollHeight;
-
-    return () => {
-      previousHeight.current = viewport.scrollHeight;
-    };
   }, [
     conversationId,
     isLoading,
@@ -71,6 +68,10 @@ export const useMessageScroll = (
     if (!viewport) return;
     nearBottom.current =
       viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight < 100;
+
+    if (viewport.scrollTop <= 12) {
+      loadOlderMessages();
+    }
   };
 
   return { viewportRef, sortedMessages, handleScroll };
