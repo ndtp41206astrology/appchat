@@ -23,6 +23,17 @@ interface CloudinaryUploadResponse {
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+const MAX_DOCUMENT_SIZE = 20 * 1024 * 1024;
+const DOCUMENT_MIME_TYPES: Record<string, string> = {
+  pdf: "application/pdf",
+  doc: "application/msword",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xls: "application/vnd.ms-excel",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ppt: "application/vnd.ms-powerpoint",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  txt: "text/plain",
+};
 
 export const validateImageFile = (file: File): string | null => {
   if (!IMAGE_TYPES.has(file.type)) {
@@ -30,6 +41,25 @@ export const validateImageFile = (file: File): string | null => {
   }
   if (file.size > MAX_IMAGE_SIZE) {
     return "chat.image_too_large";
+  }
+  return null;
+};
+
+export const validateDocumentFile = (file: File): string | null => {
+  const extension = file.name.split(".").pop()?.toLowerCase() || "";
+  const expectedMimeType = DOCUMENT_MIME_TYPES[extension];
+  if (!expectedMimeType) {
+    return "chat.document_invalid_type";
+  }
+  if (
+    file.type &&
+    file.type !== expectedMimeType &&
+    file.type !== "application/octet-stream"
+  ) {
+    return "chat.document_invalid_type";
+  }
+  if (file.size > MAX_DOCUMENT_SIZE) {
+    return "chat.document_too_large";
   }
   return null;
 };
