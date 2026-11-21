@@ -33,6 +33,7 @@ export interface MessageListProps {
   loadOlderMessages: () => void;
   historyError: string;
   retryHistory: () => void;
+  searchQuery?: string;
 }
 
 export interface ChatHeaderProps {

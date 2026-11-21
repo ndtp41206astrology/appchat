@@ -46,6 +46,15 @@
     "language": "Language",
     "logout": "Log Out"
   },
+  "chat": {
+    "search_label": "Tìm kiếm tin nhắn trong cuộc trò chuyện hiện tại",
+    "search_placeholder": "Tìm kiếm trong cuộc trò chuyện...",
+    "search_clear": "Xóa từ khóa tìm kiếm",
+    "search_result_count": "{{count}} kết quả",
+    "search_no_results_short": "Không có kết quả",
+    "search_no_results_title": "Không tìm thấy tin nhắn phù hợp",
+    "search_no_results_desc": "Thử từ khóa khác trong cuộc trò chuyện này."
+  },
   "create_room": {
     "title": "Tạo phòng chat mới",
     "name_label": "Tên phòng",

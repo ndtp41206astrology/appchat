@@ -47,6 +47,15 @@
     "logout": "Đăng xuất"
   },
   
+  "chat": {
+    "search_label": "Search messages in the current conversation",
+    "search_placeholder": "Search this conversation...",
+    "search_clear": "Clear search",
+    "search_result_count": "{{count}} results",
+    "search_no_results_short": "No results",
+    "search_no_results_title": "No matching messages found",
+    "search_no_results_desc": "Try another keyword in this conversation."
+  },
   "create_room": {
     "title": "Create New Room",
     "name_label": "Room Name",
