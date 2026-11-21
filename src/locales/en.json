@@ -54,7 +54,20 @@
     "search_result_count": "{{count}} results",
     "search_no_results_short": "No results",
     "search_no_results_title": "No matching messages found",
-    "search_no_results_desc": "Try another keyword in this conversation."
+    "search_no_results_desc": "Try another keyword in this conversation.",
+    "choose_images": "Choose images",
+    "image_previews": "Selected image attachments",
+    "image_invalid_type": "Only JPEG, PNG, WebP, or GIF images are supported.",
+    "image_too_large": "Each image must be 10 MB or smaller.",
+    "cloudinary_not_configured": "Cloudinary is not configured. Add the cloud name and unsigned upload preset to .env.",
+    "upload_failed": "Image upload failed. Please try again.",
+    "upload_invalid_url": "Cloudinary returned an invalid image URL.",
+    "uploading": "Uploading…",
+    "upload_ready": "Uploaded",
+    "remove_attachment": "Remove attachment {{name}}",
+    "message_placeholder": "Type a message...",
+    "message_label": "Message content",
+    "send": "Send"
   },
   "create_room": {
     "title": "Create New Room",

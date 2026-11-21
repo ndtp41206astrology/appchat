@@ -53,7 +53,20 @@
     "search_result_count": "{{count}} kết quả",
     "search_no_results_short": "Không có kết quả",
     "search_no_results_title": "Không tìm thấy tin nhắn phù hợp",
-    "search_no_results_desc": "Thử từ khóa khác trong cuộc trò chuyện này."
+    "search_no_results_desc": "Thử từ khóa khác trong cuộc trò chuyện này.",
+    "choose_images": "Chọn hình ảnh",
+    "image_previews": "Ảnh đính kèm đã chọn",
+    "image_invalid_type": "Chỉ hỗ trợ ảnh JPEG, PNG, WebP hoặc GIF.",
+    "image_too_large": "Mỗi ảnh không được vượt quá 10 MB.",
+    "cloudinary_not_configured": "Chưa cấu hình Cloudinary. Hãy điền cloud name và unsigned upload preset vào file .env.",
+    "upload_failed": "Tải ảnh lên thất bại. Vui lòng thử lại.",
+    "upload_invalid_url": "Cloudinary trả về URL ảnh không hợp lệ.",
+    "uploading": "Đang tải lên…",
+    "upload_ready": "Đã tải lên",
+    "remove_attachment": "Xóa tệp đính kèm {{name}}",
+    "message_placeholder": "Nhập tin nhắn...",
+    "message_label": "Nội dung tin nhắn",
+    "send": "Gửi"
   },
   "create_room": {
     "title": "Tạo phòng chat mới",

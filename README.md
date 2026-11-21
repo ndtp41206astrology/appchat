@@ -30,3 +30,7 @@ If you are developing a production application, we recommend enabling type-aware
 ```
 
 See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+
+## Cloudinary uploads
+
+Copy `.env.example` to `.env.local`, then set `VITE_CLOUDINARY_CLOUD_NAME` and `VITE_CLOUDINARY_UPLOAD_PRESET` to your Cloudinary cloud name and unsigned upload preset. The browser uploads directly through Cloudinary's Upload API; keep the API secret out of frontend environment files.
