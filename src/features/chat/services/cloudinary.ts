@@ -69,7 +69,10 @@ export const uploadToCloudinary = async (
   resourceType: CloudinaryResourceType,
 ): Promise<CloudinaryAttachment> => {
   const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME?.trim();
-  const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET?.trim();
+  const uploadPreset =
+    (resourceType === "raw"
+      ? import.meta.env.VITE_CLOUDINARY_RAW_UPLOAD_PRESET?.trim()
+      : undefined) || import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET?.trim();
   if (!cloudName || !uploadPreset) {
     throw new Error("chat.cloudinary_not_configured");
   }

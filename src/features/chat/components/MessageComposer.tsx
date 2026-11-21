@@ -2,11 +2,12 @@ import type { ChangeEvent, FormEvent } from "react";
 import React, { useEffect, useRef, useState } from "react";
 import { FileText, ImagePlus, LoaderCircle, Paperclip, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { MessageComposerProps } from "../types/chat";
+import type { ChatAttachment, MessageComposerProps } from "../types/chat";
 import {
   uploadToCloudinary,
   validateImageFile,
   validateDocumentFile,
+  type CloudinaryAttachment,
 } from "../services/cloudinary";
 
 interface ImageDraft {
@@ -15,6 +16,7 @@ interface ImageDraft {
   previewUrl: string;
   status: "uploading" | "ready" | "error";
   url?: string;
+  attachment?: CloudinaryAttachment;
   error?: string;
 }
 
@@ -25,6 +27,7 @@ interface DocumentDraft {
   size: number;
   status: "uploading" | "ready" | "error";
   url?: string;
+  attachment?: CloudinaryAttachment;
   error?: string;
 }
 
@@ -41,6 +44,7 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
   const [images, setImages] = useState<ImageDraft[]>([]);
   const [documents, setDocuments] = useState<DocumentDraft[]>([]);
   const [selectionError, setSelectionError] = useState("");
+  const [sendError, setSendError] = useState("");
   const imageInputRef = useRef<HTMLInputElement>(null);
   const documentInputRef = useRef<HTMLInputElement>(null);
   const previewUrls = useRef(new Set<string>());
@@ -89,7 +93,7 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
         setImages((current) =>
           current.map((image) =>
             image.id === item.id
-              ? { ...image, status: "ready", url: uploaded.url }
+              ? { ...image, status: "ready", url: uploaded.url, attachment: uploaded }
               : image,
           ),
         );
@@ -147,7 +151,7 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
         setDocuments((current) =>
           current.map((document) =>
             document.id === item.id
-              ? { ...document, status: "ready", url: uploaded.url }
+              ? { ...document, status: "ready", url: uploaded.url, attachment: uploaded }
               : document,
           ),
         );
@@ -181,10 +185,43 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!draft.trim()) return;
-    onSendMessage(draft.trim());
+    const selectedAttachments: ChatAttachment[] = [
+      ...images.flatMap((image) => (image.attachment ? [image.attachment] : [])),
+      ...documents.flatMap((document) =>
+        document.attachment ? [document.attachment] : [],
+      ),
+    ];
+    if (!draft.trim() && selectedAttachments.length === 0) return;
+    if (
+      images.some((image) => image.status !== "ready") ||
+      documents.some((document) => document.status !== "ready")
+    ) {
+      return;
+    }
+    const sent = onSendMessage(draft.trim(), selectedAttachments);
+    if (sent === false) {
+      setSendError(t("chat.message_send_failed"));
+      return;
+    }
     setDraft("");
+    setSendError("");
+    images.forEach((image) => {
+      URL.revokeObjectURL(image.previewUrl);
+      previewUrls.current.delete(image.previewUrl);
+    });
+    setImages([]);
+    setDocuments([]);
   };
+
+  const hasPendingUploads =
+    images.some((image) => image.status === "uploading") ||
+    documents.some((document) => document.status === "uploading");
+  const hasUploadErrors =
+    images.some((image) => image.status === "error") ||
+    documents.some((document) => document.status === "error");
+  const readyAttachmentCount =
+    images.filter((image) => image.status === "ready").length +
+    documents.filter((document) => document.status === "ready").length;
 
   return (
     <div className="composer-shell">
@@ -242,6 +279,7 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
           {selectionError}
         </p>
       ) : null}
+      {sendError ? <p className="attachment-error" role="alert">{sendError}</p> : null}
       <form className="message-composer" onSubmit={handleSubmit}>
         <input
           ref={imageInputRef}
@@ -283,11 +321,11 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
         </button>
         <input
           value={draft}
-          onChange={(event) => setDraft(event.target.value)}
+          onChange={(event) => { setDraft(event.target.value); setSendError(""); }}
           placeholder={t("chat.message_placeholder")}
           aria-label={t("chat.message_label")}
         />
-        <button className="send-button" type="submit" disabled={!draft.trim()}>
+        <button className="send-button" type="submit" disabled={hasPendingUploads || hasUploadErrors || (!draft.trim() && readyAttachmentCount === 0)}>
           <span>{t("chat.send")}</span>
           <span>↗</span>
         </button>

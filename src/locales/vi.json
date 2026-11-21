@@ -70,7 +70,13 @@
     "remove_attachment": "Xóa tệp đính kèm {{name}}",
     "message_placeholder": "Nhập tin nhắn...",
     "message_label": "Nội dung tin nhắn",
-    "send": "Gửi"
+    "send": "Gửi",
+    "message_send_failed": "Không gửi được tin nhắn. Hãy kiểm tra kết nối rồi thử lại.",
+    "attachment_unavailable": "Không thể mở tệp {{name}}",
+    "attachment_url_invalid": "Một số tệp đính kèm có URL không hợp lệ.",
+    "view_image": "Xem ảnh {{name}}",
+    "image_preview": "Ảnh kích thước lớn: {{name}}",
+    "close_image_preview": "Đóng ảnh xem trước"
   },
   "create_room": {
     "title": "Tạo phòng chat mới",

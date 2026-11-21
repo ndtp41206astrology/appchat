@@ -33,4 +33,4 @@ See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rule
 
 ## Cloudinary uploads
 
-Copy `.env.example` to `.env.local`, then set `VITE_CLOUDINARY_CLOUD_NAME` and `VITE_CLOUDINARY_UPLOAD_PRESET` to your Cloudinary cloud name and unsigned upload preset. The browser uploads directly through Cloudinary's Upload API; keep the API secret out of frontend environment files.
+Copy `.env.example` to `.env.local`, then set `VITE_CLOUDINARY_CLOUD_NAME` and `VITE_CLOUDINARY_UPLOAD_PRESET` to your Cloudinary cloud name and unsigned upload preset. If documents use a separate raw unsigned preset, set `VITE_CLOUDINARY_RAW_UPLOAD_PRESET`; otherwise the image preset is reused. The browser uploads directly through Cloudinary's Upload API; keep the API secret out of frontend environment files.
