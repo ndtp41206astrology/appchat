@@ -12,59 +12,7 @@ import type { ChatAttachment, ChatMessage } from "../types/chat";
 import { websocketService } from "../../../services/websocket/websocket";
 import { useEffect, useRef, useState } from "react";
 import type { WsResponsePayload } from "../../../services/websocket/types.ts";
-
-const normalizeIncomingMessage = (
-  value: unknown,
-  fallbackType: 0 | 1,
-): ChatMessage | null => {
-  if (!value || typeof value !== "object") return null;
-  const wrapper = value as Record<string, unknown>;
-  const raw = (wrapper.message && typeof wrapper.message === "object"
-    ? wrapper.message
-    : wrapper) as Record<string, unknown>;
-  if (
-    (typeof raw.id !== "string" && typeof raw.id !== "number") ||
-    typeof raw.name !== "string" ||
-    typeof raw.to !== "string" ||
-    typeof raw.createAt !== "string"
-  ) {
-    return null;
-  }
-
-  const rawType = raw.type;
-  const type: 0 | 1 = rawType === 0 || rawType === 1
-    ? rawType
-    : rawType === "room" ? 1 : rawType === "people" ? 0 : fallbackType;
-  const attachments = Array.isArray(raw.attachments)
-    ? raw.attachments.flatMap((item): ChatAttachment[] => {
-        if (!item || typeof item !== "object") return [];
-        const attachment = item as Record<string, unknown>;
-        if (
-          (attachment.kind !== "image" && attachment.kind !== "document") ||
-          typeof attachment.url !== "string" ||
-          typeof attachment.name !== "string"
-        ) return [];
-        return [{
-          kind: attachment.kind,
-          url: attachment.url,
-          name: attachment.name,
-          format: typeof attachment.format === "string" ? attachment.format : "",
-          mimeType: typeof attachment.mimeType === "string" ? attachment.mimeType : undefined,
-          size: typeof attachment.size === "number" ? attachment.size : undefined,
-        }];
-      })
-    : undefined;
-
-  return {
-    id: raw.id,
-    name: raw.name,
-    to: raw.to,
-    mes: typeof raw.mes === "string" ? raw.mes : "",
-    createAt: raw.createAt.replace(" ", "T"),
-    type,
-    ...(attachments?.length ? { attachments } : {}),
-  };
-};
+import { normalizeIncomingMessage } from "../utils/normalizeIncomingMessage.ts";
 
 export const useChat = () => {
   const dispatch = useDispatch<AppDispatch>();
@@ -93,23 +41,34 @@ export const useChat = () => {
 
   const conversationName = conversation?.name;
   const conversationType = conversation?.type;
-  const pendingPage = useRef<{ page: number; cancelled: boolean }>(null);
+  const historyEvent =
+    conversationType === 1 ? "GET_ROOM_CHAT_MES" : "GET_PEOPLE_CHAT_MES";
+  const pendingPage = useRef<{
+    event: string;
+    page: number;
+    cancelled: boolean;
+  }>(null);
 
   const [historyError, setHistoryError] = useState("");
   const [retryCount, setRetryCount] = useState(0);
 
-
   useEffect(() => {
-    const event = "GET_PEOPLE_CHAT_MES";
     setHistoryError("");
 
     const loadFirstPage = () => {
-      if (!conversationName || conversationType !== 0) return;
+      console.log(
+        "Tải lịch sử:",
+        conversationName,
+        conversationType,
+        historyEvent,
+      );
+
+      if (!conversationName) return;
 
       dispatch(setLoading(true));
-      pendingPage.current = { page: 1, cancelled: false };
+      pendingPage.current = { event: historyEvent, page: 1, cancelled: false };
 
-      const sent = websocketService.send(event, {
+      const sent = websocketService.send(historyEvent, {
         name: conversationName,
         page: 1,
       });
@@ -121,9 +80,13 @@ export const useChat = () => {
       }
     };
 
-    const handleHistoryResponse = (res: WsResponsePayload<ChatMessage[]>) => {
+    const handleHistoryResponse = (
+        res: WsResponsePayload<
+            ChatMessage[] | { chatData: ChatMessage[] }
+        >,
+    ) => {
       const request = pendingPage.current;
-      if (!request) return;
+      if (!request || res.event !== res.event) return;
 
       pendingPage.current = null;
 
@@ -132,14 +95,16 @@ export const useChat = () => {
         return;
       }
 
-      if (res.status !== "success" || !Array.isArray(res.data)) {
+      const rawMessages = Array.isArray(res.data) ? res.data : res.data?.chatData;
+
+      if (res.status !== "success" || !Array.isArray(rawMessages)) {
         dispatch(setLoading(false));
         dispatch(setLoadingOlder(false));
         setHistoryError("Không tải được lịch sử tin nhắn.");
         return;
       }
 
-      const history = res.data.map((message) => ({
+      const history = rawMessages.map((message) => ({
         id: message.id,
         name: message.name,
         type: message.type,
@@ -156,7 +121,8 @@ export const useChat = () => {
       }
     };
 
-    websocketService.on(event, handleHistoryResponse);
+    websocketService.on("GET_PEOPLE_CHAT_MES", handleHistoryResponse);
+    websocketService.on("GET_ROOM_CHAT_MES", handleHistoryResponse);
 
     if (!pendingPage.current) {
       loadFirstPage();
@@ -168,7 +134,8 @@ export const useChat = () => {
       if (pendingPage.current) {
         pendingPage.current.cancelled = true;
       }
-      websocketService.off(event, handleHistoryResponse);
+      websocketService.off("GET_PEOPLE_CHAT_MES", handleHistoryResponse);
+      websocketService.off("GET_ROOM_CHAT_MES", handleHistoryResponse);
     };
   }, [conversationName, conversationType, dispatch, retryCount]);
 
@@ -179,20 +146,27 @@ export const useChat = () => {
       if (res.status !== "success") return;
       const message = normalizeIncomingMessage(res.data, conversationType);
       if (!message || message.type !== conversationType) return;
-      const belongsToConversation = conversationType === 1
-        ? message.to === conversationName
-        : message.to === conversationName || message.name === conversationName;
+      const belongsToConversation =
+        conversationType === 1
+          ? message.to === conversationName
+          : message.to === conversationName ||
+            message.name === conversationName;
       if (!belongsToConversation) return;
 
-      const echoesOptimisticMessage = message.name === currentUsername &&
-        messagesRef.current.some((localMessage) =>
-          typeof localMessage.id === "number" &&
-          localMessage.id < 0 &&
-          localMessage.name === message.name &&
-          localMessage.to === message.to &&
-          localMessage.mes === message.mes &&
-          Math.abs(Date.parse(localMessage.createAt) - Date.parse(message.createAt)) < 60_000 &&
-          JSON.stringify(localMessage.attachments ?? []) === JSON.stringify(message.attachments ?? []),
+      const echoesOptimisticMessage =
+        message.name === currentUsername &&
+        messagesRef.current.some(
+          (localMessage) =>
+            typeof localMessage.id === "number" &&
+            localMessage.id < 0 &&
+            localMessage.name === message.name &&
+            localMessage.to === message.to &&
+            localMessage.mes === message.mes &&
+            Math.abs(
+              Date.parse(localMessage.createAt) - Date.parse(message.createAt),
+            ) < 60_000 &&
+            JSON.stringify(localMessage.attachments ?? []) ===
+              JSON.stringify(message.attachments ?? []),
         );
       if (!echoesOptimisticMessage) dispatch(appendMessage(message));
     };
@@ -202,21 +176,27 @@ export const useChat = () => {
   }, [conversationName, conversationType, currentUsername, dispatch]);
 
   const loadOlderMessages = () => {
-    if (!conversationName || conversationType !== 0) return;
+    if (!conversationName) return;
     if (page < 1 || !hasMore || pendingPage.current !== null) return;
 
     const nextPage = page + 1;
-    pendingPage.current = { page: nextPage, cancelled: false };
+    setHistoryError("");
 
-    const sent = websocketService.send("GET_PEOPLE_CHAT_MES", {
+    pendingPage.current = {
+      event: historyEvent,
+      page: nextPage,
+      cancelled: false,
+    };
+    const sent = websocketService.send(historyEvent, {
       name: conversationName,
       page: nextPage,
     });
     if (!sent) {
       pendingPage.current = null;
-    } else {
-      dispatch(setLoadingOlder(true));
+      setHistoryError("Chưa kết nối được với máy chủ.");
+      return;
     }
+    dispatch(setLoadingOlder(true));
   };
 
   const retryHistory = () => {
@@ -231,7 +211,10 @@ export const useChat = () => {
     dispatch(selectConversation(name));
   };
 
-  const handleSendMessage = (text: string, attachments: ChatAttachment[] = []) => {
+  const handleSendMessage = (
+    text: string,
+    attachments: ChatAttachment[] = [],
+  ) => {
     if (!conversation) return false;
 
     const sent = websocketService.send("SEND_CHAT", {

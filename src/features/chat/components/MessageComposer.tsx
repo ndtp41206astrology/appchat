@@ -82,7 +82,7 @@ export const MessageComposer = ({ onSendMessage }: MessageComposerProps) => {
         </button>
         <input
           value={draft}
-          onChange={(event) => { handleDraftChange }}
+          onChange={  handleDraftChange }
           placeholder={t("chat.message_placeholder")}
           aria-label={t("chat.message_label")}
         />

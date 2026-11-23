@@ -50,6 +50,7 @@ export interface ChatHeaderProps {
   name: string;
   type: 0 | 1;
   avatarIndex: number;
+  roomMembers?: RoomMember[];
 }
 
 export interface MessageComposerProps {
@@ -64,6 +65,18 @@ export interface ChatSidebarProps {
   activeConversationId: string | null;
   currentUsername: string;
   onSelectConversation: (id: string) => void;
+}
+
+// Room
+export interface RoomMember {
+  id: number;
+  name: string;
+}
+
+export interface RoomHistory {
+  name: string;
+  user: RoomMember[];
+  chatMess: ChatMessage[];
 }
 
 export interface MessageSearchProps {
