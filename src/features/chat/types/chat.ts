@@ -53,7 +53,10 @@ export interface ChatHeaderProps {
 }
 
 export interface MessageComposerProps {
-  onSendMessage: (text: string, attachments?: ChatAttachment[]) => boolean | void;
+  onSendMessage: (
+    text: string,
+    attachments?: ChatAttachment[],
+  ) => boolean | void;
 }
 
 export interface ChatSidebarProps {
@@ -61,4 +64,10 @@ export interface ChatSidebarProps {
   activeConversationId: string | null;
   currentUsername: string;
   onSelectConversation: (id: string) => void;
+}
+
+export interface MessageSearchProps {
+  query: string;
+  resultCount: number;
+  onQueryChange: (query: string) => void;
 }

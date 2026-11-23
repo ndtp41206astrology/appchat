@@ -1,11 +1,6 @@
 import { Search, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-
-interface MessageSearchProps {
-  query: string;
-  resultCount: number;
-  onQueryChange: (query: string) => void;
-}
+import type { MessageSearchProps } from "../types/chat.ts";
 
 export const MessageSearch = ({
   query,

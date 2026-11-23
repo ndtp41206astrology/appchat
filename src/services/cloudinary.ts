@@ -1,15 +1,7 @@
-export type CloudinaryResourceType = "image" | "raw";
-
-export interface CloudinaryAttachment {
-  kind: "image" | "document";
-  url: string;
-  publicId: string;
-  name: string;
-  format: string;
-  mimeType: string;
-  size: number;
-  resourceType: CloudinaryResourceType;
-}
+import type {
+  CloudinaryAttachment,
+  CloudinaryResourceType,
+} from "../features/chat/types/attachments.ts";
 
 interface CloudinaryUploadResponse {
   secure_url?: string;
@@ -22,7 +14,12 @@ interface CloudinaryUploadResponse {
 }
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
-const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+const IMAGE_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+]);
 const MAX_DOCUMENT_SIZE = 20 * 1024 * 1024;
 const DOCUMENT_MIME_TYPES: Record<string, string> = {
   pdf: "application/pdf",
