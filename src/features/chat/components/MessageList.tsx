@@ -1,6 +1,7 @@
 import { MessageBubble } from "./MessageBubble";
 import { useMessageScroll } from "../hooks/useMessageScroll";
 import type { MessageListProps } from "../types/chat";
+import { useTranslation } from "react-i18next";
 
 export const MessageList: React.FC<MessageListProps> = ({
   conversationId,
@@ -9,13 +10,24 @@ export const MessageList: React.FC<MessageListProps> = ({
   currentUsername,
   isLoading,
   isLoadingOlder,
+  loadOlderMessages,
+  historyError,
+  retryHistory,
+  searchQuery = "",
 }) => {
+  const { t } = useTranslation();
   const { viewportRef, sortedMessages, handleScroll } = useMessageScroll(
     conversationId,
     messages,
     isLoading,
     isLoadingOlder,
+    loadOlderMessages,
   );
+  const filteredMessages = searchQuery.trim()
+    ? sortedMessages.filter((message) =>
+        message.mes.toLocaleLowerCase().includes(searchQuery.trim().toLocaleLowerCase()),
+      )
+    : sortedMessages;
 
   return (
     <div
@@ -27,6 +39,14 @@ export const MessageList: React.FC<MessageListProps> = ({
       <div className="date-divider">
         <span>HÔM NAY</span>
       </div>
+      {historyError && (
+        <div role="alert">
+          <p>{historyError}</p>
+          <button type="button" onClick={retryHistory}>
+            Thử lại
+          </button>
+        </div>
+      )}
       {isLoadingOlder ? (
         <div className="older-loading" role="status">
           Đang tải tin nhắn cũ…
@@ -36,16 +56,22 @@ export const MessageList: React.FC<MessageListProps> = ({
         <div className="message-loading" role="status">
           Đang tải tin nhắn…
         </div>
-      ) : sortedMessages.length ? (
+      ) : filteredMessages.length ? (
         <div className="message-stack">
-          {sortedMessages.map((message) => (
+          {filteredMessages.map((message) => (
             <MessageBubble
               key={message.id}
               message={message}
               currentUsername={currentUsername}
               conversationType={conversationType}
+              searchQuery={searchQuery}
             />
           ))}
+        </div>
+      ) : searchQuery.trim() ? (
+        <div className="message-search-empty" role="status">
+          <strong>{t("chat.search_no_results_title")}</strong>
+          <span>{t("chat.search_no_results_desc")}</span>
         </div>
       ) : (
         <div className="chat-empty-inline">

@@ -7,7 +7,6 @@ interface ContactState {
   searchKeyword: string;
   selectedConversation: Conversation | null;
   isLoading: boolean;
-  isCreateModalOpen: boolean;
 }
 const initialState: ContactState = {
   conversations: [],
@@ -15,7 +14,13 @@ const initialState: ContactState = {
   searchKeyword: "",
   selectedConversation: null,
   isLoading: false,
-  isCreateModalOpen: false,
+};
+const sortConversationsByActionTime = (conversations: Conversation[]) => {
+  return conversations.sort((a, b) => {
+    const timeA = new Date(a.actionTime?.replace(" ", "T")|| 0).getTime();
+    const timeB = new Date(b.actionTime?.replace(" ", "T")|| 0).getTime();
+    return timeB - timeA;
+  });
 };
 
 export const contactSlice = createSlice({
@@ -23,7 +28,13 @@ export const contactSlice = createSlice({
   initialState,
   reducers: {
     setConversation: (state, action: PayloadAction<Conversation[]>) => {
-      state.conversations = action.payload;
+      state.conversations = sortConversationsByActionTime(action.payload);
+    },
+    addConversation: (state, action: PayloadAction<Conversation>) => {
+      const exists = state.conversations.some((c) => c.name === action.payload.name);
+      if (!exists) {
+        state.conversations = [action.payload, ...state.conversations];
+      }
     },
     setActiveTab: (state, action: PayloadAction<TabType>) => {
       state.activeTab = action.payload;
@@ -40,18 +51,16 @@ export const contactSlice = createSlice({
     setIsLoading: (state, action: PayloadAction<boolean>) => {
       state.isLoading = action.payload;
     },
-    setIsCreateModalOpen: (state, action: PayloadAction<boolean>) => {
-      state.isCreateModalOpen = action.payload;
-    },
+    
   },
 });
 export const {
   setConversation,
+  addConversation,
   setActiveTab,
   setSearchKeyword,
   setSelectedConversation,
   setIsLoading,
-  setIsCreateModalOpen,
 } = contactSlice.actions;
 
 export default contactSlice.reducer;

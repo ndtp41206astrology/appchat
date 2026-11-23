@@ -42,7 +42,14 @@ class WebSocketService {
     const socket = new WebSocket(WS_URL);
     this.socket = socket;
 
-    socket.onopen = () => console.log("WebSocket Connected!");
+    socket.onopen = () => {
+      const user = localStorage.getItem("USER_NAME");
+      const code = localStorage.getItem("RE_LOGIN_CODE");
+
+      if (user && code) {
+        this.send("RE_LOGIN", { user, code });
+      }
+    };
 
     socket.onmessage = (message) => {
       try {
