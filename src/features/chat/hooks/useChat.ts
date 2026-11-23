@@ -8,10 +8,63 @@ import {
   setLoadingOlder,
   setMessages,
 } from "../../../store/slices/chatSlice";
-import type { ChatMessage } from "../types/chat";
+import type { ChatAttachment, ChatMessage } from "../types/chat";
 import { websocketService } from "../../../services/websocket/websocket";
 import { useEffect, useRef, useState } from "react";
 import type { WsResponsePayload } from "../../../services/websocket/types.ts";
+
+const normalizeIncomingMessage = (
+  value: unknown,
+  fallbackType: 0 | 1,
+): ChatMessage | null => {
+  if (!value || typeof value !== "object") return null;
+  const wrapper = value as Record<string, unknown>;
+  const raw = (wrapper.message && typeof wrapper.message === "object"
+    ? wrapper.message
+    : wrapper) as Record<string, unknown>;
+  if (
+    (typeof raw.id !== "string" && typeof raw.id !== "number") ||
+    typeof raw.name !== "string" ||
+    typeof raw.to !== "string" ||
+    typeof raw.createAt !== "string"
+  ) {
+    return null;
+  }
+
+  const rawType = raw.type;
+  const type: 0 | 1 = rawType === 0 || rawType === 1
+    ? rawType
+    : rawType === "room" ? 1 : rawType === "people" ? 0 : fallbackType;
+  const attachments = Array.isArray(raw.attachments)
+    ? raw.attachments.flatMap((item): ChatAttachment[] => {
+        if (!item || typeof item !== "object") return [];
+        const attachment = item as Record<string, unknown>;
+        if (
+          (attachment.kind !== "image" && attachment.kind !== "document") ||
+          typeof attachment.url !== "string" ||
+          typeof attachment.name !== "string"
+        ) return [];
+        return [{
+          kind: attachment.kind,
+          url: attachment.url,
+          name: attachment.name,
+          format: typeof attachment.format === "string" ? attachment.format : "",
+          mimeType: typeof attachment.mimeType === "string" ? attachment.mimeType : undefined,
+          size: typeof attachment.size === "number" ? attachment.size : undefined,
+        }];
+      })
+    : undefined;
+
+  return {
+    id: raw.id,
+    name: raw.name,
+    to: raw.to,
+    mes: typeof raw.mes === "string" ? raw.mes : "",
+    createAt: raw.createAt.replace(" ", "T"),
+    type,
+    ...(attachments?.length ? { attachments } : {}),
+  };
+};
 
 export const useChat = () => {
   const dispatch = useDispatch<AppDispatch>();
@@ -30,6 +83,8 @@ export const useChat = () => {
   const currentUsername = useSelector(
     (state: RootState) => state.auth.user?.username || "",
   );
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
 
   const conversationIndex = conversations.findIndex(
     (item) => item.name === activeConversationId,
@@ -91,6 +146,7 @@ export const useChat = () => {
         to: message.to,
         createAt: message.createAt.replace(" ", "T"),
         mes: message.mes,
+        attachments: message.attachments,
       }));
 
       if (request.page === 1) {
@@ -115,6 +171,35 @@ export const useChat = () => {
       websocketService.off(event, handleHistoryResponse);
     };
   }, [conversationName, conversationType, dispatch, retryCount]);
+
+  useEffect(() => {
+    if (!conversationName || conversationType === undefined) return;
+
+    const handleIncomingMessage = (res: WsResponsePayload<unknown>) => {
+      if (res.status !== "success") return;
+      const message = normalizeIncomingMessage(res.data, conversationType);
+      if (!message || message.type !== conversationType) return;
+      const belongsToConversation = conversationType === 1
+        ? message.to === conversationName
+        : message.to === conversationName || message.name === conversationName;
+      if (!belongsToConversation) return;
+
+      const echoesOptimisticMessage = message.name === currentUsername &&
+        messagesRef.current.some((localMessage) =>
+          typeof localMessage.id === "number" &&
+          localMessage.id < 0 &&
+          localMessage.name === message.name &&
+          localMessage.to === message.to &&
+          localMessage.mes === message.mes &&
+          Math.abs(Date.parse(localMessage.createAt) - Date.parse(message.createAt)) < 60_000 &&
+          JSON.stringify(localMessage.attachments ?? []) === JSON.stringify(message.attachments ?? []),
+        );
+      if (!echoesOptimisticMessage) dispatch(appendMessage(message));
+    };
+
+    websocketService.on("SEND_CHAT", handleIncomingMessage);
+    return () => websocketService.off("SEND_CHAT", handleIncomingMessage);
+  }, [conversationName, conversationType, currentUsername, dispatch]);
 
   const loadOlderMessages = () => {
     if (!conversationName || conversationType !== 0) return;
@@ -146,14 +231,16 @@ export const useChat = () => {
     dispatch(selectConversation(name));
   };
 
-  const handleSendMessage = (text: string) => {
-    if (!conversation) return;
+  const handleSendMessage = (text: string, attachments: ChatAttachment[] = []) => {
+    if (!conversation) return false;
 
-    websocketService.send("SEND_CHAT", {
+    const sent = websocketService.send("SEND_CHAT", {
       type: conversation.type == 1 ? "room" : "people",
       to: conversation.name,
       mes: text,
+      ...(attachments.length ? { attachments } : {}),
     });
+    if (!sent) return false;
 
     const message: ChatMessage = {
       id: -Date.now(),
@@ -162,10 +249,12 @@ export const useChat = () => {
       mes: text,
       createAt: new Date().toISOString(),
       type: conversation.type,
+      ...(attachments.length ? { attachments } : {}),
     };
 
     dispatch(appendMessage(message));
     websocketService.send("GET_USER_LIST");
+    return true;
   };
 
   return {

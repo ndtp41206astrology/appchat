@@ -1,13 +1,16 @@
 import { MessageList } from "../features/chat/components/MessageList";
+import { useEffect, useMemo, useState } from "react";
 import { useChat } from "../features/chat/hooks/useChat";
 import { ChatHeader } from "../features/chat/components/ChatHeader";
 import { MessageComposer } from "../features/chat/components/MessageComposer";
 import { WelcomeState } from "../features/chat/components/WelcomeState";
 import { Sidebar } from "../features/chat/components/Sidebar.tsx";
 import { useUserList } from "../features/chat/hooks/useUserList";
+import { MessageSearch } from "../features/chat/components/MessageSearch";
 
 export const ChatPage = () => {
   useUserList();
+  const [searchQuery, setSearchQuery] = useState("");
   const {
     messages,
     isLoading,
@@ -21,6 +24,18 @@ export const ChatPage = () => {
     historyError,
   } = useChat();
 
+  useEffect(() => {
+    setSearchQuery("");
+  }, [conversation?.name]);
+
+  const searchResultCount = useMemo(() => {
+    const query = searchQuery.trim().toLocaleLowerCase();
+    if (!query) return 0;
+    return messages.filter((message) =>
+      message.mes.toLocaleLowerCase().includes(query),
+    ).length;
+  }, [messages, searchQuery]);
+
   return (
     <section className="chat-workspace" aria-label="Không gian trò chuyện">
       <Sidebar />
@@ -33,6 +48,11 @@ export const ChatPage = () => {
               type={conversation.type}
               avatarIndex={conversationIndex}
             />
+            <MessageSearch
+              query={searchQuery}
+              resultCount={searchResultCount}
+              onQueryChange={setSearchQuery}
+            />
             <MessageList
               conversationId={conversation.name}
               messages={messages}
@@ -43,6 +63,7 @@ export const ChatPage = () => {
               loadOlderMessages={loadOlderMessages}
               historyError={historyError}
               retryHistory={retryHistory}
+              searchQuery={searchQuery}
             />
             <MessageComposer onSendMessage={handleSendMessage} />
           </>

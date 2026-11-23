@@ -8,13 +8,23 @@ export interface Conversation {
 }
 export type TabType = "all" | "personal" | "group";
 
+export interface ChatAttachment {
+  kind: "image" | "document";
+  url: string;
+  name: string;
+  format: string;
+  mimeType?: string;
+  size?: number;
+}
+
 export interface ChatMessage {
-  id: number;
+  id: number | string;
   name: string;
   to: string;
   mes: string;
   createAt: string;
   type: 0 | 1;
+  attachments?: ChatAttachment[];
 }
 
 export interface MessageBubbleProps {
@@ -33,6 +43,7 @@ export interface MessageListProps {
   loadOlderMessages: () => void;
   historyError: string;
   retryHistory: () => void;
+  searchQuery?: string;
 }
 
 export interface ChatHeaderProps {
@@ -42,7 +53,10 @@ export interface ChatHeaderProps {
 }
 
 export interface MessageComposerProps {
-  onSendMessage: (text: string) => void;
+  onSendMessage: (
+    text: string,
+    attachments?: ChatAttachment[],
+  ) => boolean | void;
 }
 
 export interface ChatSidebarProps {
@@ -50,4 +64,10 @@ export interface ChatSidebarProps {
   activeConversationId: string | null;
   currentUsername: string;
   onSelectConversation: (id: string) => void;
+}
+
+export interface MessageSearchProps {
+  query: string;
+  resultCount: number;
+  onQueryChange: (query: string) => void;
 }
