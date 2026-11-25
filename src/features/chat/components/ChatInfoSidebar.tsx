@@ -1,4 +1,5 @@
 import React from "react";
+import { Ban, Bell, BellOff } from "lucide-react";
 import { useChatInfoSidebar } from "../hooks/useChatInfoSidebar";
 import type {
   ChatInfoSidebarProps,
@@ -47,7 +48,7 @@ export const ChatInfoSidebar: React.FC<ChatInfoSidebarProps> = ({
   if (!isOpen || !target) {
     return null;
   }
-
+  
   return (
     <>
       <div
@@ -58,15 +59,29 @@ export const ChatInfoSidebar: React.FC<ChatInfoSidebarProps> = ({
 
       <aside
         aria-label="Thông tin cuộc trò chuyện"
-        className="fixed inset-y-0 right-0 z-40 flex w-80 max-w-[90vw] flex-col border-l border-slate-200 bg-white text-slate-900 shadow-xl transition-transform duration-200 lg:static lg:z-auto lg:w-80 lg:shrink-0 lg:shadow-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
+        style={{
+          backgroundColor: "var(--card-bg)",
+          borderColor: "var(--border)",
+          color: "var(--text)",
+        }}
+        className="fixed inset-y-0 right-0 z-40 flex w-80 max-w-[90vw] flex-col border-l shadow-xl transition-transform duration-200 lg:static lg:z-auto lg:w-80 lg:shrink-0 lg:shadow-none"
       >
-        <div className="flex h-14 shrink-0 items-center justify-between border-b border-slate-200/80 px-4 dark:border-slate-800">
-          <h2 className="text-sm font-semibold">Thông tin cuộc trò chuyện</h2>
+        <div
+          style={{ borderColor: "var(--border)" }}
+          className="flex h-14 shrink-0 items-center justify-between border-b px-4"
+        >
+          <h2
+            style={{ color: "var(--text-h)" }}
+            className="text-sm font-semibold"
+          >
+            Thông tin cuộc trò chuyện
+          </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Đóng thông tin cuộc trò chuyện"
-            className="rounded-lg px-2 py-1 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            style={{ color: "var(--text)" }}
+            className="rounded-lg px-2 py-1 text-xs font-medium transition hover:opacity-80"
           >
             ✕
           </button>
@@ -80,12 +95,13 @@ export const ChatInfoSidebar: React.FC<ChatInfoSidebarProps> = ({
               {initials}
             </span>
 
-            <h3 className="mt-3 max-w-full truncate text-base font-semibold text-slate-900 dark:text-white">
+            <h3
+              style={{ color: "var(--text-h)" }}
+              className="mt-3 max-w-full truncate text-base font-semibold"
+            >
               {target.name}
             </h3>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              {resolvedStatusText}
-            </p>
+            <p className="mt-0.5 text-xs">{resolvedStatusText}</p>
 
             {isDirectChat && (
               <div className="mt-4 flex items-center justify-center gap-6">
@@ -97,41 +113,24 @@ export const ChatInfoSidebar: React.FC<ChatInfoSidebarProps> = ({
                   className="group flex flex-col items-center gap-1.5"
                 >
                   <span
-                    className={`flex h-10 w-10 items-center justify-center rounded-full border transition ${
-                      target.isMuted
-                        ? "border-amber-300 bg-amber-100 text-amber-700"
-                        : "border-indigo-200 bg-indigo-50 text-indigo-600 group-hover:bg-indigo-100"
-                    }`}
+                    style={{
+                      backgroundColor: target.isMuted ? "var(--accent-bg)" : "var(--bg)",
+                      borderColor: target.isMuted
+                        ? "var(--accent-border)"
+                        : "var(--border)",
+                      color: target.isMuted ? "var(--accent)" : "var(--text-h)",
+                    }}
+                    className="flex h-10 w-10 items-center justify-center rounded-full border transition group-hover:opacity-90"
                   >
-                    <svg
-                      className="h-4 w-4"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      {target.isMuted ? (
-                        <>
-                          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-                          <path d="M18.63 13A17.89 17.89 0 0 1 18 8" />
-                          <path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14" />
-                          <path d="M18 8a6 6 0 0 0-9.33-5" />
-                          <line x1="2" y1="2" x2="22" y2="22" />
-                        </>
-                      ) : (
-                        <>
-                          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-                          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-                        </>
-                      )}
-                    </svg>
+                    {target.isMuted ? (
+                      <BellOff className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <Bell className="h-4 w-4" aria-hidden="true" />
+                    )}
                   </span>
                   <span
-                    className={`text-[11px] font-medium whitespace-nowrap ${
-                      target.isMuted ? "text-amber-700" : "text-slate-600"
-                    }`}
+                    style={{ color: target.isMuted ? "var(--accent)" : "var(--text)" }}
+                    className="text-[11px] font-medium whitespace-nowrap"
                   >
                     {target.isMuted ? "Unmute" : "Mute"}
                   </span>
@@ -145,28 +144,22 @@ export const ChatInfoSidebar: React.FC<ChatInfoSidebarProps> = ({
                   className="group flex flex-col items-center gap-1.5"
                 >
                   <span
+                    style={{
+                      borderColor: target.isBlocked ? undefined : "var(--border)",
+                      backgroundColor: target.isBlocked ? undefined : "var(--bg)",
+                    }}
                     className={`flex h-10 w-10 items-center justify-center rounded-full border transition ${
                       target.isBlocked
-                        ? "border-rose-300 bg-rose-100 text-rose-700"
-                        : "border-rose-200 bg-rose-50 text-rose-600 group-hover:bg-rose-100"
+                        ? "border-rose-300 bg-rose-500/15 text-rose-600 dark:border-rose-400/50 dark:text-rose-400"
+                        : "text-rose-500 dark:text-rose-400"
                     }`}
                   >
-                    <svg
-                      className="h-4 w-4"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <circle cx="12" cy="12" r="10" />
-                      <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
-                    </svg>
+                    <Ban className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <span
+                    style={{ color: target.isBlocked ? undefined : "var(--text)" }}
                     className={`text-[11px] font-medium whitespace-nowrap ${
-                      target.isBlocked ? "text-rose-700" : "text-slate-600"
+                      target.isBlocked ? "text-rose-600 dark:text-rose-400" : ""
                     }`}
                   >
                     {target.isBlocked ? "Unblock" : "Block"}
@@ -176,16 +169,20 @@ export const ChatInfoSidebar: React.FC<ChatInfoSidebarProps> = ({
             )}
           </div>
 
-          <section className="border-t border-slate-200/80 px-4 py-4 dark:border-slate-800">
+          <section
+            style={{ borderColor: "var(--border)" }}
+            className="border-t px-4 py-4"
+          >
             <div className="mb-2.5 flex items-center justify-between">
-              <h4 className="text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">
+              <h4 className="text-xs font-semibold tracking-wide uppercase">
                 Shared Media
               </h4>
               {mediaItems.length > 0 && (
                 <button
                   type="button"
                   onClick={openAllMedia}
-                  className="text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+                  style={{ color: "var(--accent)" }}
+                  className="text-xs font-medium hover:underline"
                 >
                   View All ({mediaItems.length})
                 </button>
@@ -193,7 +190,7 @@ export const ChatInfoSidebar: React.FC<ChatInfoSidebarProps> = ({
             </div>
 
             {previewMedia.length === 0 ? (
-              <p className="py-1 text-xs text-slate-400">
+              <p className="py-1 text-xs opacity-75">
                 Chưa có hình ảnh nào được chia sẻ.
               </p>
             ) : (
@@ -203,7 +200,8 @@ export const ChatInfoSidebar: React.FC<ChatInfoSidebarProps> = ({
                     key={item.id}
                     type="button"
                     onClick={() => onPreviewImage?.(item)}
-                    className="group relative aspect-square overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-800"
+                    style={{ backgroundColor: "var(--bg)" }}
+                    className="group relative aspect-square overflow-hidden rounded-lg"
                     title={item.name}
                   >
                     <img
@@ -218,16 +216,20 @@ export const ChatInfoSidebar: React.FC<ChatInfoSidebarProps> = ({
             )}
           </section>
 
-          <section className="border-t border-slate-200/80 px-4 py-4 dark:border-slate-800">
+          <section
+            style={{ borderColor: "var(--border)" }}
+            className="border-t px-4 py-4"
+          >
             <div className="mb-2.5 flex items-center justify-between">
-              <h4 className="text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">
+              <h4 className="text-xs font-semibold tracking-wide uppercase">
                 Shared Files
               </h4>
               {fileItems.length > 0 && (
                 <button
                   type="button"
                   onClick={openAllFiles}
-                  className="text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+                  style={{ color: "var(--accent)" }}
+                  className="text-xs font-medium hover:underline"
                 >
                   View All ({fileItems.length})
                 </button>
@@ -235,7 +237,7 @@ export const ChatInfoSidebar: React.FC<ChatInfoSidebarProps> = ({
             </div>
 
             {previewFiles.length === 0 ? (
-              <p className="py-1 text-xs text-slate-400">
+              <p className="py-1 text-xs opacity-75">
                 Chưa có tài liệu nào được chia sẻ.
               </p>
             ) : (
@@ -247,17 +249,30 @@ export const ChatInfoSidebar: React.FC<ChatInfoSidebarProps> = ({
                       target="_blank"
                       rel="noreferrer"
                       download={file.name}
-                      className="flex items-center gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2 transition hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800/60 dark:hover:bg-slate-800"
+                      style={{
+                        borderColor: "var(--border)",
+                        backgroundColor: "var(--bg)",
+                      }}
+                      className="flex items-center gap-2.5 rounded-xl border px-3 py-2 transition hover:opacity-90"
                     >
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-[11px] font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                      <span
+                        style={{
+                          backgroundColor: "var(--accent-bg)",
+                          color: "var(--accent)",
+                        }}
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold"
+                      >
                         DOC
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-medium text-slate-800 dark:text-slate-100">
+                        <p
+                          style={{ color: "var(--text-h)" }}
+                          className="truncate text-xs font-medium"
+                        >
                           {file.name}
                         </p>
                         {file.sizeLabel && (
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          <p className="text-[11px] opacity-80">
                             {file.sizeLabel}
                           </p>
                         )}
@@ -271,9 +286,18 @@ export const ChatInfoSidebar: React.FC<ChatInfoSidebarProps> = ({
         </div>
 
         {viewAllMode && (
-          <div className="absolute inset-0 z-10 flex flex-col bg-white dark:bg-slate-900">
-            <div className="flex h-14 shrink-0 items-center justify-between border-b border-slate-200 px-4 dark:border-slate-800">
-              <h4 className="text-sm font-semibold">
+          <div
+            style={{ backgroundColor: "var(--card-bg)" }}
+            className="absolute inset-0 z-10 flex flex-col"
+          >
+            <div
+              style={{ borderColor: "var(--border)" }}
+              className="flex h-14 shrink-0 items-center justify-between border-b px-4"
+            >
+              <h4
+                style={{ color: "var(--text-h)" }}
+                className="text-sm font-semibold"
+              >
                 {viewAllMode === "media"
                   ? `All Media (${mediaItems.length})`
                   : `All Files (${fileItems.length})`}
@@ -281,7 +305,11 @@ export const ChatInfoSidebar: React.FC<ChatInfoSidebarProps> = ({
               <button
                 type="button"
                 onClick={closeViewAll}
-                className="rounded-lg px-2.5 py-1 text-xs font-medium text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-slate-800"
+                style={{
+                  color: "var(--accent)",
+                  backgroundColor: "var(--accent-bg)",
+                }}
+                className="rounded-lg px-2.5 py-1 text-xs font-medium transition hover:opacity-90"
               >
                 Back
               </button>
@@ -295,7 +323,8 @@ export const ChatInfoSidebar: React.FC<ChatInfoSidebarProps> = ({
                       key={item.id}
                       type="button"
                       onClick={() => onPreviewImage?.(item)}
-                      className="aspect-square overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-800"
+                      style={{ backgroundColor: "var(--bg)" }}
+                      className="aspect-square overflow-hidden rounded-lg"
                       title={item.name}
                     >
                       <img
@@ -315,11 +344,20 @@ export const ChatInfoSidebar: React.FC<ChatInfoSidebarProps> = ({
                         target="_blank"
                         rel="noreferrer"
                         download={file.name}
-                        className="block rounded-xl border border-slate-200 px-3 py-2 text-xs hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800"
+                        style={{
+                          borderColor: "var(--border)",
+                          backgroundColor: "var(--bg)",
+                        }}
+                        className="block rounded-xl border px-3 py-2 text-xs transition hover:opacity-90"
                       >
-                        <p className="truncate font-medium">{file.name}</p>
+                        <p
+                          style={{ color: "var(--text-h)" }}
+                          className="truncate font-medium"
+                        >
+                          {file.name}
+                        </p>
                         {file.sizeLabel && (
-                          <p className="mt-0.5 text-[11px] text-slate-500">
+                          <p className="mt-0.5 text-[11px] opacity-80">
                             {file.sizeLabel}
                           </p>
                         )}
