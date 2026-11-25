@@ -69,7 +69,7 @@ export interface ChatSidebarProps {
   onSelectConversation: (id: string) => void;
 }
 
-// Room
+
 export interface RoomMember {
   id: number;
   name: string;
@@ -112,10 +112,16 @@ export interface ChatInfoSidebarProps {
   target: ChatInfoTarget | null;
   mediaItems?: ChatSharedItem[];
   fileItems?: ChatSharedItem[];
+  messages?: ChatMessage[];
+  searchQuery?: string;
+  onSearchQueryChange?: (query: string) => void;
+  onSelectSearchMessage?: (message: ChatMessage) => void;
   onClose: () => void;
   onToggleMute?: (targetId: string) => void;
   onToggleBlock?: (targetId: string) => void;
+  onSearchClick?: () => void;
   onPreviewImage?: (item: ChatSharedItem) => void;
+  
 }
  export type ChatSharedItemType = "image"| "file";
 

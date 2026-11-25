@@ -51,10 +51,14 @@ export const useChatInfoSidebar = ({
   const [viewAllMode, setViewAllMode] = useState<ViewAllMode>(null);
   const [mutedIds, setMutedIds] = useState<Record<string, boolean>>({});
   const [blockedIds, setBlockedIds] = useState<Record<string, boolean>>({});
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     setIsInfoOpen(false);
     setViewAllMode(null);
+    setIsSearchOpen(false);
+    setSearchQuery("");
   }, [targetId]);
 
   const parsedAttachments = useMemo(() => {
@@ -130,6 +134,20 @@ export const useChatInfoSidebar = ({
     setBlockedIds((prev) => ({ ...prev, [id]: !prev[id] }));
   }, []);
 
+  const toggleSearch = useCallback(()=>{
+    setIsSearchOpen((prev)=>{
+      const next = !prev;
+      if(!next){
+        setSearchQuery("");
+      }
+      return next;
+    });
+  },[])
+  const closeSearch = useCallback(() => { //ghi nhớ hàm 
+    setIsSearchOpen(false);
+    setSearchQuery("");
+  }, []);
+
   return {
     isInfoOpen,
     viewAllMode,
@@ -143,6 +161,9 @@ export const useChatInfoSidebar = ({
     resolvedStatusText,
     isMuted: Boolean(mutedIds[conversationKey]),
     isBlocked: Boolean(blockedIds[conversationKey]),
+    isSearchOpen,
+    searchQuery,
+    setSearchQuery,
     toggleInfo,
     closeInfo,
     openAllMedia,
@@ -150,5 +171,7 @@ export const useChatInfoSidebar = ({
     closeViewAll,
     handleToggleMute,
     handleToggleBlock,
+    toggleSearch,
+    closeSearch,
   };
 };
