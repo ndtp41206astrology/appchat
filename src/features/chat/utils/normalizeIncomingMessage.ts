@@ -36,15 +36,31 @@ export const normalizeIncomingMessage = (
             ? raw.createAt.replace(" ", "T")
             : new Date().toISOString();
 
-    const attachments = Array.isArray(raw.attachments)
+    let mes = typeof raw.mes === "string" ? raw.mes : "";
+
+    let attachments = Array.isArray(raw.attachments)
         ? (raw.attachments as ChatAttachment[])
         : undefined;
 
+    if (mes.trim().startsWith("{")) {
+        try {
+            const content = JSON.parse(mes);
+
+            if (
+                typeof content?.text === "string" &&
+                Array.isArray(content?.attachments)
+            ) {
+                mes = content.text;
+                attachments = content.attachments;
+            }
+        } catch {
+        }
+    }
     return {
         id,
         name: raw.name,
         to: raw.to,
-        mes: typeof raw.mes === "string" ? raw.mes : "",
+        mes: mes,
         createAt,
         type,
         attachments,
