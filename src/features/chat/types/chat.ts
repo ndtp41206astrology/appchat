@@ -51,6 +51,8 @@ export interface ChatHeaderProps {
   type: 0 | 1;
   avatarIndex: number;
   roomMembers?: RoomMember[];
+  isInfoOpen?:boolean;
+  onToggle?: () => void;
 }
 
 export interface MessageComposerProps {
@@ -84,3 +86,44 @@ export interface MessageSearchProps {
   resultCount: number;
   onQueryChange: (query: string) => void;
 }
+
+export interface ChatSharedItem {
+  id: string;
+  name: string;
+  url: string;
+  type: ChatSharedItemType;
+  sizeLabel?: string;
+  uploadedAt?: string;
+}
+
+export interface ChatInfoTarget {
+  id: string;
+  name: string;
+  type: 0 | 1;
+  avatarIndex: number;
+  statusText?: string;
+  memberCount?: number;
+  isMuted?: boolean;
+  isBlocked?: boolean;
+}
+
+export interface ChatInfoSidebarProps {
+  isOpen: boolean;
+  target: ChatInfoTarget | null;
+  mediaItems?: ChatSharedItem[];
+  fileItems?: ChatSharedItem[];
+  onClose: () => void;
+  onToggleMute?: (targetId: string) => void;
+  onToggleBlock?: (targetId: string) => void;
+  onPreviewImage?: (item: ChatSharedItem) => void;
+}
+ export type ChatSharedItemType = "image"| "file";
+
+ export interface ChatSharedItem {
+  id:string;
+  name: string;
+  url: string;
+  type:ChatSharedItemType;
+  sizeLabel?: string;
+  uploadedAt?:string
+ }
