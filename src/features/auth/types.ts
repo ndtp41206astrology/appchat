@@ -8,6 +8,9 @@ export interface LoginRequestData {
 export interface LoginSuccessData {
     RE_LOGIN_CODE: string;
 }
-
+export type LoginSession = {
+    user: string;
+    code: string;
+};
 export type WsLoginRequest = WsRequestPayload<LoginRequestData>;
 export type WsLoginResponse = WsResponsePayload<LoginSuccessData>;

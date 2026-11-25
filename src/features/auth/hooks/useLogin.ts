@@ -73,18 +73,27 @@ export const useLogin = () => {
 
     const trimUser = username.trim();
     usernameRef.current = trimUser;
+    websocketService.waitForConnection((connected) => {
+      if (!connected) {
+        setIsLoading(false);
+        setErrors({
+          serverError: "auth.login_failed_connection",
+        });
+        return;
+      }
 
-    const sent = websocketService.send("LOGIN", {
-      user: trimUser,
-      pass: password,
-    });
-
-    if (!sent) {
-      setIsLoading(false);
-      setErrors({
-        serverError: "auth.login_failed_connection",
+      const sent = websocketService.send("LOGIN", {
+        user: trimUser,
+        pass: password,
       });
-    }
+
+      if (!sent) {
+        setIsLoading(false);
+        setErrors({
+          serverError: "auth.login_failed_connection",
+        });
+      }
+    });
   };
   return {
     username,

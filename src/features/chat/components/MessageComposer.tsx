@@ -1,8 +1,7 @@
-import { FileText, ImagePlus, LoaderCircle, Paperclip, X } from "lucide-react";
-
 import {useMessageComposer} from "../hooks/useMessageComposer.ts";
 import type {MessageComposerProps} from "../types/chat.ts";
 import {AttachmentPreview} from "./AttachmentPreview.tsx";
+import {ImagePlus, Paperclip} from "lucide-react";
 
 export const MessageComposer = ({ onSendMessage }: MessageComposerProps) => {
   const {

@@ -1,53 +1,52 @@
-import type {ChatAttachment, ChatMessage} from "../types/chat.ts";
+import type { ChatAttachment, ChatMessage } from "../types/chat.ts";
+
 export const normalizeIncomingMessage = (
     value: unknown,
-    fallbackType: 0 | 1,
 ): ChatMessage | null => {
     if (!value || typeof value !== "object") return null;
-    const wrapper = value as Record<string, unknown>;
-    const raw = (wrapper.message && typeof wrapper.message === "object"
-        ? wrapper.message
-        : wrapper) as Record<string, unknown>;
+
+    const data = value as Record<string, unknown>;
+    const raw = (data.message ?? data) as Record<string, unknown>;
+
     if (
-        (typeof raw.id !== "string" && typeof raw.id !== "number") ||
         typeof raw.name !== "string" ||
-        typeof raw.to !== "string" ||
-        typeof raw.createAt !== "string"
+        typeof raw.to !== "string"
     ) {
         return null;
     }
 
-    const rawType = raw.type;
-    const type: 0 | 1 = rawType === 0 || rawType === 1
-        ? rawType
-        : rawType === "room" ? 1 : rawType === "people" ? 0 : fallbackType;
+    let type: 0 | 1;
+
+    if (raw.type === 0 || raw.type === "people") {
+        type = 0;
+    } else if (raw.type === 1 || raw.type === "room") {
+        type = 1;
+    } else {
+        return null;
+    }
+
+    const id =
+        (typeof raw.id === "number" && raw.id > 0) ||
+        (typeof raw.id === "string" && raw.id !== "0" && raw.id.trim() !== "")
+            ? raw.id
+            : crypto.randomUUID();
+
+    const createAt =
+        typeof raw.createAt === "string"
+            ? raw.createAt.replace(" ", "T")
+            : new Date().toISOString();
+
     const attachments = Array.isArray(raw.attachments)
-        ? raw.attachments.flatMap((item): ChatAttachment[] => {
-            if (!item || typeof item !== "object") return [];
-            const attachment = item as Record<string, unknown>;
-            if (
-                (attachment.kind !== "image" && attachment.kind !== "document") ||
-                typeof attachment.url !== "string" ||
-                typeof attachment.name !== "string"
-            ) return [];
-            return [{
-                kind: attachment.kind,
-                url: attachment.url,
-                name: attachment.name,
-                format: typeof attachment.format === "string" ? attachment.format : "",
-                mimeType: typeof attachment.mimeType === "string" ? attachment.mimeType : undefined,
-                size: typeof attachment.size === "number" ? attachment.size : undefined,
-            }];
-        })
+        ? (raw.attachments as ChatAttachment[])
         : undefined;
 
     return {
-        id: raw.id,
+        id,
         name: raw.name,
         to: raw.to,
         mes: typeof raw.mes === "string" ? raw.mes : "",
-        createAt: raw.createAt.replace(" ", "T"),
+        createAt,
         type,
-        ...(attachments?.length ? { attachments } : {}),
+        attachments,
     };
 };

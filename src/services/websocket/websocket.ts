@@ -3,6 +3,7 @@ import type {
   WsRequestPayload,
   WsResponsePayload,
 } from "./types.ts";
+import type {LoginSession} from "../../features/auth/types.ts";
 
 const WS_URL = "wss://chat.longapp.io.vn/chat/chat";
 
@@ -13,6 +14,8 @@ class WebSocketService {
   private isManualDisconnect = false;
   private reconTimer: ReturnType<typeof setTimeout> | null = null;
   private disconTimer: ReturnType<typeof setTimeout> | null = null;
+  private getSession: () => LoginSession | null = () => null;
+  private reLoginUsername: string | null = null;
 
   private constructor() {}
 
@@ -43,11 +46,17 @@ class WebSocketService {
     this.socket = socket;
 
     socket.onopen = () => {
-      const user = localStorage.getItem("USER_NAME");
-      const code = localStorage.getItem("RE_LOGIN_CODE");
+      const session = this.getSession();
 
-      if (user && code) {
-        this.send("RE_LOGIN", { user, code });
+      this.reLoginUsername = null;
+
+      if (session) {
+        this.reLoginUsername = session.user;
+
+        this.send("RE_LOGIN", {
+          user: session.user,
+          code: session.code,
+        });
       }
     };
 
@@ -55,7 +64,13 @@ class WebSocketService {
       try {
         const res: WsResponsePayload = JSON.parse(message.data);
         if (res?.event) {
-          this.listeners.get(res.event)?.forEach((cb) => cb(res));
+          this.listeners.get(res.event)?.forEach((cb) => {
+            try {
+              cb(res);
+            } catch (error) {
+              console.error("Lỗi xử lý sự kiện:", res.event, error);
+            }
+          });
         }
       } catch (err) {
         console.error("Lỗi", err);
@@ -70,7 +85,10 @@ class WebSocketService {
       if (this.socket !== socket) return;
       this.socket = null;
       if (!this.isManualDisconnect) {
-        setTimeout(() => this.connect(), 3000);
+        this.reconTimer = setTimeout(() => {
+          this.reconTimer = null;
+          this.connect();
+        }, 3000);
       }
     };
   }
@@ -123,6 +141,31 @@ class WebSocketService {
 
       socket?.close(1000, "Client disconnected");
     }, 0);
+  }
+
+  public setSessionProvider(provider: () => LoginSession | null) {
+    this.getSession = provider;
+  }
+
+  public getReLoginUsername() {
+    return this.reLoginUsername;
+  }
+  public waitForConnection(callback: (connected: boolean) => void) {
+    this.connect();
+
+    let count = 0;
+
+    const timer = setInterval(() => {
+      count++;
+
+      if (this.socket?.readyState === WebSocket.OPEN) {
+        clearInterval(timer);
+        callback(true);
+      } else if (count >= 50) {
+        clearInterval(timer);
+        callback(false);
+      }
+    }, 100);
   }
 }
 

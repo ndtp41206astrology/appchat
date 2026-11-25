@@ -1,258 +1,293 @@
-import { useDispatch, useSelector } from "react-redux";
-import type { AppDispatch, RootState } from "../../../store/ index";
+import {useDispatch, useSelector} from "react-redux";
+import type {AppDispatch, RootState} from "../../../store/ index";
 import {
-  appendMessage,
-  prependMessages,
-  selectConversation,
-  setLoading,
-  setLoadingOlder,
-  setMessages,
+    appendMessage,
+    prependMessages,
+    selectConversation,
+    setLoading,
+    setLoadingOlder,
+    setMessages,
 } from "../../../store/slices/chatSlice";
-import type { ChatAttachment, ChatMessage } from "../types/chat";
-import { websocketService } from "../../../services/websocket/websocket";
-import { useEffect, useRef, useState } from "react";
-import type { WsResponsePayload } from "../../../services/websocket/types.ts";
-import { normalizeIncomingMessage } from "../utils/normalizeIncomingMessage.ts";
+import type {ChatAttachment, ChatMessage} from "../types/chat";
+import {websocketService} from "../../../services/websocket/websocket";
+import {useEffect, useRef, useState} from "react";
+import type {WsResponsePayload} from "../../../services/websocket/types.ts";
+import {normalizeIncomingMessage} from "../utils/normalizeIncomingMessage.ts";
+
+const EMPTY_MESSAGES: ChatMessage[] = [];
 
 export const useChat = () => {
-  const dispatch = useDispatch<AppDispatch>();
+    const dispatch = useDispatch<AppDispatch>();
 
-  const { conversations } = useSelector((state: RootState) => state.contact);
+    const {conversations} = useSelector((state: RootState) => state.contact);
 
-  const {
-    activeConversationId,
-    messages,
-    isLoading,
-    isLoadingOlder,
-    page,
-    hasMore,
-  } = useSelector((state: RootState) => state.chat);
+    const {
+        activeConversationId,
+        messagesByConversation,
+        isLoading,
+        isLoadingOlder,
+        page,
+        hasMore,
+    } = useSelector((state: RootState) => state.chat);
 
-  const currentUsername = useSelector(
-    (state: RootState) => state.auth.user?.username || "",
-  );
-  const messagesRef = useRef(messages);
-  messagesRef.current = messages;
+    const currentUsername = useSelector(
+        (state: RootState) => state.auth.user?.username || "",
+    );
 
-  const conversationIndex = conversations.findIndex(
-    (item) => item.name === activeConversationId,
-  );
-  const conversation = conversations[conversationIndex];
+    const conversationIndex = conversations.findIndex(
+        (item) => item.name === activeConversationId,
+    );
+    const conversation = conversations[conversationIndex];
 
-  const conversationName = conversation?.name;
-  const conversationType = conversation?.type;
-  const historyEvent =
-    conversationType === 1 ? "GET_ROOM_CHAT_MES" : "GET_PEOPLE_CHAT_MES";
-  const pendingPage = useRef<{
-    event: string;
-    page: number;
-    cancelled: boolean;
-  }>(null);
+    const activeKey = conversation
+        ? `${conversation.type}-${conversation.name}`
+        : null;
 
-  const [historyError, setHistoryError] = useState("");
-  const [retryCount, setRetryCount] = useState(0);
+    const messages = activeKey
+        ? messagesByConversation[activeKey] ?? EMPTY_MESSAGES
+        : EMPTY_MESSAGES;
 
-  useEffect(() => {
-    setHistoryError("");
+    const messagesByConversationRef = useRef(messagesByConversation);
+    messagesByConversationRef.current = messagesByConversation;
 
-    const loadFirstPage = () => {
-      console.log(
-        "Tải lịch sử:",
-        conversationName,
-        conversationType,
-        historyEvent,
-      );
+    const conversationName = conversation?.name;
+    const conversationType = conversation?.type;
+    const historyEvent =
+        conversationType === 1 ? "GET_ROOM_CHAT_MES" : "GET_PEOPLE_CHAT_MES";
 
-      if (!conversationName) return;
+    const pendingPage = useRef<{
+        event: string;
+        key: string;
+        page: number;
+        cancelled: boolean;
+    }>(null);
 
-      dispatch(setLoading(true));
-      pendingPage.current = { event: historyEvent, page: 1, cancelled: false };
+    const [historyError, setHistoryError] = useState("");
+    const [sendError, setSendError] = useState("");
+    const [retryCount, setRetryCount] = useState(0);
 
-      const sent = websocketService.send(historyEvent, {
-        name: conversationName,
-        page: 1,
-      });
+    useEffect(() => {
+        setHistoryError("");
 
-      if (!sent) {
-        pendingPage.current = null;
-        dispatch(setLoading(false));
-        setHistoryError("Chưa kết nối được với máy chủ.");
-      }
+        const loadFirstPage = () => {
+            console.log(
+                "Tải lịch sử:",
+                conversationName,
+                conversationType,
+                historyEvent,
+            );
+
+            if (!conversationName || !activeKey) return;
+
+            dispatch(setLoading(true));
+            pendingPage.current = {event: historyEvent, page: 1, key: activeKey, cancelled: false};
+
+            const sent = websocketService.send(historyEvent, {
+                name: conversationName,
+                page: 1,
+            });
+
+            if (!sent) {
+                pendingPage.current = null;
+                dispatch(setLoading(false));
+                setHistoryError("Chưa kết nối được với máy chủ.");
+            }
+        };
+
+        const handleHistoryResponse = (
+            res: WsResponsePayload<
+                ChatMessage[] | { chatData: ChatMessage[] }
+            >,
+        ) => {
+            const request = pendingPage.current;
+            if (!request || request.event !== res.event) return;
+
+            pendingPage.current = null;
+
+            if (request.cancelled) {
+                loadFirstPage();
+                return;
+            }
+
+            const rawMessages = Array.isArray(res.data) ? res.data : res.data?.chatData;
+
+            if (res.status !== "success" || !Array.isArray(rawMessages)) {
+                dispatch(setLoading(false));
+                dispatch(setLoadingOlder(false));
+                setHistoryError("Không tải được lịch sử tin nhắn.");
+                return;
+            }
+
+            const history = rawMessages.map((message) => ({
+                id: message.id,
+                name: message.name,
+                type: message.type,
+                to: message.to,
+                createAt: message.createAt.replace(" ", "T"),
+                mes: message.mes,
+                attachments: message.attachments,
+            }));
+
+            if (request.page === 1) {
+                dispatch(setMessages({key: request.key, messages: history}));
+            } else {
+                dispatch(prependMessages({key: request.key, messages: history}));
+            }
+        };
+
+        websocketService.on("GET_PEOPLE_CHAT_MES", handleHistoryResponse);
+        websocketService.on("GET_ROOM_CHAT_MES", handleHistoryResponse);
+
+        if (!pendingPage.current) {
+            loadFirstPage();
+        } else if (conversationName && conversationType === 0) {
+            dispatch(setLoading(true));
+        }
+
+        return () => {
+            if (pendingPage.current) {
+                pendingPage.current.cancelled = true;
+            }
+            websocketService.off("GET_PEOPLE_CHAT_MES", handleHistoryResponse);
+            websocketService.off("GET_ROOM_CHAT_MES", handleHistoryResponse);
+        };
+    }, [activeKey, conversationName, conversationType, dispatch, retryCount]);
+
+    useEffect(() => {
+        if (!currentUsername) return;
+
+        const handleIncomingMessage = (res: WsResponsePayload<unknown>) => {
+            if (res.status === "error") {
+                setSendError(
+                    res.mes === "You are not in this room!"
+                        ? "Bạn chưa tham gia nhóm này."
+                        : "Không thể gửi tin nhắn. Vui lòng thử lại.",
+                );
+                return;
+            }
+            if (res.status !== "success") return;
+            const message = normalizeIncomingMessage(res.data);
+            if (!message) return;
+
+            let name: string;
+
+            if (message.type === 1 || message.name === currentUsername) {
+                name = message.to;
+            } else if (message.to === currentUsername) {
+                name = message.name;
+            } else {
+                return;
+            }
+
+            const key = `${message.type}-${name}`;
+            const cachedMessages = messagesByConversationRef.current[key] ?? EMPTY_MESSAGES;
+
+
+            const echoesOptimisticMessage =
+                message.name === currentUsername &&
+                cachedMessages.some(
+                    (localMessage) =>
+                        typeof localMessage.id === "number" &&
+                        localMessage.id < 0 &&
+                        localMessage.name === message.name &&
+                        localMessage.to === message.to &&
+                        localMessage.mes === message.mes &&
+                        Math.abs(
+                            Date.parse(localMessage.createAt) - Date.parse(message.createAt),
+                        ) < 60_000 &&
+                        JSON.stringify(localMessage.attachments ?? []) ===
+                        JSON.stringify(message.attachments ?? []),
+                );
+            if (!echoesOptimisticMessage) {
+                console.log("Nhận tin nhắn:", key, message);
+                dispatch(appendMessage({key, message}));
+            }
+        };
+
+        websocketService.on("SEND_CHAT", handleIncomingMessage);
+        return () => websocketService.off("SEND_CHAT", handleIncomingMessage);
+    }, [currentUsername, dispatch]);
+
+    const loadOlderMessages = () => {
+        if (!conversationName || !activeKey) return;
+        if (page < 1 || !hasMore || pendingPage.current !== null) return;
+
+        const nextPage = page + 1;
+        setHistoryError("");
+
+        pendingPage.current = {
+            event: historyEvent,
+            key: activeKey,
+            page: nextPage,
+            cancelled: false,
+        };
+        const sent = websocketService.send(historyEvent, {
+            name: conversationName,
+            page: nextPage,
+        });
+        if (!sent) {
+            pendingPage.current = null;
+            setHistoryError("Chưa kết nối được với máy chủ.");
+            return;
+        }
+        dispatch(setLoadingOlder(true));
     };
 
-    const handleHistoryResponse = (
-        res: WsResponsePayload<
-            ChatMessage[] | { chatData: ChatMessage[] }
-        >,
+    const retryHistory = () => {
+        if (page > 0) {
+            loadOlderMessages();
+        } else {
+            setRetryCount((count) => count + 1);
+        }
+    };
+
+    const handleSelectConversation = (name: string) => {
+        dispatch(selectConversation(name));
+    };
+
+    const handleSendMessage = (
+        text: string,
+        attachments: ChatAttachment[] = [],
     ) => {
-      const request = pendingPage.current;
-      if (!request || res.event !== res.event) return;
+        if (!conversation || !activeKey) return false;
 
-      pendingPage.current = null;
+        const sent = websocketService.send("SEND_CHAT", {
+            type: conversation.type == 1 ? "room" : "people",
+            to: conversation.name,
+            mes: text,
+            ...(attachments.length ? {attachments} : {}),
+        });
+        if (!sent) return false;
 
-      if (request.cancelled) {
-        loadFirstPage();
-        return;
-      }
+        const message: ChatMessage = {
+            id: -Date.now(),
+            name: currentUsername,
+            to: conversation.name,
+            mes: text,
+            createAt: new Date().toISOString(),
+            type: conversation.type,
+            ...(attachments.length ? {attachments} : {}),
+        };
 
-      const rawMessages = Array.isArray(res.data) ? res.data : res.data?.chatData;
-
-      if (res.status !== "success" || !Array.isArray(rawMessages)) {
-        dispatch(setLoading(false));
-        dispatch(setLoadingOlder(false));
-        setHistoryError("Không tải được lịch sử tin nhắn.");
-        return;
-      }
-
-      const history = rawMessages.map((message) => ({
-        id: message.id,
-        name: message.name,
-        type: message.type,
-        to: message.to,
-        createAt: message.createAt.replace(" ", "T"),
-        mes: message.mes,
-        attachments: message.attachments,
-      }));
-
-      if (request.page === 1) {
-        dispatch(setMessages(history));
-      } else {
-        dispatch(prependMessages(history));
-      }
+        dispatch(appendMessage({key: activeKey, message}));
+        websocketService.send("GET_USER_LIST");
+        return true;
     };
 
-    websocketService.on("GET_PEOPLE_CHAT_MES", handleHistoryResponse);
-    websocketService.on("GET_ROOM_CHAT_MES", handleHistoryResponse);
-
-    if (!pendingPage.current) {
-      loadFirstPage();
-    } else if (conversationName && conversationType === 0) {
-      dispatch(setLoading(true));
-    }
-
-    return () => {
-      if (pendingPage.current) {
-        pendingPage.current.cancelled = true;
-      }
-      websocketService.off("GET_PEOPLE_CHAT_MES", handleHistoryResponse);
-      websocketService.off("GET_ROOM_CHAT_MES", handleHistoryResponse);
+    return {
+        conversations,
+        activeConversationId,
+        messages,
+        isLoading,
+        isLoadingOlder,
+        currentUsername,
+        conversation,
+        conversationIndex,
+        handleSelectConversation,
+        handleSendMessage,
+        loadOlderMessages,
+        historyError,
+        retryHistory,
+        sendError,
     };
-  }, [conversationName, conversationType, dispatch, retryCount]);
-
-  useEffect(() => {
-    if (!conversationName || conversationType === undefined) return;
-
-    const handleIncomingMessage = (res: WsResponsePayload<unknown>) => {
-      if (res.status !== "success") return;
-      const message = normalizeIncomingMessage(res.data, conversationType);
-      if (!message || message.type !== conversationType) return;
-      const belongsToConversation =
-        conversationType === 1
-          ? message.to === conversationName
-          : message.to === conversationName ||
-            message.name === conversationName;
-      if (!belongsToConversation) return;
-
-      const echoesOptimisticMessage =
-        message.name === currentUsername &&
-        messagesRef.current.some(
-          (localMessage) =>
-            typeof localMessage.id === "number" &&
-            localMessage.id < 0 &&
-            localMessage.name === message.name &&
-            localMessage.to === message.to &&
-            localMessage.mes === message.mes &&
-            Math.abs(
-              Date.parse(localMessage.createAt) - Date.parse(message.createAt),
-            ) < 60_000 &&
-            JSON.stringify(localMessage.attachments ?? []) ===
-              JSON.stringify(message.attachments ?? []),
-        );
-      if (!echoesOptimisticMessage) dispatch(appendMessage(message));
-    };
-
-    websocketService.on("SEND_CHAT", handleIncomingMessage);
-    return () => websocketService.off("SEND_CHAT", handleIncomingMessage);
-  }, [conversationName, conversationType, currentUsername, dispatch]);
-
-  const loadOlderMessages = () => {
-    if (!conversationName) return;
-    if (page < 1 || !hasMore || pendingPage.current !== null) return;
-
-    const nextPage = page + 1;
-    setHistoryError("");
-
-    pendingPage.current = {
-      event: historyEvent,
-      page: nextPage,
-      cancelled: false,
-    };
-    const sent = websocketService.send(historyEvent, {
-      name: conversationName,
-      page: nextPage,
-    });
-    if (!sent) {
-      pendingPage.current = null;
-      setHistoryError("Chưa kết nối được với máy chủ.");
-      return;
-    }
-    dispatch(setLoadingOlder(true));
-  };
-
-  const retryHistory = () => {
-    if (page > 0) {
-      loadOlderMessages();
-    } else {
-      setRetryCount((count) => count + 1);
-    }
-  };
-
-  const handleSelectConversation = (name: string) => {
-    dispatch(selectConversation(name));
-  };
-
-  const handleSendMessage = (
-    text: string,
-    attachments: ChatAttachment[] = [],
-  ) => {
-    if (!conversation) return false;
-
-    const sent = websocketService.send("SEND_CHAT", {
-      type: conversation.type == 1 ? "room" : "people",
-      to: conversation.name,
-      mes: text,
-      ...(attachments.length ? { attachments } : {}),
-    });
-    if (!sent) return false;
-
-    const message: ChatMessage = {
-      id: -Date.now(),
-      name: currentUsername,
-      to: conversation.name,
-      mes: text,
-      createAt: new Date().toISOString(),
-      type: conversation.type,
-      ...(attachments.length ? { attachments } : {}),
-    };
-
-    dispatch(appendMessage(message));
-    websocketService.send("GET_USER_LIST");
-    return true;
-  };
-
-  return {
-    conversations,
-    activeConversationId,
-    messages,
-    isLoading,
-    isLoadingOlder,
-    currentUsername,
-    conversation,
-    conversationIndex,
-    handleSelectConversation,
-    handleSendMessage,
-    loadOlderMessages,
-    historyError,
-    retryHistory,
-  };
 };

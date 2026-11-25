@@ -29,6 +29,7 @@ export const MessageList: React.FC<MessageListProps> = ({
       )
     : sortedMessages;
 
+  console.log("Tin nhắn hiển thị:", conversationId, messages);
   return (
     <div
       className="message-area"
@@ -52,7 +53,7 @@ export const MessageList: React.FC<MessageListProps> = ({
           Đang tải tin nhắn cũ…
         </div>
       ) : null}
-      {isLoading ? (
+      {isLoading && messages.length === 0 ? (
         <div className="message-loading" role="status">
           Đang tải tin nhắn…
         </div>
