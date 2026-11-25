@@ -91,6 +91,9 @@ export const authSlice = createSlice({
       localStorage.removeItem("USER_NAME");
     },
   },
+  extraReducers: (builder) => {
+    builder.addCase(logoutSuccess, () => initialState);
+  },
 });
 
 export const {

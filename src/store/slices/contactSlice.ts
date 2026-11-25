@@ -1,6 +1,7 @@
 import { createSlice } from "@reduxjs/toolkit";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import type { Conversation, TabType } from "../../features/chat/types/chat";
+import {logoutSuccess} from "./authSlice.ts";
 interface ContactState {
   conversations: Conversation[];
   activeTab: TabType;
@@ -51,7 +52,9 @@ export const contactSlice = createSlice({
     setIsLoading: (state, action: PayloadAction<boolean>) => {
       state.isLoading = action.payload;
     },
-    
+  },
+  extraReducers: (builder) => {
+    builder.addCase(logoutSuccess, () => initialState);
   },
 });
 export const {

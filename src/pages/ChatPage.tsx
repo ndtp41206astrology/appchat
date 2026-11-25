@@ -22,6 +22,7 @@ export const ChatPage = () => {
     loadOlderMessages,
     retryHistory,
     historyError,
+    sendError,
   } = useChat();
 
   useEffect(() => {
@@ -65,6 +66,7 @@ export const ChatPage = () => {
               retryHistory={retryHistory}
               searchQuery={searchQuery}
             />
+            {sendError && <p role="alert">{sendError}</p>}
             <MessageComposer onSendMessage={handleSendMessage} />
           </>
         ) : (
