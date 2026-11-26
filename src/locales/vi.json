@@ -28,24 +28,6 @@
     "login_success": "Đăng nhập thành công. Chào mừng bạn trở lại!",
     "server_error": "Lỗi máy chủ. Vui lòng thử lại sau."
   },
-  "sidebar": {
-    "title": "Messages",
-    "create_room": "New Room",
-    "search_placeholder": "Search users or rooms...",
-    "tab_all": "All",
-    "tab_personal": "People",
-    "tab_group": "Groups",
-    "no_chat_with": "No conversation with",
-    "chat_with": "Message",
-    "empty_title": "No conversations found",
-    "empty_desc": "Try adjusting your keyword or switching category tabs.",
-    "settings": "Settings",
-    "theme": "Theme",
-    "theme_light": "Light",
-    "theme_dark": "Dark",
-    "language": "Language",
-    "logout": "Log Out"
-  },
   "chat": {
     "search_label": "Tìm kiếm tin nhắn trong cuộc trò chuyện hiện tại",
     "search_placeholder": "Tìm kiếm trong cuộc trò chuyện...",
@@ -87,6 +69,24 @@
     "creating": "Đang tạo...",
     "name_required": "Vui lòng nhập tên phòng.",
     "connection_error": "Không thể kết nối máy chủ. Vui lòng thử lại."
+  },
+   "sidebar": {
+    "title": "Tin nhắn",
+    "create_room":"Tạo phòng",
+    "search_placeholder": "Tìm kiếm người dùng hoặc nhóm",
+    "tab_all": "Tất cả",
+    "tab_personal": "Cá nhân",
+    "tab_group": "Nhóm",
+    "no_chat_with": "Chưa có cuộc trò chuyện với",
+    "chat_with": "Nhắn tin cho",
+    "empty_title": "Không tìm thấy hội thoại",
+    "empty_desc": "Thử điều chỉnh từ khóa hoặc đổi tab danh mục.",
+    "settings": "Cài đặt",
+    "theme": "Giao diện",
+    "theme_light": "Sáng",
+    "theme_dark": "Tối",
+    "language": "Ngôn ngữ",
+    "logout": "Đăng xuất"
   }
 }
 
