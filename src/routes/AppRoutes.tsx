@@ -4,6 +4,7 @@ import { ChatPage } from "../pages/ChatPage.tsx";
 import { LoginPage } from "../pages/LoginPage.tsx";
 import { RegisterPage } from "../pages/RegisterPage.tsx";
 import { useAppSelector } from "../store/hooks.ts";
+import {AuthLayout} from "../layouts/AuthLayout.tsx";
 
 export const AppRoutes = () => {
   const ChatRoute = () => {
@@ -23,10 +24,12 @@ export const AppRoutes = () => {
   };
   return (
     <Routes>
-      <Route element={<MainLayout />}>
+      <Route element={<AuthLayout />}>
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+      </Route>
+      <Route element={<MainLayout  />}>
         <Route path="/chat" element={<ChatRoute />} />
         <Route
           path="*"
