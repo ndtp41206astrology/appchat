@@ -1,3 +1,5 @@
+import type { OnlineStatus } from "../hooks/useUserOnlineStatus.ts";
+
 export interface Conversation {
   name: string;
   type: 0 | 1;
@@ -54,6 +56,7 @@ export interface ChatHeaderProps {
   roomMembers?: RoomMember[];
   isInfoOpen?: boolean;
   onToggle?: () => void;
+  presence?: OnlineStatus;
 }
 
 export interface MessageComposerProps {
@@ -106,6 +109,7 @@ export interface ChatInfoTarget {
   memberCount?: number;
   isMuted?: boolean;
   isBlocked?: boolean;
+  isOnline?: boolean;
 }
 export interface ChatInfoSidebarProps {
   isOpen: boolean;
@@ -138,3 +142,9 @@ export interface ChatSharedItemsProps {
 }
 
 export type ChatSharedItemType = "image" | "file";
+
+export interface PendingCheck {
+  id: number;
+  username: string;
+  timer: ReturnType<typeof setTimeout>;
+}

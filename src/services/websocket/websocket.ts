@@ -3,7 +3,7 @@ import type {
   WsRequestPayload,
   WsResponsePayload,
 } from "./types.ts";
-import type {LoginSession} from "../../features/auth/types.ts";
+import type { LoginSession } from "../../features/auth/types.ts";
 
 const WS_URL = "wss://chat.longapp.io.vn/chat/chat";
 

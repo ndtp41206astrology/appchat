@@ -62,7 +62,10 @@
     "attachment_url_invalid": "Một số tệp đính kèm có URL không hợp lệ.",
     "view_image": "Xem ảnh {{name}}",
     "image_preview": "Ảnh kích thước lớn: {{name}}",
-    "close_image_preview": "Đóng ảnh xem trước"
+    "close_image_preview": "Đóng ảnh xem trước",
+    "group_member_count": "{{count}} thành viên",
+    "presence_online": "Đang hoạt động",
+    "presence_offline": "Ngoại tuyến"
   },
   "create_room": {
     "title": "Tạo phòng chat mới",
@@ -74,9 +77,9 @@
     "name_required": "Vui lòng nhập tên phòng.",
     "connection_error": "Không thể kết nối máy chủ. Vui lòng thử lại."
   },
-   "sidebar": {
+  "sidebar": {
     "title": "Tin nhắn",
-    "create_room":"Tạo phòng",
+    "create_room": "Tạo phòng",
     "search_placeholder": "Tìm kiếm người dùng hoặc nhóm",
     "tab_all": "Tất cả",
     "tab_personal": "Cá nhân",
@@ -93,4 +96,3 @@
     "logout": "Đăng xuất"
   }
 }
-
