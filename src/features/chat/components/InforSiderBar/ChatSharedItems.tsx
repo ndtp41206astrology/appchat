@@ -1,0 +1,223 @@
+import { useState } from "react";
+import type { ChatSharedItem } from "../../types/chat.ts";
+
+interface ChatSharedItemsProps {
+  mediaItems: ChatSharedItem[];
+  fileItems: ChatSharedItem[];
+  onPreviewImage?: (item: ChatSharedItem) => void;
+}
+
+export const ChatSharedItems = ({
+  mediaItems,
+  fileItems,
+  onPreviewImage,
+}: ChatSharedItemsProps) => {
+  const [viewAllMode, setViewAllMode] = useState<"media" | "files" | null>(
+    null,
+  );
+  const previewMedia = mediaItems.slice(0, 6);
+  const previewFiles = fileItems.slice(0, 4);
+
+  return (
+    <>
+      <section
+        style={{ borderColor: "var(--border)" }}
+        className="border-t px-4 py-4"
+      >
+        <div className="mb-2.5 flex items-center justify-between">
+          <h4 className="text-xs font-semibold tracking-wide uppercase">
+            Shared Media
+          </h4>
+          {mediaItems.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setViewAllMode("media")}
+              style={{ color: "var(--accent)" }}
+              className="text-xs font-medium hover:underline"
+            >
+              View All ({mediaItems.length})
+            </button>
+          )}
+        </div>
+
+        {previewMedia.length === 0 ? (
+          <p className="py-1 text-xs opacity-75">
+            Chưa có hình ảnh nào được chia sẻ.
+          </p>
+        ) : (
+          <div className="grid grid-cols-3 gap-1.5">
+            {previewMedia.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onPreviewImage?.(item)}
+                style={{ backgroundColor: "var(--bg)" }}
+                className="group relative aspect-square overflow-hidden rounded-lg"
+                title={item.name}
+              >
+                <img
+                  src={item.url}
+                  alt={item.name}
+                  loading="lazy"
+                  className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                />
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section
+        style={{ borderColor: "var(--border)" }}
+        className="border-t px-4 py-4"
+      >
+        <div className="mb-2.5 flex items-center justify-between">
+          <h4 className="text-xs font-semibold tracking-wide uppercase">
+            Shared Files
+          </h4>
+          {fileItems.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setViewAllMode("files")}
+              style={{ color: "var(--accent)" }}
+              className="text-xs font-medium hover:underline"
+            >
+              View All ({fileItems.length})
+            </button>
+          )}
+        </div>
+
+        {previewFiles.length === 0 ? (
+          <p className="py-1 text-xs opacity-75">
+            Chưa có tài liệu nào được chia sẻ.
+          </p>
+        ) : (
+          <ul className="space-y-2">
+            {previewFiles.map((file) => (
+              <li key={file.id}>
+                <a
+                  href={file.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  download={file.name}
+                  style={{
+                    borderColor: "var(--border)",
+                    backgroundColor: "var(--bg)",
+                  }}
+                  className="flex items-center gap-2.5 rounded-xl border px-3 py-2 transition hover:opacity-90"
+                >
+                  <span
+                    style={{
+                      backgroundColor: "var(--accent-bg)",
+                      color: "var(--accent)",
+                    }}
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold"
+                  >
+                    DOC
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p
+                      style={{ color: "var(--text-h)" }}
+                      className="truncate text-xs font-medium"
+                    >
+                      {file.name}
+                    </p>
+                    {file.sizeLabel && (
+                      <p className="text-[11px] opacity-80">{file.sizeLabel}</p>
+                    )}
+                  </div>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {viewAllMode && (
+        <div
+          style={{ backgroundColor: "var(--card-bg)" }}
+          className="absolute inset-0 z-10 flex flex-col"
+        >
+          <div
+            style={{ borderColor: "var(--border)" }}
+            className="flex h-14 shrink-0 items-center justify-between border-b px-4"
+          >
+            <h4
+              style={{ color: "var(--text-h)" }}
+              className="text-sm font-semibold"
+            >
+              {viewAllMode === "media"
+                ? `All Media (${mediaItems.length})`
+                : `All Files (${fileItems.length})`}
+            </h4>
+            <button
+              type="button"
+              onClick={() => setViewAllMode(null)}
+              style={{
+                color: "var(--accent)",
+                backgroundColor: "var(--accent-bg)",
+              }}
+              className="rounded-lg px-2.5 py-1 text-xs font-medium transition hover:opacity-90"
+            >
+              Back
+            </button>
+          </div>
+
+          <div className="min-h-0 flex-1 overflow-y-auto p-4">
+            {viewAllMode === "media" ? (
+              <div className="grid grid-cols-3 gap-2">
+                {mediaItems.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => onPreviewImage?.(item)}
+                    style={{ backgroundColor: "var(--bg)" }}
+                    className="aspect-square overflow-hidden rounded-lg"
+                    title={item.name}
+                  >
+                    <img
+                      src={item.url}
+                      alt={item.name}
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <ul className="space-y-2">
+                {fileItems.map((file) => (
+                  <li key={file.id}>
+                    <a
+                      href={file.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      download={file.name}
+                      style={{
+                        borderColor: "var(--border)",
+                        backgroundColor: "var(--bg)",
+                      }}
+                      className="block rounded-xl border px-3 py-2 text-xs transition hover:opacity-90"
+                    >
+                      <p
+                        style={{ color: "var(--text-h)" }}
+                        className="truncate font-medium"
+                      >
+                        {file.name}
+                      </p>
+                      {file.sizeLabel && (
+                        <p className="mt-0.5 text-[11px] opacity-80">
+                          {file.sizeLabel}
+                        </p>
+                      )}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
+    </>
+  );
+};

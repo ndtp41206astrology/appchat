@@ -28,7 +28,7 @@ export const MessageSearch = ({
         />
 
         <input
-          type="search"
+          type="text"
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
           placeholder={t("chat.search_placeholder")}
