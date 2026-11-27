@@ -26,7 +26,11 @@
     "register_failed_connection": "Đăng ký thất bại do sự cố kết nối. Vui lòng thử lại sau.",
     "login_failed_connection": "Đăng nhập thất bại do sự cố kết nối. Vui lòng thử lại sau.",
     "login_success": "Đăng nhập thành công. Chào mừng bạn trở lại!",
-    "server_error": "Lỗi máy chủ. Vui lòng thử lại sau."
+    "server_error": "Lỗi máy chủ. Vui lòng thử lại sau.",
+    "welcome_back": "Chào bạn!",
+    "get_started": "Bắt đầu trải nghiệm của bạn ngay bây giờ",
+    "login_description": "Nếu bạn đã có tài khoản, hãy đăng nhập tại đây.",
+    "register_description": "Nếu bạn chưa có tài khoản?"
   },
   "sidebar": {
     "title": "Messages",
