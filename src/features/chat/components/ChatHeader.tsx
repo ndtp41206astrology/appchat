@@ -5,6 +5,8 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
   name,
   type,
   avatarIndex,
+  isInfoOpen = false, // đóng mở tab
+  onToggle,
 }) => {
   return (
     <header className="chat-header">
@@ -25,7 +27,13 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
           </span>
         </div>
       </div>
-      <button className="icon-button" aria-label="Thông tin cuộc trò chuyện">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-pressed={isInfoOpen}
+        className="icon-button"
+        aria-label="Thông tin cuộc trò chuyện"
+      >
         ···
       </button>
     </header>

@@ -6,6 +6,7 @@ export interface Conversation {
   unreadCount?: number;
   avatar?: string;
 }
+
 export type TabType = "all" | "personal" | "group";
 
 export interface ChatAttachment {
@@ -51,6 +52,8 @@ export interface ChatHeaderProps {
   type: 0 | 1;
   avatarIndex: number;
   roomMembers?: RoomMember[];
+  isInfoOpen?: boolean;
+  onToggle?: () => void;
 }
 
 export interface MessageComposerProps {
@@ -67,7 +70,6 @@ export interface ChatSidebarProps {
   onSelectConversation: (id: string) => void;
 }
 
-// Room
 export interface RoomMember {
   id: number;
   name: string;
@@ -83,4 +85,56 @@ export interface MessageSearchProps {
   query: string;
   resultCount: number;
   onQueryChange: (query: string) => void;
+  autoFocus?: boolean;
 }
+
+export interface ChatSharedItem {
+  id: string;
+  name: string;
+  url: string;
+  type: ChatSharedItemType;
+  sizeLabel?: string;
+  uploadedAt?: string;
+}
+
+export interface ChatInfoTarget {
+  id: string;
+  name: string;
+  type: 0 | 1;
+  avatarIndex: number;
+  statusText?: string;
+  memberCount?: number;
+  isMuted?: boolean;
+  isBlocked?: boolean;
+}
+export interface ChatInfoSidebarProps {
+  isOpen: boolean;
+  target: ChatInfoTarget | null;
+  mediaItems?: ChatSharedItem[];
+  fileItems?: ChatSharedItem[];
+  messages?: ChatMessage[];
+  searchQuery?: string;
+  onSearchQueryChange: (query: string) => void;
+  onSelectSearchMessage?: (message: ChatMessage) => void;
+  onClose: () => void;
+  onToggleMute?: (targetId: string) => void;
+  onToggleBlock?: (targetId: string) => void;
+  onSearchClick?: () => void;
+  onPreviewImage?: (item: ChatSharedItem) => void;
+}
+export interface ChatInfoSearchProps {
+  messages: ChatMessage[];
+  query: string;
+  onQueryChange: (query: string) => void;
+  onBack: () => void;
+  onClose: () => void;
+  onSelectSearchMessage?: (message: ChatMessage) => void;
+}
+
+export interface ChatSharedItemsProps {
+  mediaItems: ChatSharedItem[];
+  fileItems: ChatSharedItem[];
+  onPreviewImage?: (item: ChatSharedItem) => void;
+}
+
+export type ChatSharedItemType = "image" | "file";
