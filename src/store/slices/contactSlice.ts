@@ -1,7 +1,12 @@
 import { createSlice } from "@reduxjs/toolkit";
 import type { PayloadAction } from "@reduxjs/toolkit";
-import type { Conversation, TabType } from "../../features/chat/types/chat";
-import {logoutSuccess} from "./authSlice.ts";
+import type {
+  ChatMessage,
+  Conversation,
+  TabType,
+} from "../../features/chat/types/chat";
+import { logoutSuccess } from "./authSlice.ts";
+
 interface ContactState {
   conversations: Conversation[];
   activeTab: TabType;
@@ -9,6 +14,7 @@ interface ContactState {
   selectedConversation: Conversation | null;
   isLoading: boolean;
 }
+
 const initialState: ContactState = {
   conversations: [],
   activeTab: "all",
@@ -16,12 +22,80 @@ const initialState: ContactState = {
   selectedConversation: null,
   isLoading: false,
 };
+
+export interface SyncConversationActivityPayload {
+  message: ChatMessage;
+  currentUsername: string;
+  activeConversationName?: string | null;
+  fallbackKey?: string;
+}
+
+const parseActionTime = (value?: string): number => {
+  if (!value) return 0;
+  const ts = new Date(value.replace(" ", "T")).getTime();
+  return Number.isNaN(ts) ? 0 : ts;
+};
+
 const sortConversationsByActionTime = (conversations: Conversation[]) => {
-  return conversations.sort((a, b) => {
-    const timeA = new Date(a.actionTime?.replace(" ", "T")|| 0).getTime();
-    const timeB = new Date(b.actionTime?.replace(" ", "T")|| 0).getTime();
-    return timeB - timeA;
-  });
+  return [...conversations].sort(
+    (a, b) => parseActionTime(b.actionTime) - parseActionTime(a.actionTime),
+  );
+};
+
+const dedupeAndSortConversations = (list: Conversation[]): Conversation[] => {
+  const map = new Map<string, Conversation>();
+
+  for (const item of list) {
+    const existing = map.get(item.name);
+    if (!existing) {
+      map.set(item.name, item);
+      continue;
+    }
+
+    const itemTime = parseActionTime(item.actionTime);
+    const existingTime = parseActionTime(existing.actionTime);
+    // giu thong tin ban moi hon
+    const keepNew = itemTime >= existingTime;
+
+    map.set(item.name, {
+      ...existing,
+      ...(keepNew ? item : {}),
+      lastMessage:
+        (keepNew ? item.lastMessage : existing.lastMessage) ||
+        item.lastMessage ||
+        existing.lastMessage,
+      unreadCount: Math.max(existing.unreadCount ?? 0, item.unreadCount ?? 0),
+    });
+  }
+
+  return sortConversationsByActionTime([...map.values()]);
+};
+
+const getMessagePreview = (message: ChatMessage): string => {
+  const text = (message.mes ?? "").trim();
+  if (text) return text;
+
+  const firstAttachment = message.attachments?.[0];
+  if (firstAttachment) {
+    return firstAttachment.kind === "image"
+      ? "[Hình ảnh]"
+      : `[Tài liệu] ${firstAttachment.name}`;
+  }
+  return "";
+};
+
+const resolveTargetConversationName = (
+  message: ChatMessage,
+  currentUsername: string,
+  fallbackKey?: string,
+): string => {
+  if (message.type === 1) {
+    return message.to || fallbackKey || message.name;
+  }
+
+  const isMine = message.name === currentUsername;
+  const peer = isMine ? message.to : message.name;
+  return peer || fallbackKey || message.to || message.name;
 };
 
 export const contactSlice = createSlice({
@@ -29,12 +103,115 @@ export const contactSlice = createSlice({
   initialState,
   reducers: {
     setConversation: (state, action: PayloadAction<Conversation[]>) => {
-      state.conversations = sortConversationsByActionTime(action.payload);
+      const prevConversations = state.conversations;
+      const selectedName = state.selectedConversation?.name;
+      const incoming = dedupeAndSortConversations(action.payload);
+
+      const merged = incoming.map((item) => {
+        const local = prevConversations.find((c) => c.name === item.name);
+        if (!local) return item;
+
+        const localTime = parseActionTime(local.actionTime);
+        const itemTime = parseActionTime(item.actionTime);
+        const useLocal = localTime > itemTime;
+
+        return {
+          ...item,
+          actionTime: useLocal ? local.actionTime : item.actionTime,
+          lastMessage: useLocal
+            ? local.lastMessage || item.lastMessage
+            : item.lastMessage || local.lastMessage,
+          unreadCount:
+            item.name === selectedName
+              ? 0
+              : Math.max(local.unreadCount ?? 0, item.unreadCount ?? 0),
+        };
+      });
+
+      // giữ lại hội thoại được lưu trên local 
+      for (const local of prevConversations) {
+        if (!merged.some((m) => m.name === local.name)) {
+          merged.push(local);
+        }
+      }
+
+      state.conversations = dedupeAndSortConversations(merged); // hop nhat cac cuoc hoi thoai trung nhau
     },
     addConversation: (state, action: PayloadAction<Conversation>) => {
-      const exists = state.conversations.some((c) => c.name === action.payload.name);
+      const exists = state.conversations.some(
+        (c) => c.name === action.payload.name,
+      );
       if (!exists) {
-        state.conversations = [action.payload, ...state.conversations];
+        state.conversations = sortConversationsByActionTime([
+          action.payload,
+          ...state.conversations,
+        ]);
+      }
+    },
+    syncConversationActivity: (
+      state,
+      action: PayloadAction<SyncConversationActivityPayload>,
+    ) => {
+      const {
+        message,
+        currentUsername,
+        activeConversationName,
+        fallbackKey,
+      } = action.payload;
+
+      const targetName = resolveTargetConversationName(
+        message,
+        currentUsername,
+        fallbackKey,
+      );
+      if (!targetName) return;
+
+      const isMine = message.name === currentUsername;
+      const isOpened =
+        activeConversationName === targetName ||
+        state.selectedConversation?.name === targetName;
+
+      const nextTime = message.createAt || new Date().toISOString();
+      const nextPreview = getMessagePreview(message);
+      const idx = state.conversations.findIndex((c) => c.name === targetName);
+
+      if (idx === -1) {
+        const created: Conversation = {
+          name: targetName,
+          type: message.type,
+          actionTime: nextTime,
+          lastMessage: nextPreview,
+          unreadCount: !isMine && !isOpened ? 1 : 0,
+        };
+        state.conversations = dedupeAndSortConversations([
+          created,
+          ...state.conversations,
+        ]);
+        return;
+      }
+
+      const current = state.conversations[idx];
+      const currentTs = parseActionTime(current.actionTime);
+      const nextTs = parseActionTime(nextTime);
+      const isNewerOrEqual =
+        nextTs === 0 || currentTs === 0 || nextTs >= currentTs;
+
+      state.conversations[idx] = {
+        ...current,
+        type: message.type ?? current.type,
+        actionTime: isNewerOrEqual ? nextTime : current.actionTime,
+        lastMessage: isNewerOrEqual
+          ? nextPreview || current.lastMessage
+          : current.lastMessage,
+        unreadCount: isMine || isOpened ? 0 : (current.unreadCount ?? 0) + 1,
+      };
+
+      state.conversations = dedupeAndSortConversations(state.conversations);
+    },
+    markConversationRead: (state, action: PayloadAction<string>) => {
+      const target = state.conversations.find((c) => c.name === action.payload);
+      if (target) {
+        target.unreadCount = 0;
       }
     },
     setActiveTab: (state, action: PayloadAction<TabType>) => {
@@ -48,6 +225,14 @@ export const contactSlice = createSlice({
       action: PayloadAction<Conversation | null>,
     ) => {
       state.selectedConversation = action.payload;
+      if (action.payload?.name) {
+        const target = state.conversations.find(
+          (c) => c.name === action.payload?.name,
+        );
+        if (target) {
+          target.unreadCount = 0;
+        }
+      }
     },
     setIsLoading: (state, action: PayloadAction<boolean>) => {
       state.isLoading = action.payload;
@@ -57,9 +242,12 @@ export const contactSlice = createSlice({
     builder.addCase(logoutSuccess, () => initialState);
   },
 });
+
 export const {
   setConversation,
   addConversation,
+  syncConversationActivity,
+  markConversationRead,
   setActiveTab,
   setSearchKeyword,
   setSelectedConversation,

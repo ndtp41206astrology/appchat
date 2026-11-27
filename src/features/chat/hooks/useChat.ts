@@ -8,6 +8,7 @@ import {
     setLoadingOlder,
     setMessages,
 } from "../../../store/slices/chatSlice";
+import { markConversationRead, setSelectedConversation, syncConversationActivity } from "../../../store/slices/contactSlice.ts";
 import type {ChatAttachment, ChatMessage} from "../types/chat";
 import {websocketService} from "../../../services/websocket/websocket";
 import {useEffect, useRef, useState} from "react";
@@ -68,7 +69,6 @@ export const useChat = () => {
 
     useEffect(() => {
         setHistoryError("");
-
         const loadFirstPage = () => {
             console.log(
                 "Tải lịch sử:",
@@ -92,6 +92,7 @@ export const useChat = () => {
                 dispatch(setLoading(false));
                 setHistoryError("Chưa kết nối được với máy chủ.");
             }
+            
         };
 
         const handleHistoryResponse = (
@@ -202,11 +203,18 @@ export const useChat = () => {
                 console.log("Nhận tin nhắn:", key, message);
                 dispatch(appendMessage({key, message}));
             }
+            dispatch (syncConversationActivity({
+                message,
+                currentUsername,
+                activeConversationName:activeConversationId,
+                fallbackKey: name,
+            }),
+            );
         };
 
         websocketService.on("SEND_CHAT", handleIncomingMessage);
         return () => websocketService.off("SEND_CHAT", handleIncomingMessage);
-    }, [currentUsername, dispatch]);
+    }, [activeConversationId, currentUsername, dispatch]);
 
     const loadOlderMessages = () => {
         if (!conversationName || !activeKey) return;
@@ -242,7 +250,10 @@ export const useChat = () => {
     };
 
     const handleSelectConversation = (name: string) => {
+        const targetObj = conversations.find((c) => c.name === name) ?? null;
+        dispatch(setSelectedConversation(targetObj));
         dispatch(selectConversation(name));
+        dispatch(markConversationRead(name));
     };
 
     const handleSendMessage = (
@@ -270,6 +281,13 @@ export const useChat = () => {
         };
 
         dispatch(appendMessage({key: activeKey, message}));
+        dispatch(syncConversationActivity({
+            message,
+            currentUsername,
+            activeConversationName: activeConversationId,
+            fallbackKey:conversation.name,
+        }),
+    );
         websocketService.send("GET_USER_LIST");
         return true;
     };
