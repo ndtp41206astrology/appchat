@@ -8,8 +8,10 @@ import {useAppDispatch, useAppSelector} from "../../../store/hooks";
 import {selectConversation} from "../../../store/slices/chatSlice";
 import {
     addConversation,
+    markConversationRead,
     setActiveTab,
     setSearchKeyword,
+    setSelectedConversation,
 } from "../../../store/slices/contactSlice";
 import type {Conversation, TabType} from "../types/chat";
 import type {WsResponsePayload} from "../../../services/websocket/types.ts";
@@ -81,6 +83,14 @@ export const useSidebar = () => {
         }),
         [conversations],
     );
+    const handleSelectConversation = (payload: string | Conversation) =>{
+        const targetObj = typeof payload === "string" ? conversations.find((c)=>c.name === payload)?? null : payload;
+        const name = typeof payload === "string" ? payload: payload.name;
+
+        dispatch(selectConversation(name));
+        dispatch(setSelectedConversation(targetObj));
+        dispatch(markConversationRead(name));
+    }
     const handleStartNewChat = () => {
         const targetUser = searchKeyword.trim();
         if (!targetUser) return;
@@ -91,14 +101,15 @@ export const useSidebar = () => {
 
                 const isExist = response?.data?.status === true;
                 if (isExist) {
-                    dispatch(
-                        addConversation({
+                    const newConv: Conversation= {
                             name: targetUser,
                             type: 0,
                             actionTime: new Date().toISOString(),
-                        })
-                    );
+                            unreadCount: 0,
+                    };
+                    dispatch(addConversation(newConv));
                     dispatch(selectConversation(targetUser));
+                    dispatch(setSelectedConversation(newConv));
                     dispatch(setSearchKeyword(""));
                 } else {
                     alert(`Tài khoản"${targetUser} không tồn tại`)
@@ -145,14 +156,15 @@ export const useSidebar = () => {
 
             if (payload?.status === "success") {
                 const createdName = payload?.data?.name || roomName;
-                dispatch(
-                    addConversation({
-                        name: createdName,
-                        type: 1,
-                        actionTime: new Date().toISOString(),
-                    }),
-                );
+                const createConv: Conversation ={
+                    name: createdName,
+                    type:1,
+                    actionTime: new Date().toISOString(),
+                    unreadCount: 0,
+                };
+                dispatch(addConversation(createConv));
                 dispatch(selectConversation(createdName));
+                dispatch(setSelectedConversation(createConv));
                 dispatch(setSearchKeyword(""));
             } else {
                 alert(payload?.mes || "Không thể tạo phòng (phòng đã tồn tại hoặc lỗi).");
@@ -193,10 +205,7 @@ export const useSidebar = () => {
         settingsRef,
         createRoom,
         selectTab: (tab: TabType) => dispatch(setActiveTab(tab)),
-        selectConversation: (payload: string | Conversation) => {
-            const name = typeof payload === "string" ? payload : payload.name;
-            dispatch(selectConversation(name));
-        },
+        selectConversation: handleSelectConversation,
         updateSearchKeyword: (keyword: string) =>
             dispatch(setSearchKeyword(keyword)),
         handleStartNewChat,
