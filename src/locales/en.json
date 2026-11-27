@@ -50,7 +50,7 @@
     "language": "Language",
     "logout": "Log Out"
   },
-  
+
   "chat": {
     "search_label": "Search messages in the current conversation",
     "search_placeholder": "Search this conversation...",
@@ -81,7 +81,10 @@
     "attachment_url_invalid": "Some attachments have an invalid URL.",
     "view_image": "View image {{name}}",
     "image_preview": "Full-size image: {{name}}",
-    "close_image_preview": "Close image preview"
+    "close_image_preview": "Close image preview",
+    "group_member_count": "{{count}} members",
+    "presence_online": "Online",
+    "presence_offline": "Offline"
   },
   "create_room": {
     "title": "Create New Room",
@@ -94,4 +97,3 @@
     "connection_error": "Unable to connect to server. Please try again."
   }
 }
-

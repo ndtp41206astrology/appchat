@@ -7,9 +7,14 @@ import { Sidebar } from "../features/chat/components/Sidebar.tsx";
 import { useUserList } from "../features/chat/hooks/useUserList";
 import { ChatInfoSidebar } from "../features/chat/components/ChatInfoSidebar";
 import { useChatInfoSidebar } from "../features/chat/hooks/useChatInfoSidebar.ts";
+import { useUserOnlineStatus } from "../features/chat/hooks/useUserOnlineStatus.ts";
+import { getStatusText } from "../features/chat/utils/statusText.ts";
+import { useTranslation } from "react-i18next";
 
 export const ChatPage = () => {
   useUserList();
+
+  const { t } = useTranslation();
 
   const {
     messages,
@@ -24,6 +29,11 @@ export const ChatPage = () => {
     historyError,
     sendError,
   } = useChat();
+
+  const { status: presence } = useUserOnlineStatus(
+    conversation?.name,
+    conversation?.type,
+  );
 
   const {
     isInfoOpen,
@@ -59,6 +69,7 @@ export const ChatPage = () => {
               avatarIndex={conversationIndex}
               isInfoOpen={isInfoOpen}
               onToggle={toggleInfo}
+              presence={presence}
             />
             <MessageList
               conversationId={conversation.name}
@@ -97,10 +108,10 @@ export const ChatPage = () => {
             name: conversation.name,
             type: conversation.type,
             avatarIndex: conversationIndex,
-            statusText:
-              conversation.type === 1 ? "3 thành viên" : "Đang hoạt động",
+            statusText: getStatusText(conversation.type, presence, t),
             isMuted,
             isBlocked,
+            isOnline: conversation.type === 0 && presence === "online",
           }}
         />
       )}
