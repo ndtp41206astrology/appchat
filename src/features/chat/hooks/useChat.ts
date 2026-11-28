@@ -28,7 +28,7 @@ export interface IncomingChatNotification {
 export const useChat = () => {
     const dispatch = useDispatch<AppDispatch>();
 
-    const {conversations} = useSelector((state: RootState) => state.contact);
+    const {conversations, blockedUsers} = useSelector((state: RootState) => state.contact);
 
     const {
         activeConversationId,
@@ -285,6 +285,12 @@ export const useChat = () => {
         attachments: ChatAttachment[] = [],
     ) => {
         if (!conversation || !activeKey) return false;
+        setSendError("");
+        if (conversation.type === 0 && blockedUsers.some((username) =>
+            username.localeCompare(conversation.name, undefined, { sensitivity: "accent" }) === 0)) {
+            setSendError("chat.blocked_send_error");
+            return false;
+        }
 
         let content = text;
 

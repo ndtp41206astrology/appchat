@@ -13,6 +13,7 @@ interface ContactState {
   searchKeyword: string;
   selectedConversation: Conversation | null;
   isLoading: boolean;
+  blockedUsers: string[];
 }
 
 const initialState: ContactState = {
@@ -21,6 +22,7 @@ const initialState: ContactState = {
   searchKeyword: "",
   selectedConversation: null,
   isLoading: false,
+  blockedUsers: [],
 };
 
 export interface SyncConversationActivityPayload {
@@ -237,6 +239,9 @@ export const contactSlice = createSlice({
     setIsLoading: (state, action: PayloadAction<boolean>) => {
       state.isLoading = action.payload;
     },
+    setBlockedUsers: (state, action: PayloadAction<string[]>) => {
+      state.blockedUsers = action.payload;
+    },
   },
   extraReducers: (builder) => {
     builder.addCase(logoutSuccess, () => initialState);
@@ -252,6 +257,7 @@ export const {
   setSearchKeyword,
   setSelectedConversation,
   setIsLoading,
+  setBlockedUsers,
 } = contactSlice.actions;
 
 export default contactSlice.reducer;

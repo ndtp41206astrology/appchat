@@ -29,6 +29,9 @@ export const ChatInfoSidebar = ({
   onClose,
   onToggleMute,
   onToggleBlock,
+  blockedUsers = [],
+  blockError,
+  onUnblockUser,
   onPreviewImage,
 }: ChatInfoSidebarProps) => {
   const { t } = useTranslation();
@@ -193,8 +196,8 @@ export const ChatInfoSidebar = ({
                     <button
                       type="button"
                       onClick={() => onToggleBlock?.(target.id)}
-                      aria-label={target.isBlocked ? "Bỏ chặn" : "Chặn"}
-                      title={target.isBlocked ? "Bỏ chặn" : "Chặn"}
+                      aria-label={t(target.isBlocked ? "chat.unblock_user" : "chat.block_user")}
+                      title={t(target.isBlocked ? "chat.unblock_user" : "chat.block_user")}
                       className="group flex flex-col items-center gap-1.5"
                     >
                       <span
@@ -224,7 +227,7 @@ export const ChatInfoSidebar = ({
                             : ""
                         }`}
                       >
-                        {target.isBlocked ? "Unblock" : "Block"}
+                        {t(target.isBlocked ? "chat.unblock_user" : "chat.block_user")}
                       </span>
                     </button>
 
@@ -255,6 +258,28 @@ export const ChatInfoSidebar = ({
                   </div>
                 )}
               </div>
+
+              {isDirectChat && blockError && (
+                <p role="alert" className="mx-4 mb-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-600 dark:text-rose-300">
+                  {t(`chat.block_error_${blockError}`)}
+                </p>
+              )}
+
+              {isDirectChat && blockedUsers.length > 0 && (
+                <section className="border-t px-4 py-4" style={{ borderColor: "var(--border)" }}>
+                  <h3 className="mb-2 text-sm font-semibold" style={{ color: "var(--text-h)" }}>{t("chat.blocked_users")}</h3>
+                  <ul className="space-y-2">
+                    {blockedUsers.map((username) => (
+                      <li key={username} className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2" style={{ borderColor: "var(--border)" }}>
+                        <span className="min-w-0 truncate text-sm">{username}</span>
+                        <button type="button" onClick={() => void onUnblockUser?.(username)} className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-[var(--accent)] hover:bg-[var(--accent-bg)]">
+                          {t("chat.unblock_user")}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
 
               <ChatSharedItems
                 key={target.id}

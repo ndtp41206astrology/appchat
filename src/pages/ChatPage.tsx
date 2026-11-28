@@ -45,12 +45,15 @@ export const ChatPage = () => {
     conversationKey,
     isMuted,
     isBlocked,
+    blockedUsers,
+    blockError,
     searchQuery,
     setSearchQuery,
     toggleInfo,
     closeInfo,
     handleToggleMute,
     handleToggleBlock,
+    handleUnblockUser,
     toggleSearch,
   } = useChatInfoSidebar({
     messages,
@@ -86,7 +89,7 @@ export const ChatPage = () => {
               retryHistory={retryHistory}
               searchQuery={searchQuery}
             />
-            {sendError && <p role="alert">{sendError}</p>}
+            {sendError && <p role="alert">{sendError.startsWith("chat.") ? t(sendError) : sendError}</p>}
             <MessageComposer onSendMessage={handleSendMessage} />
           </>
         ) : (
@@ -105,6 +108,9 @@ export const ChatPage = () => {
           onSearchQueryChange={setSearchQuery}
           onToggleMute={handleToggleMute}
           onToggleBlock={handleToggleBlock}
+          blockedUsers={blockedUsers}
+          blockError={blockError}
+          onUnblockUser={handleUnblockUser}
           onSearchClick={toggleSearch}
           target={{
             id: conversationKey,
