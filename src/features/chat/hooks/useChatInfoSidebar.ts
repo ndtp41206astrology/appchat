@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ChatMessage, ChatSharedItem } from "../types/chat";
+import {
+  getMutedConversationIdsMock,
+  setConversationMutedMock,
+} from "../services/mockConversationMuteApi";
 
 export type ViewAllMode = "media" | "files" | null;
 
@@ -53,6 +57,14 @@ export const useChatInfoSidebar = ({
   const [blockedIds, setBlockedIds] = useState<Record<string, boolean>>({});
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+
+  useEffect(() => {
+    let isMounted = true;
+    void getMutedConversationIdsMock().then((ids) => {
+      if (isMounted) setMutedIds(Object.fromEntries(ids.map((id) => [id, true])));
+    });
+    return () => { isMounted = false; };
+  }, []);
 
   useEffect(() => {
     setIsInfoOpen(false);
@@ -127,8 +139,12 @@ export const useChatInfoSidebar = ({
   const closeViewAll = useCallback(() => setViewAllMode(null), []);
 
   const handleToggleMute = useCallback((id: string) => {
-    setMutedIds((prev) => ({ ...prev, [id]: !prev[id] }));
-  }, []);
+    const nextMuted = !mutedIds[id];
+    setMutedIds((prev) => ({ ...prev, [id]: nextMuted }));
+    void setConversationMutedMock(id, nextMuted).catch(() => {
+      setMutedIds((prev) => ({ ...prev, [id]: !nextMuted }));
+    });
+  }, [mutedIds]);
 
   const handleToggleBlock = useCallback((id: string) => {
     setBlockedIds((prev) => ({ ...prev, [id]: !prev[id] }));

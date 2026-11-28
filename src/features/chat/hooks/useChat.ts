@@ -11,11 +11,19 @@ import {
 import { markConversationRead, setSelectedConversation, syncConversationActivity } from "../../../store/slices/contactSlice.ts";
 import type {ChatAttachment, ChatMessage} from "../types/chat";
 import {websocketService} from "../../../services/websocket/websocket";
-import {useEffect, useRef, useState} from "react";
+import {useCallback, useEffect, useRef, useState} from "react";
 import type {WsResponsePayload} from "../../../services/websocket/types.ts";
 import {normalizeIncomingMessage} from "../utils/normalizeIncomingMessage.ts";
+import {isConversationMutedMock} from "../services/mockConversationMuteApi";
 
 const EMPTY_MESSAGES: ChatMessage[] = [];
+
+export interface IncomingChatNotification {
+    id: string;
+    conversationName: string;
+    senderName: string;
+    preview: string;
+}
 
 export const useChat = () => {
     const dispatch = useDispatch<AppDispatch>();
@@ -65,6 +73,7 @@ export const useChat = () => {
 
     const [historyError, setHistoryError] = useState("");
     const [sendError, setSendError] = useState("");
+    const [incomingNotification, setIncomingNotification] = useState<IncomingChatNotification | null>(null);
     const [retryCount, setRetryCount] = useState(0);
 
     useEffect(() => {
@@ -183,6 +192,21 @@ export const useChat = () => {
             const key = `${message.type}-${name}`;
             const cachedMessages = messagesByConversationRef.current[key] ?? EMPTY_MESSAGES;
 
+            if (message.name !== currentUsername && !isConversationMutedMock(name)) {
+                const attachmentPreview = message.attachments?.[0];
+                const preview = message.mes.trim() || (attachmentPreview?.kind === "image"
+                    ? "Đã gửi hình ảnh"
+                    : attachmentPreview
+                        ? `Đã gửi tài liệu: ${attachmentPreview.name}`
+                        : "Tin nhắn mới");
+                setIncomingNotification({
+                    id: `${message.id}-${Date.now()}`,
+                    conversationName: name,
+                    senderName: message.name,
+                    preview,
+                });
+            }
+
 
             const echoesOptimisticMessage =
                 message.name === currentUsername &&
@@ -300,6 +324,11 @@ export const useChat = () => {
         return true;
     };
 
+    const dismissIncomingNotification = useCallback(
+        () => setIncomingNotification(null),
+        [],
+    );
+
     return {
         conversations,
         activeConversationId,
@@ -315,5 +344,7 @@ export const useChat = () => {
         historyError,
         retryHistory,
         sendError,
+        incomingNotification,
+        dismissIncomingNotification,
     };
 };

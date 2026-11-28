@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Ban, Bell, BellOff, Search } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import type {
   ChatInfoSidebarProps,
   ChatInfoTarget,
@@ -30,6 +31,7 @@ export const ChatInfoSidebar = ({
   onToggleBlock,
   onPreviewImage,
 }: ChatInfoSidebarProps) => {
+  const { t } = useTranslation();
   const [isSearchView, setIsSearchView] = useState(false);
   const [internalQuery, setInternalQuery] = useState("");
 
@@ -152,10 +154,8 @@ export const ChatInfoSidebar = ({
                     <button
                       type="button"
                       onClick={() => onToggleMute?.(target.id)}
-                      aria-label={
-                        target.isMuted ? "Bật thông báo" : "Tắt thông báo"
-                      }
-                      title={target.isMuted ? "Bật thông báo" : "Tắt thông báo"}
+                      aria-label={t(target.isMuted ? "chat.unmute_notifications" : "chat.mute_notifications")}
+                      title={t(target.isMuted ? "chat.unmute_notifications" : "chat.mute_notifications")}
                       className="group flex flex-col items-center gap-1.5"
                     >
                       <span
@@ -186,7 +186,7 @@ export const ChatInfoSidebar = ({
                         }}
                         className="text-[11px] font-medium whitespace-nowrap"
                       >
-                        {target.isMuted ? "Unmute" : "Mute"}
+                        {t(target.isMuted ? "chat.unmute_notifications" : "chat.mute_notifications")}
                       </span>
                     </button>
 

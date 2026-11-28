@@ -84,7 +84,11 @@
     "close_image_preview": "Close image preview",
     "group_member_count": "{{count}} members",
     "presence_online": "Online",
-    "presence_offline": "Offline"
+    "presence_offline": "Offline",
+    "notification_from": "New message from {{name}}",
+    "dismiss_notification": "Dismiss notification",
+    "mute_notifications": "Mute notifications",
+    "unmute_notifications": "Unmute notifications"
   },
   "create_room": {
     "title": "Create New Room",

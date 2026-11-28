@@ -10,6 +10,7 @@ import { useChatInfoSidebar } from "../features/chat/hooks/useChatInfoSidebar.ts
 import { useUserOnlineStatus } from "../features/chat/hooks/useUserOnlineStatus.ts";
 import { getStatusText } from "../features/chat/utils/statusText.ts";
 import { useTranslation } from "react-i18next";
+import { IncomingMessageToast } from "../features/chat/components/IncomingMessageToast";
 
 export const ChatPage = () => {
   useUserList();
@@ -28,6 +29,8 @@ export const ChatPage = () => {
     retryHistory,
     historyError,
     sendError,
+    incomingNotification,
+    dismissIncomingNotification,
   } = useChat();
 
   const { status: presence } = useUserOnlineStatus(
@@ -115,6 +118,10 @@ export const ChatPage = () => {
           }}
         />
       )}
+      <IncomingMessageToast
+        notification={incomingNotification}
+        onDismiss={dismissIncomingNotification}
+      />
     </section>
   );
 };
