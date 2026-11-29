@@ -1,7 +1,8 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Download, FileText, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { ChatAttachment, ChatMessage } from "../types/chat";
+import { parseStickerMessage } from "../utils/stickerMessage";
 
 interface MessageBubbleProps {
   message: ChatMessage;
@@ -12,12 +13,13 @@ interface MessageBubbleProps {
 
 const formatTime = (value: string) => {
   const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? value
-    : new Intl.DateTimeFormat("vi-VN", {
-        hour: "2-digit",
-        minute: "2-digit",
-      }).format(date);
+  if (Number.isNaN(date.getTime())) return value; // ép tg tin nhắn luôn ở dạng 24h
+
+  return new Intl.DateTimeFormat("vi-VN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(date);
 };
 
 const formatFileSize = (size?: number) => {
@@ -29,8 +31,23 @@ const formatFileSize = (size?: number) => {
 const isSafeAttachmentUrl = (value: string) => {
   try {
     const url = new URL(value);
-    return url.protocol === "https:" &&
-      (url.hostname === "cloudinary.com" || url.hostname.endsWith(".cloudinary.com"));
+    return (
+      url.protocol === "https:" &&
+      (url.hostname === "cloudinary.com" ||
+        url.hostname.endsWith(".cloudinary.com"))
+    );
+  } catch {
+    return false;
+  }
+};
+
+const isSafeStickerUrl = (value: string) => {
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === "https:" &&
+      (url.hostname === "giphy.com" || url.hostname.endsWith(".giphy.com"))
+    );
   } catch {
     return false;
   }
@@ -68,11 +85,23 @@ export const MessageBubble = ({
   const { t } = useTranslation();
   const [expandedImage, setExpandedImage] = useState<ChatAttachment | null>(null);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const [stickerFailed, setStickerFailed] = useState(false);
+
   const isMine = message.name === currentUsername;
   const attachments = message.attachments ?? [];
   const hasInvalidAttachments = attachments.some(
     (attachment) => !isSafeAttachmentUrl(attachment.url),
   );
+
+  const parsedSticker = parseStickerMessage(message.mes);
+  const isValidSticker =
+    parsedSticker.isSticker &&
+    Boolean(parsedSticker.url) &&
+    isSafeStickerUrl(parsedSticker.url!);
+
+  useEffect(() => {
+    setStickerFailed(false);
+  }, [message.mes]);
 
   return (
     <article className={`message-row ${isMine ? "message-row-mine" : ""}`}>
@@ -82,11 +111,29 @@ export const MessageBubble = ({
         {conversationType === 1 && !isMine ? (
           <span className="message-sender">{message.name}</span>
         ) : null}
-        {message.mes ? (
+
+        {parsedSticker.isSticker ? (
+          isValidSticker && !stickerFailed ? (
+            <div className="my-0.5 select-none">
+              <img
+                src={parsedSticker.url!}
+                alt="Sticker"
+                loading="lazy"
+                onError={() => setStickerFailed(true)}
+                className="max-w-[160px] max-h-[160px] w-auto h-auto object-contain rounded-xl"
+              />
+            </div>
+          ) : (
+            <span className="attachment-unavailable" role="status">
+              Không tải được sticker.
+            </span>
+          )
+        ) : message.mes ? (
           <p className="message-bubble">
             {highlightMatches(message.mes, searchQuery)}
           </p>
         ) : null}
+
         {attachments.length > 0 ? (
           <div className="message-attachments">
             {attachments.map((attachment, index) => {
@@ -152,15 +199,18 @@ export const MessageBubble = ({
             })}
           </div>
         ) : null}
+
         {hasInvalidAttachments ? (
           <span className="attachment-warning" role="status">
             {t("chat.attachment_url_invalid")}
           </span>
         ) : null}
+
         <time className="message-time" dateTime={message.createAt}>
           {formatTime(message.createAt)}
         </time>
       </div>
+
       {expandedImage ? (
         <div
           className="image-lightbox"

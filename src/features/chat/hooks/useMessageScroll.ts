@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject, } from "react";
 import type { ChatMessage } from "../types/chat";
 
 export const useMessageScroll = (
@@ -7,6 +7,7 @@ export const useMessageScroll = (
   isLoading: boolean,
   isLoadingOlder: boolean,
   loadOlderMessages: () => void,
+  contentRef?: RefObject<HTMLElement|null>,
 ) => {
   const viewportRef = useRef<HTMLDivElement>(null);
   const previousHeight = useRef(0);
@@ -62,7 +63,21 @@ export const useMessageScroll = (
     messages.length,
     sortedMessages,
   ]);
+  useEffect (()=>{
+    const viewport = viewportRef.current;
+    const content = contentRef?.current;
+    if (!viewport|| !content || typeof ResizeObserver==="undefined") return;
+    
+    const observer = new ResizeObserver(() => {
+      if (nearBottom.current && !isLoadingOlder) {
+        viewport.scrollTop = viewport.scrollHeight;
+        previousHeight.current = viewport.scrollHeight;
+      }
+    });
 
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [contentRef,conversationId, isLoading, isLoadingOlder, sortedMessages]);
   const handleScroll = () => {
     const viewport = viewportRef.current;
     if (!viewport) return;
