@@ -193,9 +193,6 @@ export const useChat = () => {
                         localMessage.name === message.name &&
                         localMessage.to === message.to &&
                         localMessage.mes === message.mes &&
-                        Math.abs(
-                            Date.parse(localMessage.createAt) - Date.parse(message.createAt),
-                        ) < 60_000 &&
                         JSON.stringify(localMessage.attachments ?? []) ===
                         JSON.stringify(message.attachments ?? []),
                 );

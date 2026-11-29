@@ -13,12 +13,13 @@ interface MessageBubbleProps {
 
 const formatTime = (value: string) => {
   const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? value
-    : new Intl.DateTimeFormat("vi-VN", {
-        hour: "2-digit",
-        minute: "2-digit",
-      }).format(date);
+  if (Number.isNaN(date.getTime())) return value; // ép tg tin nhắn luôn ở dạng 24h
+
+  return new Intl.DateTimeFormat("vi-VN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(date);
 };
 
 const formatFileSize = (size?: number) => {
