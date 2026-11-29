@@ -30,7 +30,7 @@ export const MessageComposer = ({ onSendMessage }: MessageComposerProps) => {
   } = useMessageComposer(onSendMessage);
 
   return (
-    <div className="composer-shell">
+    <div className="composer-shell relative">
       <AttachmentPreview
         images={images}
         documents={documents}

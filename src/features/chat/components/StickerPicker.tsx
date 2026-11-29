@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
 import { Loader2, Search, Smile, X } from "lucide-react";
-import { stickerService, type StickerItem } from "../../../services/stickers"
+import type { StickerItem } from "../../../services/stickers";
+import { useStickerPicker } from "../hooks/useStickerPicker";
 
 interface StickerPickerProps {
   isOpen: boolean;
@@ -13,86 +13,22 @@ export const StickerPicker = ({
   onClose,
   onSelectSticker,
 }: StickerPickerProps) => {
-  const [query, setQuery] = useState("");
-  const [stickers, setStickers] = useState<StickerItem[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [reloadTick, setReloadTick] = useState(0);
-  const pickerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as HTMLElement;
-      if (
-        pickerRef.current &&
-        !pickerRef.current.contains(target) &&
-        !target.closest('[data-sticker-toggle="true"]')
-      ) {
-        onClose();
-      }
-    };
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isOpen, onClose]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    let cancelled = false;
-    const timer = window.setTimeout(async () => {
-      setIsLoading(true);
-      setError("");
-
-      try {
-        const trimmed = query.trim();
-        const items = trimmed
-          ? await stickerService.search(trimmed, 24)
-          : await stickerService.getTrending(24);
-
-        if (!cancelled) {
-          setStickers(items);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setStickers([]);
-          setError(
-            err instanceof Error
-              ? err.message
-              : "Không tải được danh sách sticker.",
-          );
-        }
-      } finally {
-        if (!cancelled) {
-          setIsLoading(false);
-        }
-      }
-    }, 300);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [isOpen, query, reloadTick]);
+  const {
+    query,
+    setQuery,
+    stickers,
+    isLoading,
+    error,
+    pickerRef,
+    retryLoad,
+  } = useStickerPicker({ isOpen, onClose });
 
   if (!isOpen) return null;
 
   return (
     <div
       ref={pickerRef}
-      className="mb-2 w-80 sm:w-96 rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] shadow-[var(--shadow)] p-3 z-40"
+      className="absolute bottom-full left-0 mb-2 w-80 sm:w-96 max-w-[calc(100vw-2rem)] rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] shadow-[var(--shadow)] p-3 z-40"
       role="dialog"
       aria-label="Sticker Picker"
     >
@@ -148,7 +84,7 @@ export const StickerPicker = ({
             <p className="text-xs text-red-500">{error}</p>
             <button
               type="button"
-              onClick={() => setReloadTick((prev) => prev + 1)}
+              onClick={retryLoad}
               className="px-3 py-1 rounded-lg text-xs font-medium bg-[var(--accent)] text-white dark:text-slate-950 hover:opacity-90"
             >
               Thử lại
