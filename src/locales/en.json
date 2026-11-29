@@ -26,27 +26,31 @@
     "password_mismatch": "Passwords do not match",
     "dont_have_account": "Don't have an account?",
     "login_success": "Login successful. Welcome back!",
-    "server_error": "Server error. Please try again later."
+    "server_error": "Server error. Please try again later.",
+    "welcome_back": "Welcome back!",
+    "get_started": "Start your experience today",
+    "login_description": "Already have an account? Log in here.",
+    "register_description": "Don't have an account yet?"
   },
   "sidebar": {
-    "title": "Tin nhắn",
-    "create_room":"Tạo phòng",
-    "search_placeholder": "Tìm kiếm người dùng hoặc nhóm",
-    "tab_all": "Tất cả",
-    "tab_personal": "Cá nhân",
-    "tab_group": "Nhóm",
-    "no_chat_with": "Chưa có cuộc trò chuyện với",
-    "chat_with": "Nhắn tin cho",
-    "empty_title": "Không tìm thấy hội thoại",
-    "empty_desc": "Thử điều chỉnh từ khóa hoặc đổi tab danh mục.",
-    "settings": "Cài đặt",
-    "theme": "Giao diện",
-    "theme_light": "Sáng",
-    "theme_dark": "Tối",
-    "language": "Ngôn ngữ",
-    "logout": "Đăng xuất"
+    "title": "Messages",
+    "create_room": "New Room",
+    "search_placeholder": "Search users or rooms...",
+    "tab_all": "All",
+    "tab_personal": "People",
+    "tab_group": "Groups",
+    "no_chat_with": "No conversation with",
+    "chat_with": "Message",
+    "empty_title": "No conversations found",
+    "empty_desc": "Try adjusting your keyword or switching category tabs.",
+    "settings": "Settings",
+    "theme": "Theme",
+    "theme_light": "Light",
+    "theme_dark": "Dark",
+    "language": "Language",
+    "logout": "Log Out"
   },
-  
+
   "chat": {
     "search_label": "Search messages in the current conversation",
     "search_placeholder": "Search this conversation...",
@@ -77,7 +81,25 @@
     "attachment_url_invalid": "Some attachments have an invalid URL.",
     "view_image": "View image {{name}}",
     "image_preview": "Full-size image: {{name}}",
-    "close_image_preview": "Close image preview"
+    "close_image_preview": "Close image preview",
+    "group_member_count": "{{count}} members",
+    "presence_online": "Online",
+    "presence_offline": "Offline",
+    "notification_from": "New message from {{name}}",
+    "dismiss_notification": "Dismiss notification",
+    "mute_notifications": "Mute notifications",
+    "unmute_notifications": "Unmute notifications",
+    "block_user": "Block",
+    "unblock_user": "Unblock",
+    "blocked_users": "Blocked users",
+    "blocked_send_error": "You blocked this user. Unblock them before sending a message.",
+    "block_error_username_required": "Invalid username.",
+    "block_error_cannot_block_self": "You cannot block yourself.",
+    "block_error_user_not_found": "This user was not found in your conversations.",
+    "block_error_already_blocked": "This user is already blocked.",
+    "block_error_not_blocked": "This user is not currently blocked.",
+    "block_error_storage_unavailable": "Could not save the block status on this device.",
+    "blocked_by_error": "You can't send messages to this user."
   },
   "create_room": {
     "title": "Create New Room",
@@ -90,4 +112,3 @@
     "connection_error": "Unable to connect to server. Please try again."
   }
 }
-

@@ -2,6 +2,7 @@ import { MessageBubble } from "./MessageBubble";
 import { useMessageScroll } from "../hooks/useMessageScroll";
 import type { MessageListProps } from "../types/chat";
 import { useTranslation } from "react-i18next";
+import { useRef } from "react";
 
 export const MessageList: React.FC<MessageListProps> = ({
   conversationId,
@@ -16,12 +17,14 @@ export const MessageList: React.FC<MessageListProps> = ({
   searchQuery = "",
 }) => {
   const { t } = useTranslation();
+  const stackRef = useRef<HTMLDivElement>(null);
   const { viewportRef, sortedMessages, handleScroll } = useMessageScroll(
     conversationId,
     messages,
     isLoading,
     isLoadingOlder,
     loadOlderMessages,
+    stackRef,
   );
   const filteredMessages = searchQuery.trim()
     ? sortedMessages.filter((message) =>
@@ -29,6 +32,7 @@ export const MessageList: React.FC<MessageListProps> = ({
       )
     : sortedMessages;
 
+  console.log("Tin nhắn hiển thị:", conversationId, messages);
   return (
     <div
       className="message-area"
@@ -52,12 +56,12 @@ export const MessageList: React.FC<MessageListProps> = ({
           Đang tải tin nhắn cũ…
         </div>
       ) : null}
-      {isLoading ? (
+      {isLoading && messages.length === 0 ? (
         <div className="message-loading" role="status">
           Đang tải tin nhắn…
         </div>
       ) : filteredMessages.length ? (
-        <div className="message-stack">
+        <div className="message-stack" ref={stackRef}>
           {filteredMessages.map((message) => (
             <MessageBubble
               key={message.id}

@@ -8,72 +8,39 @@ import {
   setLoadingOlder,
   setMessages,
 } from "../../../store/slices/chatSlice";
-import type { ChatAttachment, ChatMessage } from "../types/chat";
+import {
+  markConversationRead,
+  setBlockedBy,
+  setSelectedConversation,
+  syncConversationActivity,
+} from "../../../store/slices/contactSlice.ts";
+import type {
+  ChatAttachment,
+  ChatMessage,
+  IncomingChatNotification,
+} from "../types/chat";
 import { websocketService } from "../../../services/websocket/websocket";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { WsResponsePayload } from "../../../services/websocket/types.ts";
+import { normalizeIncomingMessage } from "../utils/normalizeIncomingMessage.ts";
+import { BLOCK_CMD, isControlMessage } from "../utils/blockControl";
+import { isConversationMutedMock } from "../services/mockConversationMuteApi";
 
-const normalizeIncomingMessage = (
-  value: unknown,
-  fallbackType: 0 | 1,
-): ChatMessage | null => {
-  if (!value || typeof value !== "object") return null;
-  const wrapper = value as Record<string, unknown>;
-  const raw = (wrapper.message && typeof wrapper.message === "object"
-    ? wrapper.message
-    : wrapper) as Record<string, unknown>;
-  if (
-    (typeof raw.id !== "string" && typeof raw.id !== "number") ||
-    typeof raw.name !== "string" ||
-    typeof raw.to !== "string" ||
-    typeof raw.createAt !== "string"
-  ) {
-    return null;
-  }
+const EMPTY_MESSAGES: ChatMessage[] = [];
 
-  const rawType = raw.type;
-  const type: 0 | 1 = rawType === 0 || rawType === 1
-    ? rawType
-    : rawType === "room" ? 1 : rawType === "people" ? 0 : fallbackType;
-  const attachments = Array.isArray(raw.attachments)
-    ? raw.attachments.flatMap((item): ChatAttachment[] => {
-        if (!item || typeof item !== "object") return [];
-        const attachment = item as Record<string, unknown>;
-        if (
-          (attachment.kind !== "image" && attachment.kind !== "document") ||
-          typeof attachment.url !== "string" ||
-          typeof attachment.name !== "string"
-        ) return [];
-        return [{
-          kind: attachment.kind,
-          url: attachment.url,
-          name: attachment.name,
-          format: typeof attachment.format === "string" ? attachment.format : "",
-          mimeType: typeof attachment.mimeType === "string" ? attachment.mimeType : undefined,
-          size: typeof attachment.size === "number" ? attachment.size : undefined,
-        }];
-      })
-    : undefined;
-
-  return {
-    id: raw.id,
-    name: raw.name,
-    to: raw.to,
-    mes: typeof raw.mes === "string" ? raw.mes : "",
-    createAt: raw.createAt.replace(" ", "T"),
-    type,
-    ...(attachments?.length ? { attachments } : {}),
-  };
-};
+const isSameUser = (a: string, b: string) =>
+  a.localeCompare(b, undefined, { sensitivity: "accent" }) === 0;
 
 export const useChat = () => {
   const dispatch = useDispatch<AppDispatch>();
 
-  const { conversations } = useSelector((state: RootState) => state.contact);
+  const { conversations, blockedUsers, blockedBy } = useSelector(
+    (state: RootState) => state.contact,
+  );
 
   const {
     activeConversationId,
-    messages,
+    messagesByConversation,
     isLoading,
     isLoadingOlder,
     page,
@@ -83,33 +50,77 @@ export const useChat = () => {
   const currentUsername = useSelector(
     (state: RootState) => state.auth.user?.username || "",
   );
-  const messagesRef = useRef(messages);
-  messagesRef.current = messages;
 
   const conversationIndex = conversations.findIndex(
     (item) => item.name === activeConversationId,
   );
   const conversation = conversations[conversationIndex];
 
+  const activeKey = conversation
+    ? `${conversation.type}-${conversation.name}`
+    : null;
+
+  const messages = activeKey
+    ? (messagesByConversation[activeKey] ?? EMPTY_MESSAGES)
+    : EMPTY_MESSAGES;
+
+  const isBlockedConversation =
+    conversation?.type === 0 &&
+    blockedUsers.some((u) => isSameUser(u, conversation.name));
+
+  const visibleMessages = useMemo(
+    () =>
+      isBlockedConversation
+        ? messages.filter((m) => m.name === currentUsername)
+        : messages,
+    [messages, isBlockedConversation, currentUsername],
+  );
+
+  const messagesByConversationRef = useRef(messagesByConversation);
+  messagesByConversationRef.current = messagesByConversation;
+
+  const blockedUsersRef = useRef(blockedUsers);
+  blockedUsersRef.current = blockedUsers;
+
   const conversationName = conversation?.name;
   const conversationType = conversation?.type;
-  const pendingPage = useRef<{ page: number; cancelled: boolean }>(null);
+  const historyEvent =
+    conversationType === 1 ? "GET_ROOM_CHAT_MES" : "GET_PEOPLE_CHAT_MES";
+
+  const pendingPage = useRef<{
+    event: string;
+    key: string;
+    page: number;
+    cancelled: boolean;
+  }>(null);
 
   const [historyError, setHistoryError] = useState("");
+  const [sendError, setSendError] = useState("");
+  const [incomingNotification, setIncomingNotification] =
+    useState<IncomingChatNotification | null>(null);
   const [retryCount, setRetryCount] = useState(0);
 
-
   useEffect(() => {
-    const event = "GET_PEOPLE_CHAT_MES";
     setHistoryError("");
-
     const loadFirstPage = () => {
-      if (!conversationName || conversationType !== 0) return;
+      console.log(
+        "Tải lịch sử:",
+        conversationName,
+        conversationType,
+        historyEvent,
+      );
+
+      if (!conversationName || !activeKey) return;
 
       dispatch(setLoading(true));
-      pendingPage.current = { page: 1, cancelled: false };
+      pendingPage.current = {
+        event: historyEvent,
+        page: 1,
+        key: activeKey,
+        cancelled: false,
+      };
 
-      const sent = websocketService.send(event, {
+      const sent = websocketService.send(historyEvent, {
         name: conversationName,
         page: 1,
       });
@@ -121,9 +132,11 @@ export const useChat = () => {
       }
     };
 
-    const handleHistoryResponse = (res: WsResponsePayload<ChatMessage[]>) => {
+    const handleHistoryResponse = (
+      res: WsResponsePayload<ChatMessage[] | { chatData: ChatMessage[] }>,
+    ) => {
       const request = pendingPage.current;
-      if (!request) return;
+      if (!request || request.event !== res.event) return;
 
       pendingPage.current = null;
 
@@ -132,31 +145,54 @@ export const useChat = () => {
         return;
       }
 
-      if (res.status !== "success" || !Array.isArray(res.data)) {
+      const rawMessages = Array.isArray(res.data)
+        ? res.data
+        : res.data?.chatData;
+
+      if (res.status !== "success" || !Array.isArray(rawMessages)) {
         dispatch(setLoading(false));
         dispatch(setLoadingOlder(false));
         setHistoryError("Không tải được lịch sử tin nhắn.");
         return;
       }
 
-      const history = res.data.map((message) => ({
-        id: message.id,
-        name: message.name,
-        type: message.type,
-        to: message.to,
-        createAt: message.createAt.replace(" ", "T"),
-        mes: message.mes,
-        attachments: message.attachments,
-      }));
+      const history: ChatMessage[] = [];
+
+      for (const item of rawMessages) {
+        const message = normalizeIncomingMessage(item);
+
+        if (message) {
+          history.push(message);
+        }
+      }
+
+      if (request.page === 1 && conversationType === 0 && conversationName) {
+        const lastControl = [...history]
+          .reverse()
+          .find((m) => m.name === conversationName && isControlMessage(m.mes));
+        if (lastControl) {
+          dispatch(
+            setBlockedBy({
+              username: conversationName,
+              blocked: lastControl.mes === BLOCK_CMD,
+            }),
+          );
+        }
+      }
+
+      const visibleHistory = history.filter((m) => !isControlMessage(m.mes));
 
       if (request.page === 1) {
-        dispatch(setMessages(history));
+        dispatch(setMessages({ key: request.key, messages: visibleHistory }));
       } else {
-        dispatch(prependMessages(history));
+        dispatch(
+          prependMessages({ key: request.key, messages: visibleHistory }),
+        );
       }
     };
 
-    websocketService.on(event, handleHistoryResponse);
+    websocketService.on("GET_PEOPLE_CHAT_MES", handleHistoryResponse);
+    websocketService.on("GET_ROOM_CHAT_MES", handleHistoryResponse);
 
     if (!pendingPage.current) {
       loadFirstPage();
@@ -168,55 +204,138 @@ export const useChat = () => {
       if (pendingPage.current) {
         pendingPage.current.cancelled = true;
       }
-      websocketService.off(event, handleHistoryResponse);
+      websocketService.off("GET_PEOPLE_CHAT_MES", handleHistoryResponse);
+      websocketService.off("GET_ROOM_CHAT_MES", handleHistoryResponse);
     };
-  }, [conversationName, conversationType, dispatch, retryCount]);
+  }, [activeKey, conversationName, conversationType, dispatch, retryCount]);
 
   useEffect(() => {
-    if (!conversationName || conversationType === undefined) return;
+    if (!currentUsername) return;
 
     const handleIncomingMessage = (res: WsResponsePayload<unknown>) => {
-      if (res.status !== "success") return;
-      const message = normalizeIncomingMessage(res.data, conversationType);
-      if (!message || message.type !== conversationType) return;
-      const belongsToConversation = conversationType === 1
-        ? message.to === conversationName
-        : message.to === conversationName || message.name === conversationName;
-      if (!belongsToConversation) return;
-
-      const echoesOptimisticMessage = message.name === currentUsername &&
-        messagesRef.current.some((localMessage) =>
-          typeof localMessage.id === "number" &&
-          localMessage.id < 0 &&
-          localMessage.name === message.name &&
-          localMessage.to === message.to &&
-          localMessage.mes === message.mes &&
-          Math.abs(Date.parse(localMessage.createAt) - Date.parse(message.createAt)) < 60_000 &&
-          JSON.stringify(localMessage.attachments ?? []) === JSON.stringify(message.attachments ?? []),
+      if (res.status === "error") {
+        setSendError(
+          res.mes === "You are not in this room!"
+            ? "Bạn chưa tham gia nhóm này."
+            : "Không thể gửi tin nhắn. Vui lòng thử lại.",
         );
-      if (!echoesOptimisticMessage) dispatch(appendMessage(message));
+        return;
+      }
+      if (res.status !== "success") return;
+      const message = normalizeIncomingMessage(res.data);
+      if (!message) return;
+
+      if (isControlMessage(message.mes)) {
+        if (
+          message.type === 0 &&
+          message.to === currentUsername &&
+          message.name !== currentUsername
+        ) {
+          dispatch(
+            setBlockedBy({
+              username: message.name,
+              blocked: message.mes === BLOCK_CMD,
+            }),
+          );
+        }
+        return;
+      }
+
+      if (
+        message.type === 0 &&
+        message.to === currentUsername &&
+        blockedUsersRef.current.some((u) => isSameUser(u, message.name))
+      ) {
+        return;
+      }
+
+      let name: string;
+
+      if (message.type === 1 || message.name === currentUsername) {
+        name = message.to;
+      } else if (message.to === currentUsername) {
+        name = message.name;
+      } else {
+        return;
+      }
+
+      const key = `${message.type}-${name}`;
+      const cachedMessages =
+        messagesByConversationRef.current[key] ?? EMPTY_MESSAGES;
+
+      if (message.name !== currentUsername && !isConversationMutedMock(name)) {
+        const attachmentPreview = message.attachments?.[0];
+        const preview =
+          message.mes.trim() ||
+          (attachmentPreview?.kind === "image"
+            ? "Đã gửi hình ảnh"
+            : attachmentPreview
+              ? `Đã gửi tài liệu: ${attachmentPreview.name}`
+              : "Tin nhắn mới");
+        setIncomingNotification({
+          id: `${message.id}-${Date.now()}`,
+          conversationName: name,
+          senderName: message.name,
+          preview,
+        });
+      }
+
+      const echoesOptimisticMessage =
+        message.name === currentUsername &&
+        cachedMessages.some(
+          (localMessage) =>
+            typeof localMessage.id === "number" &&
+            localMessage.id < 0 &&
+            localMessage.name === message.name &&
+            localMessage.to === message.to &&
+            localMessage.mes === message.mes &&
+            Math.abs(
+              Date.parse(localMessage.createAt) - Date.parse(message.createAt),
+            ) < 60_000 &&
+            JSON.stringify(localMessage.attachments ?? []) ===
+              JSON.stringify(message.attachments ?? []),
+        );
+      if (!echoesOptimisticMessage) {
+        console.log("Nhận tin nhắn:", key, message);
+        dispatch(appendMessage({ key, message }));
+      }
+      dispatch(
+        syncConversationActivity({
+          message,
+          currentUsername,
+          activeConversationName: activeConversationId,
+          fallbackKey: name,
+        }),
+      );
     };
 
     websocketService.on("SEND_CHAT", handleIncomingMessage);
     return () => websocketService.off("SEND_CHAT", handleIncomingMessage);
-  }, [conversationName, conversationType, currentUsername, dispatch]);
+  }, [activeConversationId, currentUsername, dispatch]);
 
   const loadOlderMessages = () => {
-    if (!conversationName || conversationType !== 0) return;
+    if (!conversationName || !activeKey) return;
     if (page < 1 || !hasMore || pendingPage.current !== null) return;
 
     const nextPage = page + 1;
-    pendingPage.current = { page: nextPage, cancelled: false };
+    setHistoryError("");
 
-    const sent = websocketService.send("GET_PEOPLE_CHAT_MES", {
+    pendingPage.current = {
+      event: historyEvent,
+      key: activeKey,
+      page: nextPage,
+      cancelled: false,
+    };
+    const sent = websocketService.send(historyEvent, {
       name: conversationName,
       page: nextPage,
     });
     if (!sent) {
       pendingPage.current = null;
-    } else {
-      dispatch(setLoadingOlder(true));
+      setHistoryError("Chưa kết nối được với máy chủ.");
+      return;
     }
+    dispatch(setLoadingOlder(true));
   };
 
   const retryHistory = () => {
@@ -228,17 +347,43 @@ export const useChat = () => {
   };
 
   const handleSelectConversation = (name: string) => {
+    const targetObj = conversations.find((c) => c.name === name) ?? null;
+    dispatch(setSelectedConversation(targetObj));
     dispatch(selectConversation(name));
+    dispatch(markConversationRead(name));
   };
 
-  const handleSendMessage = (text: string, attachments: ChatAttachment[] = []) => {
-    if (!conversation) return false;
+  const handleSendMessage = (
+    text: string,
+    attachments: ChatAttachment[] = [],
+  ) => {
+    if (!conversation || !activeKey) return false;
+    setSendError("");
+
+    if (conversation.type === 0) {
+      if (blockedUsers.some((u) => isSameUser(u, conversation.name))) {
+        setSendError("chat.blocked_send_error");
+        return false;
+      }
+      if (blockedBy.some((u) => isSameUser(u, conversation.name))) {
+        setSendError("chat.blocked_by_error");
+        return false;
+      }
+    }
+
+    let content = text;
+
+    if (attachments.length > 0) {
+      content = JSON.stringify({
+        text: text,
+        attachments: attachments,
+      });
+    }
 
     const sent = websocketService.send("SEND_CHAT", {
       type: conversation.type == 1 ? "room" : "people",
       to: conversation.name,
-      mes: text,
-      ...(attachments.length ? { attachments } : {}),
+      mes: content,
     });
     if (!sent) return false;
 
@@ -252,15 +397,28 @@ export const useChat = () => {
       ...(attachments.length ? { attachments } : {}),
     };
 
-    dispatch(appendMessage(message));
+    dispatch(appendMessage({ key: activeKey, message }));
+    dispatch(
+      syncConversationActivity({
+        message,
+        currentUsername,
+        activeConversationName: activeConversationId,
+        fallbackKey: conversation.name,
+      }),
+    );
     websocketService.send("GET_USER_LIST");
     return true;
   };
 
+  const dismissIncomingNotification = useCallback(
+    () => setIncomingNotification(null),
+    [],
+  );
+
   return {
     conversations,
     activeConversationId,
-    messages,
+    messages: visibleMessages,
     isLoading,
     isLoadingOlder,
     currentUsername,
@@ -271,5 +429,8 @@ export const useChat = () => {
     loadOlderMessages,
     historyError,
     retryHistory,
+    sendError,
+    incomingNotification,
+    dismissIncomingNotification,
   };
 };

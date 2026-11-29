@@ -8,6 +8,8 @@ interface ConversationItemProps {
 }
 
 export const ConversationItem: React.FC<ConversationItemProps> = ({ item, isSelected, onSelect }) => {
+    const unreadCount = item.unreadCount ?? 0;
+
     const getInitials = (name: string) => (name ? name.charAt(0).toUpperCase() : '');
 
     const formatTime = (time: string) => {
@@ -59,7 +61,7 @@ export const ConversationItem: React.FC<ConversationItemProps> = ({ item, isSele
 
             {/* Thông tin hội thoại */}
             <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between mb-1">
+                <div className="flex items-center justify-between gap-2 mb-1">
                     <h4
                         className={`font-semibold truncate text-sm ${
                             isSelected ? 'text-[var(--text-h)]' : 'text-[var(--text-h)]'
@@ -67,13 +69,34 @@ export const ConversationItem: React.FC<ConversationItemProps> = ({ item, isSele
                     >
                         {item.name}
                     </h4>
-                    <span className="text-xs text-[var(--text)] flex-shrink-0">
+                    <span
+                        className={`text-xs flex-shrink-0 ${
+                            unreadCount > 0 && !isSelected
+                                ? 'font-semibold text-[var(--accent)]'
+                                : 'text-[var(--text)]'
+                        }`}
+                    >
                         {formatTime(item.actionTime)}
                     </span>
                 </div>
-                <p className="text-xs text-[var(--text)] truncate">
-                    {item.lastMessage || (item.type === 1 ? 'Phòng chat công khai' : 'Hội thoại cá nhân')}
-                </p>
+
+                <div className="flex items-center justify-between gap-2">
+                    <p
+                        className={`text-xs truncate ${
+                            unreadCount > 0 && !isSelected
+                                ? 'font-semibold text-[var(--text-h)]'
+                                : 'text-[var(--text)]'
+                        }`}
+                    >
+                        {item.lastMessage || (item.type === 1 ? 'Phòng chat công khai' : 'Hội thoại cá nhân')}
+                    </p>
+
+                    {unreadCount > 0 && !isSelected && (
+                        <span className="flex-shrink-0 min-w-[20px] h-5 px-1.5 rounded-full bg-[var(--accent)] text-white dark:text-slate-950 text-[11px] font-bold flex items-center justify-center">
+                            {unreadCount > 99 ? '99+' : unreadCount}
+                        </span>
+                    )}
+                </div>
             </div>
         </div>
     );
