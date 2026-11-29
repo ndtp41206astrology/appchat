@@ -122,7 +122,10 @@ export interface ChatInfoSidebarProps {
   onSelectSearchMessage?: (message: ChatMessage) => void;
   onClose: () => void;
   onToggleMute?: (targetId: string) => void;
-  onToggleBlock?: (targetId: string) => void;
+  onToggleBlock?: (targetId: string) => void | Promise<boolean>;
+  blockedUsers?: string[];
+  blockError?: string;
+  onUnblockUser?: (username: string) => Promise<boolean>;
   onSearchClick?: () => void;
   onPreviewImage?: (item: ChatSharedItem) => void;
 }
@@ -147,4 +150,10 @@ export interface PendingCheck {
   id: number;
   username: string;
   timer: ReturnType<typeof setTimeout>;
+}
+export interface IncomingChatNotification {
+  id: string;
+  conversationName: string;
+  senderName: string;
+  preview: string;
 }

@@ -13,6 +13,8 @@ interface ContactState {
   searchKeyword: string;
   selectedConversation: Conversation | null;
   isLoading: boolean;
+  blockedUsers: string[];
+  blockedBy: string[];
 }
 
 const initialState: ContactState = {
@@ -21,6 +23,8 @@ const initialState: ContactState = {
   searchKeyword: "",
   selectedConversation: null,
   isLoading: false,
+  blockedUsers: [],
+  blockedBy: [],
 };
 
 export interface SyncConversationActivityPayload {
@@ -128,7 +132,7 @@ export const contactSlice = createSlice({
         };
       });
 
-      // giữ lại hội thoại được lưu trên local 
+      // giữ lại hội thoại được lưu trên local
       for (const local of prevConversations) {
         if (!merged.some((m) => m.name === local.name)) {
           merged.push(local);
@@ -152,12 +156,8 @@ export const contactSlice = createSlice({
       state,
       action: PayloadAction<SyncConversationActivityPayload>,
     ) => {
-      const {
-        message,
-        currentUsername,
-        activeConversationName,
-        fallbackKey,
-      } = action.payload;
+      const { message, currentUsername, activeConversationName, fallbackKey } =
+        action.payload;
 
       const targetName = resolveTargetConversationName(
         message,
@@ -237,6 +237,20 @@ export const contactSlice = createSlice({
     setIsLoading: (state, action: PayloadAction<boolean>) => {
       state.isLoading = action.payload;
     },
+    setBlockedUsers: (state, action: PayloadAction<string[]>) => {
+      state.blockedUsers = action.payload;
+    },
+    setBlockedBy: (
+      state,
+      action: PayloadAction<{ username: string; blocked: boolean }>,
+    ) => {
+      const { username, blocked } = action.payload;
+      const rest = state.blockedBy.filter(
+        (u) =>
+          u.localeCompare(username, undefined, { sensitivity: "accent" }) !== 0,
+      );
+      state.blockedBy = blocked ? [...rest, username] : rest;
+    },
   },
   extraReducers: (builder) => {
     builder.addCase(logoutSuccess, () => initialState);
@@ -252,6 +266,8 @@ export const {
   setSearchKeyword,
   setSelectedConversation,
   setIsLoading,
+  setBlockedUsers,
+  setBlockedBy,
 } = contactSlice.actions;
 
 export default contactSlice.reducer;
