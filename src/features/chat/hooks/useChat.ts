@@ -119,15 +119,15 @@ export const useChat = () => {
                 return;
             }
 
-            const history = rawMessages.map((message) => ({
-                id: message.id,
-                name: message.name,
-                type: message.type,
-                to: message.to,
-                createAt: message.createAt.replace(" ", "T"),
-                mes: message.mes,
-                attachments: message.attachments,
-            }));
+            const history: ChatMessage[] = [];
+
+            for (const item of rawMessages) {
+                const message = normalizeIncomingMessage(item);
+
+                if (message) {
+                    history.push(message);
+                }
+            }
 
             if (request.page === 1) {
                 dispatch(setMessages({key: request.key, messages: history}));
@@ -262,11 +262,19 @@ export const useChat = () => {
     ) => {
         if (!conversation || !activeKey) return false;
 
+        let content = text;
+
+        if (attachments.length > 0) {
+            content = JSON.stringify({
+                text: text,
+                attachments: attachments,
+            });
+        }
+
         const sent = websocketService.send("SEND_CHAT", {
             type: conversation.type == 1 ? "room" : "people",
             to: conversation.name,
-            mes: text,
-            ...(attachments.length ? {attachments} : {}),
+            mes: content,
         });
         if (!sent) return false;
 

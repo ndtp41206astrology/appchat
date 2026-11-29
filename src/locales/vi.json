@@ -26,7 +26,11 @@
     "register_failed_connection": "Đăng ký thất bại do sự cố kết nối. Vui lòng thử lại sau.",
     "login_failed_connection": "Đăng nhập thất bại do sự cố kết nối. Vui lòng thử lại sau.",
     "login_success": "Đăng nhập thành công. Chào mừng bạn trở lại!",
-    "server_error": "Lỗi máy chủ. Vui lòng thử lại sau."
+    "server_error": "Lỗi máy chủ. Vui lòng thử lại sau.",
+    "welcome_back": "Chào bạn!",
+    "get_started": "Bắt đầu trải nghiệm của bạn ngay bây giờ",
+    "login_description": "Nếu bạn đã có tài khoản, hãy đăng nhập tại đây.",
+    "register_description": "Nếu bạn chưa có tài khoản?"
   },
   "chat": {
     "search_label": "Tìm kiếm tin nhắn trong cuộc trò chuyện hiện tại",
@@ -58,7 +62,10 @@
     "attachment_url_invalid": "Một số tệp đính kèm có URL không hợp lệ.",
     "view_image": "Xem ảnh {{name}}",
     "image_preview": "Ảnh kích thước lớn: {{name}}",
-    "close_image_preview": "Đóng ảnh xem trước"
+    "close_image_preview": "Đóng ảnh xem trước",
+    "group_member_count": "{{count}} thành viên",
+    "presence_online": "Đang hoạt động",
+    "presence_offline": "Ngoại tuyến"
   },
   "create_room": {
     "title": "Tạo phòng chat mới",
@@ -70,9 +77,9 @@
     "name_required": "Vui lòng nhập tên phòng.",
     "connection_error": "Không thể kết nối máy chủ. Vui lòng thử lại."
   },
-   "sidebar": {
+  "sidebar": {
     "title": "Tin nhắn",
-    "create_room":"Tạo phòng",
+    "create_room": "Tạo phòng",
     "search_placeholder": "Tìm kiếm người dùng hoặc nhóm",
     "tab_all": "Tất cả",
     "tab_personal": "Cá nhân",
@@ -89,4 +96,3 @@
     "logout": "Đăng xuất"
   }
 }
-

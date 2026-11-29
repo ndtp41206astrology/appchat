@@ -126,10 +126,17 @@ export const ChatInfoSidebar = ({
 
             <div className="min-h-0 flex-1 overflow-y-auto">
               <div className="flex flex-col items-center px-4 pt-6 pb-5 text-center">
-                <span
-                  className={`avatar avatar-${target.avatarIndex} flex h-20 w-20 items-center justify-center rounded-full text-2xl font-semibold select-none`}
-                >
+                <span className="relative grid size-20 shrink-0 place-items-center rounded-full bg-[var(--accent-bg)] text-2xl font-semibold text-[var(--accent)] select-none">
                   {initials}
+
+                  {target.type === 0 && (
+                    <span
+                      aria-hidden="true"
+                      className={`absolute right-0.5 bottom-0.5 size-4 rounded-full border-2 border-[var(--card-bg,var(--bg))] ${
+                        target.isOnline ? "bg-emerald-500" : "bg-gray-400"
+                      }`}
+                    />
+                  )}
                 </span>
 
                 <h3
