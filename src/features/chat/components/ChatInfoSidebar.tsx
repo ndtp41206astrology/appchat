@@ -265,22 +265,6 @@ export const ChatInfoSidebar = ({
                 </p>
               )}
 
-              {isDirectChat && blockedUsers.length > 0 && (
-                <section className="border-t px-4 py-4" style={{ borderColor: "var(--border)" }}>
-                  <h3 className="mb-2 text-sm font-semibold" style={{ color: "var(--text-h)" }}>{t("chat.blocked_users")}</h3>
-                  <ul className="space-y-2">
-                    {blockedUsers.map((username) => (
-                      <li key={username} className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2" style={{ borderColor: "var(--border)" }}>
-                        <span className="min-w-0 truncate text-sm">{username}</span>
-                        <button type="button" onClick={() => void onUnblockUser?.(username)} className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-[var(--accent)] hover:bg-[var(--accent-bg)]">
-                          {t("chat.unblock_user")}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-
               <ChatSharedItems
                 key={target.id}
                 mediaItems={mediaItems}
