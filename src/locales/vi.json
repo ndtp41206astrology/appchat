@@ -79,7 +79,8 @@
     "block_error_user_not_found": "Không tìm thấy người dùng này trong danh sách hội thoại.",
     "block_error_already_blocked": "Người dùng này đã bị chặn.",
     "block_error_not_blocked": "Người dùng này hiện không bị chặn.",
-    "block_error_storage_unavailable": "Không thể lưu trạng thái chặn trên thiết bị này."
+    "block_error_storage_unavailable": "Không thể lưu trạng thái chặn trên thiết bị này.",
+    "blocked_by_error": "Bạn không thể gửi tin nhắn cho người dùng này."
   },
   "create_room": {
     "title": "Tạo phòng chat mới",
