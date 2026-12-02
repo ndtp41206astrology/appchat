@@ -125,6 +125,7 @@ export interface ChatInfoSidebarProps {
   onToggleBlock?: (targetId: string) => void;
   onSearchClick?: () => void;
   onPreviewImage?: (item: ChatSharedItem) => void;
+  onLeaveRoom?: (targetId: string) => void;
 }
 export interface ChatInfoSearchProps {
   messages: ChatMessage[];
