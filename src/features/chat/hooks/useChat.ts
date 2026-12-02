@@ -25,6 +25,7 @@ import type { WsResponsePayload } from "../../../services/websocket/types.ts";
 import { normalizeIncomingMessage } from "../utils/normalizeIncomingMessage.ts";
 import { BLOCK_CMD, isControlMessage } from "../utils/blockControl";
 import { isConversationMutedMock } from "../services/mockConversationMuteApi";
+import {encodeEmoji} from "../utils/emojiMessage.ts";
 
 const EMPTY_MESSAGES: ChatMessage[] = [];
 
@@ -371,12 +372,14 @@ export const useChat = () => {
       }
     }
 
-    let content = text;
+    const encodedText = encodeEmoji(text);
+
+    let content = encodedText;
 
     if (attachments.length > 0) {
       content = JSON.stringify({
-        text: text,
-        attachments: attachments,
+        text: encodedText,
+        attachments,
       });
     }
 

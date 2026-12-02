@@ -2,7 +2,9 @@ import { useMessageComposer } from "../hooks/useMessageComposer.ts";
 import type { MessageComposerProps } from "../types/chat.ts";
 import { AttachmentPreview } from "./AttachmentPreview.tsx";
 import { StickerPicker } from "./StickerPicker.tsx";
-import { ImagePlus, Paperclip, Smile } from "lucide-react";
+import {ImagePlus, Paperclip, Smile, Sticker} from "lucide-react";
+import EmojiPicker from "emoji-picker-react";
+import {useState} from "react";
 
 export const MessageComposer = ({ onSendMessage }: MessageComposerProps) => {
   const {
@@ -26,7 +28,7 @@ export const MessageComposer = ({ onSendMessage }: MessageComposerProps) => {
     handleImagesSelected,
     handleDocumentsSelected,
     removeImage,
-    removeDocument,
+    removeDocument,handleSelectEmoji,isEmojiOpen,toggleEmojiPicker
   } = useMessageComposer(onSendMessage);
 
   return (
@@ -54,7 +56,16 @@ export const MessageComposer = ({ onSendMessage }: MessageComposerProps) => {
           {sendError}
         </p>
       ) : null}
-
+      {isEmojiOpen && (
+          <div data-emoji-picker className="absolute bottom-full right-14 z-40 mb-2 w-[300px]">
+            <EmojiPicker
+                width="100%"
+                height={380}
+                onEmojiClick={handleSelectEmoji}
+                previewConfig={{ showPreview: false }}
+            />
+          </div>
+      )}
       <form className="message-composer" onSubmit={handleSubmit}>
         <input
           ref={imageInputRef}
@@ -102,14 +113,28 @@ export const MessageComposer = ({ onSendMessage }: MessageComposerProps) => {
           title="Chọn sticker"
           onClick={toggleStickerPicker}
         >
-          <Smile size={18} />
+          <Sticker size={18} />
         </button>
-        <input
-          value={draft}
-          onChange={handleDraftChange}
-          placeholder={t("chat.message_placeholder")}
-          aria-label={t("chat.message_label")}
-        />
+        <div className="relative min-w-0 flex-1">
+          <input
+              className="w-full pr-11!"
+              value={draft}
+              onChange={handleDraftChange}
+              placeholder={t("chat.message_placeholder")}
+              aria-label={t("chat.message_label")}
+          />
+
+          <button
+              type="button"
+              data-emoji-picker
+              className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-[var(--text)]"
+              aria-label="Chọn emoji"
+              aria-expanded={isEmojiOpen}
+              onClick={toggleEmojiPicker}
+          >
+            <Smile size={18} />
+          </button>
+        </div>
         <button className="send-button" type="submit" disabled={cannotSend}>
           <span>{t("chat.send")}</span>
           <span>↗</span>

@@ -1,4 +1,5 @@
 import type { ChatAttachment, ChatMessage } from "../types/chat.ts";
+import {decodeEmoji} from "./emojiMessage.ts";
 
 const normalizeCreateAt = (rawCreateAt: unknown): string => {
     if (typeof rawCreateAt !== "string" || !rawCreateAt.trim()) {
@@ -71,7 +72,7 @@ export const normalizeIncomingMessage = (
         id,
         name: raw.name,
         to: raw.to,
-        mes: mes,
+        mes: decodeEmoji(mes),
         createAt,
         type,
         attachments,
