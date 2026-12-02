@@ -3,6 +3,8 @@ import { useSidebar } from "../hooks/useSidebar";
 import { ContactSkeleton } from "./ContactSkeleton";
 import { ConversationItem } from "./ConversationItem";
 import { useTranslation } from "react-i18next";
+import { CreateRoomModal } from "../components/CreateRoomModal";
+import { JoinRoomModal } from "../components/JoinRoomModal";
 export const Sidebar: React.FC = () => {
   const { t } = useTranslation();
   const {
@@ -17,7 +19,22 @@ export const Sidebar: React.FC = () => {
     currentLanguage,
     isSettingsOpen,
     settingsRef,
-    createRoom,
+    isCreateRoomModalOpen,
+    newRoomName,
+    createRoomError,
+    isCreatingRoom,
+    openCreateRoomModal,
+    closeCreateRoomModal,
+    updateNewRoomName,
+    submitCreateRoom,
+    isJoinRoomModalOpen,
+    joinRoomName,
+    joinRoomError,
+    isJoiningRoom,
+    openJoinRoomModal,
+    closeJoinRoomModal,
+    updateJoinRoomName,
+    submitJoinRoom,
     selectTab,
     selectConversation,
     updateSearchKeyword,
@@ -32,29 +49,54 @@ export const Sidebar: React.FC = () => {
     <aside className="w-full md:w-80 lg:w-96 bg-[var(--card-bg)] border-r border-[var(--border)] flex flex-col h-full select-none text-[var(--text)] transition-colors">
       {/* Header Sidebar & Nút tạo phòng */}
       <div className="p-4 space-y-4 border-b border-[var(--border)]">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold text-[var(--text-h)]">
+      <div className="flex items-center justify-between gap-2">
+          <h2 className="text-lg font-bold text-[var(--text-h)] shrink-0">
             {t("sidebar.title")}
           </h2>
-          <button
-            onClick={createRoom}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--accent)] hover:opacity-90 text-white dark:text-slate-950 text-xs font-semibold rounded-xl transition-all shadow-[var(--shadow)]"
-          >
-            <svg
-              className="w-4 h-4"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth="2.5"
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={openJoinRoomModal}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 whitespace-nowrap shrink-0 bg-[var(--bg)] hover:opacity-90 text-[var(--text-h)] border border-[var(--border)] text-[11px] font-semibold rounded-xl transition-opacity"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M12 4.5v15m7.5-7.5h-15"
-              />
-            </svg>
-            {t("sidebar.create_room")}
-          </button>
+              <svg
+                className="w-3.5 h-3.5 shrink-0"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth="2.2"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9"
+                />
+              </svg>
+              <span>{t("sidebar.join_room", "Vào phòng")}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={openCreateRoomModal}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 whitespace-nowrap shrink-0 bg-[var(--accent)] hover:opacity-90 text-slate-950 text-[11px] font-semibold rounded-xl transition-opacity"
+            >
+              <svg
+                className="w-3.5 h-3.5 shrink-0"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth="2.5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M12 4.5v15m7.5-7.5h-15"
+                />
+              </svg>
+              <span>{t("sidebar.create_room")}</span>
+            </button>
+          </div>
         </div>
 
         {/* Thanh tìm kiếm */}
@@ -328,6 +370,25 @@ export const Sidebar: React.FC = () => {
           </svg>
         </button>
       </div>
+      <CreateRoomModal
+        isOpen={isCreateRoomModalOpen}
+        roomName={newRoomName}
+        error={createRoomError}
+        isSubmitting={isCreatingRoom}
+        onChangeRoomName={updateNewRoomName}
+        onSubmit={submitCreateRoom}
+        onClose={closeCreateRoomModal}
+      />
+
+      <JoinRoomModal
+        isOpen={isJoinRoomModalOpen}
+        roomName={joinRoomName}
+        error={joinRoomError}
+        isSubmitting={isJoiningRoom}
+        onChangeRoomName={updateJoinRoomName}
+        onSubmit={submitJoinRoom}
+        onClose={closeJoinRoomModal}
+      />
     </aside>
   );
 };
