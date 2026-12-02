@@ -1,237 +1,142 @@
-import { useEffect, useState, type ReactNode } from "react";
 import { Download, FileText, X } from "lucide-react";
-import { useTranslation } from "react-i18next";
-import type { ChatAttachment, ChatMessage } from "../types/chat";
-import { parseStickerMessage } from "../utils/stickerMessage";
-
-interface MessageBubbleProps {
-  message: ChatMessage;
-  currentUsername: string;
-  conversationType: 0 | 1;
-  searchQuery?: string;
-}
-
-const formatTime = (value: string) => {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value; // ép tg tin nhắn luôn ở dạng 24h
-
-  return new Intl.DateTimeFormat("vi-VN", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(date);
-};
-
-const formatFileSize = (size?: number) => {
-  if (size === undefined || !Number.isFinite(size)) return "";
-  if (size < 1024 * 1024) return `${Math.max(1, Math.round(size / 1024))} KB`;
-  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
-};
-
-const isSafeAttachmentUrl = (value: string) => {
-  try {
-    const url = new URL(value);
-    return (
-      url.protocol === "https:" &&
-      (url.hostname === "cloudinary.com" ||
-        url.hostname.endsWith(".cloudinary.com"))
-    );
-  } catch {
-    return false;
-  }
-};
-
-const isSafeStickerUrl = (value: string) => {
-  try {
-    const url = new URL(value);
-    return (
-      url.protocol === "https:" &&
-      (url.hostname === "giphy.com" || url.hostname.endsWith(".giphy.com"))
-    );
-  } catch {
-    return false;
-  }
-};
-
-const highlightMatches = (text: string, query: string): ReactNode => {
-  const normalizedText = text.toLocaleLowerCase();
-  const normalizedQuery = query.trim().toLocaleLowerCase();
-  if (!normalizedQuery) return text;
-
-  const parts: ReactNode[] = [];
-  let cursor = 0;
-  let matchIndex = normalizedText.indexOf(normalizedQuery, cursor);
-  while (matchIndex !== -1) {
-    if (matchIndex > cursor) parts.push(text.slice(cursor, matchIndex));
-    const end = matchIndex + normalizedQuery.length;
-    parts.push(
-      <mark className="message-highlight" key={`${matchIndex}-${end}`}>
-        {text.slice(matchIndex, end)}
-      </mark>,
-    );
-    cursor = end;
-    matchIndex = normalizedText.indexOf(normalizedQuery, cursor);
-  }
-  if (cursor < text.length) parts.push(text.slice(cursor));
-  return parts;
-};
+import type { MessageBubbleViewProps } from "../hooks/useMessageBubble";
 
 export const MessageBubble = ({
-  message,
-  currentUsername,
-  conversationType,
-  searchQuery = "",
-}: MessageBubbleProps) => {
-  const { t } = useTranslation();
-  const [expandedImage, setExpandedImage] = useState<ChatAttachment | null>(null);
-  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
-  const [stickerFailed, setStickerFailed] = useState(false);
-
-  const isMine = message.name === currentUsername;
-  const attachments = message.attachments ?? [];
-  const hasInvalidAttachments = attachments.some(
-    (attachment) => !isSafeAttachmentUrl(attachment.url),
-  );
-
-  const parsedSticker = parseStickerMessage(message.mes);
-  const isValidSticker =
-    parsedSticker.isSticker &&
-    Boolean(parsedSticker.url) &&
-    isSafeStickerUrl(parsedSticker.url!);
-
-  useEffect(() => {
-    setStickerFailed(false);
-  }, [message.mes]);
-
+                                t,
+                                message,
+                                isMine,
+                                showSender,
+                                time,
+                                textParts,
+                                isSticker,
+                                stickerUrl,
+                                stickerFailed,
+                                markStickerFailed,
+                                attachments,
+                                hasInvalidAttachments,
+                                expandedImage,
+                                openImage,
+                                closeImage,
+                                markImageFailed,
+                                handleLightboxClick,
+                              }: MessageBubbleViewProps) => {
   return (
-    <article className={`message-row ${isMine ? "message-row-mine" : ""}`}>
-      <div
-        className={`message-content ${isMine ? "message-content-mine" : ""}`}
-      >
-        {conversationType === 1 && !isMine ? (
-          <span className="message-sender">{message.name}</span>
-        ) : null}
+      <article className={`message-row ${isMine ? "message-row-mine" : ""}`}>
+        <div className={`message-content ${isMine ? "message-content-mine" : ""}`}>
+          {showSender && <span className="message-sender">{message.name}</span>}
 
-        {parsedSticker.isSticker ? (
-          isValidSticker && !stickerFailed ? (
-            <div className="my-0.5 select-none">
-              <img
-                src={parsedSticker.url!}
-                alt="Sticker"
-                loading="lazy"
-                onError={() => setStickerFailed(true)}
-                className="max-w-[160px] max-h-[160px] w-auto h-auto object-contain rounded-xl"
-              />
-            </div>
-          ) : (
-            <span className="attachment-unavailable" role="status">
+          {isSticker ? (
+              stickerUrl && !stickerFailed ? (
+                  <div className="my-0.5 select-none">
+                    <img
+                        src={stickerUrl}
+                        alt="Sticker"
+                        loading="lazy"
+                        onError={markStickerFailed}
+                        className="max-h-[160px] max-w-[160px] w-auto h-auto rounded-xl object-contain"
+                    />
+                  </div>
+              ) : (
+                  <span className="attachment-unavailable" role="status">
               Không tải được sticker.
             </span>
-          )
-        ) : message.mes ? (
-          <p className="message-bubble">
-            {highlightMatches(message.mes, searchQuery)}
-          </p>
-        ) : null}
+              )
+          ) : message.mes ? (
+              <p className="message-bubble">
+                {textParts.map((part, index) =>
+                    part.highlight ? (
+                        <mark className="message-highlight" key={index}>
+                          {part.text}
+                        </mark>
+                    ) : (
+                        part.text
+                    ),
+                )}
+              </p>
+          ) : null}
 
-        {attachments.length > 0 ? (
-          <div className="message-attachments">
-            {attachments.map((attachment, index) => {
-              const key = `${attachment.url}-${index}`;
-              if (!isSafeAttachmentUrl(attachment.url)) {
-                return (
-                  <span className="attachment-unavailable" role="status" key={key}>
+          {attachments.length > 0 && (
+              <div className="message-attachments">
+                {attachments.map(({ attachment, key, isSafe, hasFailed, fileInfo }) => {
+                  if (!isSafe || (attachment.kind === "image" && hasFailed)) {
+                    return (
+                        <span className="attachment-unavailable" role="status" key={key}>
                     {t("chat.attachment_unavailable", { name: attachment.name })}
                   </span>
-                );
-              }
+                    );
+                  }
 
-              if (attachment.kind === "image") {
-                return failedImages[attachment.url] ? (
-                  <span className="attachment-unavailable" role="status" key={key}>
-                    {t("chat.attachment_unavailable", { name: attachment.name })}
-                  </span>
-                ) : (
-                  <button
-                    className="message-image-button"
-                    type="button"
-                    key={key}
-                    onClick={() => setExpandedImage(attachment)}
-                    aria-label={t("chat.view_image", { name: attachment.name })}
-                  >
-                    <img
-                      src={attachment.url}
-                      alt={attachment.name}
-                      onError={() =>
-                        setFailedImages((current) => ({
-                          ...current,
-                          [attachment.url]: true,
-                        }))
-                      }
-                    />
-                  </button>
-                );
-              }
+                  if (attachment.kind === "image") {
+                    return (
+                        <button
+                            key={key}
+                            type="button"
+                            className="message-image-button"
+                            aria-label={t("chat.view_image", { name: attachment.name })}
+                            onClick={() => openImage(attachment)}
+                        >
+                          <img
+                              src={attachment.url}
+                              alt={attachment.name}
+                              onError={() => markImageFailed(attachment.url)}
+                          />
+                        </button>
+                    );
+                  }
 
-              return (
-                <a
-                  className="message-document-link"
-                  href={attachment.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  download={attachment.name}
-                  key={key}
-                >
+                  return (
+                      <a
+                          key={key}
+                          className="message-document-link"
+                          href={attachment.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          download={attachment.name}
+                      >
                   <span className="message-document-icon">
                     <FileText size={19} aria-hidden="true" />
                   </span>
-                  <span className="message-document-info">
+                        <span className="message-document-info">
                     <strong>{attachment.name}</strong>
-                    <small>
-                      {[attachment.format.toUpperCase(), formatFileSize(attachment.size)]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </small>
+                    <small>{fileInfo}</small>
                   </span>
-                  <Download size={16} aria-hidden="true" />
-                </a>
-              );
-            })}
-          </div>
-        ) : null}
+                        <Download size={16} aria-hidden="true" />
+                      </a>
+                  );
+                })}
+              </div>
+          )}
 
-        {hasInvalidAttachments ? (
-          <span className="attachment-warning" role="status">
+          {hasInvalidAttachments && (
+              <span className="attachment-warning" role="status">
             {t("chat.attachment_url_invalid")}
           </span>
-        ) : null}
+          )}
 
-        <time className="message-time" dateTime={message.createAt}>
-          {formatTime(message.createAt)}
-        </time>
-      </div>
-
-      {expandedImage ? (
-        <div
-          className="image-lightbox"
-          role="dialog"
-          aria-modal="true"
-          aria-label={t("chat.image_preview", { name: expandedImage.name })}
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setExpandedImage(null);
-          }}
-        >
-          <button
-            className="image-lightbox-close"
-            type="button"
-            onClick={() => setExpandedImage(null)}
-            aria-label={t("chat.close_image_preview")}
-          >
-            <X size={20} />
-          </button>
-          <img src={expandedImage.url} alt={expandedImage.name} />
+          <time className="message-time" dateTime={message.createAt}>
+            {time}
+          </time>
         </div>
-      ) : null}
-    </article>
+
+        {expandedImage && (
+            <div
+                className="image-lightbox"
+                role="dialog"
+                aria-modal="true"
+                aria-label={t("chat.image_preview", { name: expandedImage.name })}
+                onClick={handleLightboxClick}
+            >
+              <button
+                  className="image-lightbox-close"
+                  type="button"
+                  onClick={closeImage}
+                  aria-label={t("chat.close_image_preview")}
+              >
+                <X size={20} />
+              </button>
+              <img src={expandedImage.url} alt={expandedImage.name} />
+            </div>
+        )}
+      </article>
   );
 };
