@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 export const ChatHeader = ({
   name,
   type,
+  roomMembers,
   isInfoOpen = false,
   onToggle,
   presence = "idle",
@@ -13,7 +14,8 @@ export const ChatHeader = ({
   const { t } = useTranslation();
   const isGroup = type === 1;
   const isOnline = presence === "online";
-  const statusText = getStatusText(type, presence, t);
+  const memberCount = isGroup ? roomMembers?.length : undefined;
+  const statusText = getStatusText(type, presence, t, memberCount);
 
   const initials = name
     .trim()

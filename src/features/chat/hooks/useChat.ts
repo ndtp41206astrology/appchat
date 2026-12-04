@@ -9,7 +9,7 @@ import {
     setMessages,
 } from "../../../store/slices/chatSlice";
 import { markConversationRead, setSelectedConversation, syncConversationActivity } from "../../../store/slices/contactSlice.ts";
-import type {ChatAttachment, ChatMessage} from "../types/chat";
+import type {ChatAttachment, ChatMessage, RoomMember} from "../types/chat";
 import {websocketService} from "../../../services/websocket/websocket";
 import {useEffect, useRef, useState} from "react";
 import type {WsResponsePayload} from "../../../services/websocket/types.ts";
@@ -66,6 +66,7 @@ export const useChat = () => {
     const [historyError, setHistoryError] = useState("");
     const [sendError, setSendError] = useState("");
     const [retryCount, setRetryCount] = useState(0);
+    const [roomMembers, setRoomMembers] = useState<Record<string, RoomMember[]>>({});
 
     useEffect(() => {
         setHistoryError("");
@@ -97,7 +98,7 @@ export const useChat = () => {
 
         const handleHistoryResponse = (
             res: WsResponsePayload<
-                ChatMessage[] | { chatData: ChatMessage[] }
+                ChatMessage[] | { chatData: ChatMessage[] ; chatMess?:ChatMessage[] ; user?: RoomMember[]; userList?: RoomMember[] }
             >,
         ) => {
             const request = pendingPage.current;
@@ -110,7 +111,7 @@ export const useChat = () => {
                 return;
             }
 
-            const rawMessages = Array.isArray(res.data) ? res.data : res.data?.chatData;
+            const rawMessages = Array.isArray(res.data) ? res.data : res.data?.chatData ?? res.data?.chatMess;
 
             if (res.status !== "success" || !Array.isArray(rawMessages)) {
                 dispatch(setLoading(false));
@@ -118,6 +119,16 @@ export const useChat = () => {
                 setHistoryError("Không tải được lịch sử tin nhắn.");
                 return;
             }
+            if (res.event === "GET_ROOM_CHAT_MES" && !Array.isArray(res.data)) {
+            const roomUsers = Array.isArray(res.data?.userList) ? res.data.userList : Array.isArray(res.data?.user) ? res.data.user : null;
+
+            if (roomUsers) {
+                setRoomMembers((prev) => ({
+                ...prev,
+                [request.key]: roomUsers,
+        }));
+        }
+    }
 
             const history: ChatMessage[] = [];
 
@@ -253,6 +264,8 @@ export const useChat = () => {
         dispatch(markConversationRead(name));
     };
 
+    const currentRoomMembers = activeKey &&conversation?.type === 1 ? roomMembers[activeKey]: undefined; //tạo một bộ lọc kiểu, chỉ khi active là true thì ts mới thu hẹp kiểu dữ liệu là String, nếu không thì vẫn là string | null theo activeKey
+
     const handleSendMessage = (
         text: string,
         attachments: ChatAttachment[] = [],
@@ -312,5 +325,6 @@ export const useChat = () => {
         historyError,
         retryHistory,
         sendError,
+        roomMembers: currentRoomMembers,
     };
 };

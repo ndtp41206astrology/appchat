@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { Ban, Bell, BellOff, LogOut, Search } from "lucide-react";
 import type {
   ChatInfoSidebarProps,
@@ -8,7 +7,7 @@ import type {
 } from "../types/chat";
 import { ChatInfoSearch } from "./InforSiderBar/ChatInfoSearch.tsx";
 import { ChatSharedItems } from "./InforSiderBar/ChatSharedItems.tsx";
-import { useLeaveRoom } from "../hooks/useLeaveRoom";
+import { useChatInfoSidebar } from "../hooks/useChatInfoSidebar";
 
 export type {
   ChatInfoSidebarProps,
@@ -32,68 +31,39 @@ export const ChatInfoSidebar = ({
   onPreviewImage,
   onLeaveRoom,
 }: ChatInfoSidebarProps) => {
-  const [isSearchView, setIsSearchView] = useState(false);
-  const [internalQuery, setInternalQuery] = useState("");
-
-  const isDirectChat = target?.type === 0;
-
   const {
+    isDirectChat,
+    isSearchView,
+    query,
+    setQuery,
+    initials,
+    resolvedStatusText,
+    handleOpenSearch,
+    handleCloseSearch,
     isConfirmOpen: isLeaveConfirmOpen,
     isLeaving: isLeavingRoom,
     error: leaveError,
     openConfirm: openLeaveConfirm,
     closeConfirm: closeLeaveConfirm,
     confirmLeaveRoom: handleConfirmLeaveRoom,
-  } = useLeaveRoom({
-    roomName: target?.name,
-    isDirectChat,
-    onSuccess: (roomName) => {
-      onLeaveRoom?.(roomName);
-      onClose();
-    },
+  } = useChatInfoSidebar({
+    messages,
+    targetId: target?.id,
+    name: target?.name,
+    type: target?.type,
+    statusText: target?.statusText,
+    memberCount: target?.memberCount,
+    mediaItems,
+    fileItems,
+    externalQuery,
+    onSearchQueryChange,
+    onLeaveRoom,
+    onCloseSidebar: onClose,
   });
-
-  const query = externalQuery ?? internalQuery;
-
-  const setQuery = (val: string) => {
-    if (onSearchQueryChange) {
-      onSearchQueryChange(val);
-    } else {
-      setInternalQuery(val);
-    }
-  };
-
-  useEffect(() => {
-    setIsSearchView(false);
-    if (!onSearchQueryChange) {
-      setInternalQuery("");
-    }
-  }, [target?.id, onSearchQueryChange]);
 
   if (!isOpen || !target) {
     return null;
   }
-
-  const initials = isDirectChat
-    ? target.name
-        .trim()
-        .split(/\s+/)
-        .slice(-2)
-        .map((part) => part.charAt(0))
-        .join("")
-        .toUpperCase() || "?"
-    : "*";
-
-  const resolvedStatusText =
-    target.statusText ||
-    (isDirectChat ? "Đang hoạt động" : `${target.memberCount ?? 3} thành viên`);
-
-  const handleOpenSearch = () => setIsSearchView(true);
-
-  const handleCloseSearch = () => {
-    setIsSearchView(false);
-    setQuery("");
-  };
 
   return (
     <>
@@ -152,7 +122,7 @@ export const ChatInfoSidebar = ({
                   {target.type === 0 && (
                     <span
                       aria-hidden="true"
-                      className={`absolute right-0.5 bottom-0.5 size-4 rounded-full border-2 border-[var(--card-bg,var(--bg))] ${
+                      className={`absolute right-0.5 bottom-0.5 size-4 rounded-full border-2 border-[var(--card-bg)] ${
                         target.isOnline ? "bg-emerald-500" : "bg-gray-400"
                       }`}
                     />
@@ -167,49 +137,61 @@ export const ChatInfoSidebar = ({
                 </h3>
                 <p className="mt-0.5 text-xs">{resolvedStatusText}</p>
 
-                {isDirectChat ? (
-                  <div className="mt-4 flex items-center justify-center gap-5">
-                    <button
-                      type="button"
-                      onClick={() => onToggleMute?.(target.id)}
-                      aria-label={
-                        target.isMuted ? "Bật thông báo" : "Tắt thông báo"
-                      }
-                      title={target.isMuted ? "Bật thông báo" : "Tắt thông báo"}
-                      className="group flex flex-col items-center gap-1.5"
+                <div className="mt-4 flex items-center justify-center gap-5">
+                  <button
+                    type="button"
+                    onClick={() => onToggleMute?.(target.id)}
+                    aria-label={
+                      target.isMuted
+                        ? isDirectChat
+                          ? "Bật thông báo"
+                          : "Bật thông báo phòng"
+                        : isDirectChat
+                          ? "Tắt thông báo"
+                          : "Tắt thông báo phòng"
+                    }
+                    title={
+                      target.isMuted
+                        ? isDirectChat
+                          ? "Bật thông báo"
+                          : "Bật thông báo phòng"
+                        : isDirectChat
+                          ? "Tắt thông báo"
+                          : "Tắt thông báo phòng"
+                    }
+                    className="group flex flex-col items-center gap-1.5"
+                  >
+                    <span
+                      style={{
+                        backgroundColor: target.isMuted
+                          ? "var(--accent-bg)"
+                          : "var(--bg)",
+                        borderColor: target.isMuted
+                          ? "var(--accent-border)"
+                          : "var(--border)",
+                        color: target.isMuted
+                          ? "var(--accent)"
+                          : "var(--text-h)",
+                      }}
+                      className="flex h-10 w-10 items-center justify-center rounded-full border transition group-hover:opacity-90"
                     >
-                      <span
-                        style={{
-                          backgroundColor: target.isMuted
-                            ? "var(--accent-bg)"
-                            : "var(--bg)",
-                          borderColor: target.isMuted
-                            ? "var(--accent-border)"
-                            : "var(--border)",
-                          color: target.isMuted
-                            ? "var(--accent)"
-                            : "var(--text-h)",
-                        }}
-                        className="flex h-10 w-10 items-center justify-center rounded-full border transition group-hover:opacity-90"
-                      >
-                        {target.isMuted ? (
-                          <BellOff className="h-4 w-4" aria-hidden="true" />
-                        ) : (
-                          <Bell className="h-4 w-4" aria-hidden="true" />
-                        )}
-                      </span>
-                      <span
-                        style={{
-                          color: target.isMuted
-                            ? "var(--accent)"
-                            : "var(--text)",
-                        }}
-                        className="text-[11px] font-medium whitespace-nowrap"
-                      >
-                        {target.isMuted ? "Unmute" : "Mute"}
-                      </span>
-                    </button>
+                      {target.isMuted ? (
+                        <BellOff className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <Bell className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </span>
+                    <span
+                      style={{
+                        color: target.isMuted ? "var(--accent)" : "var(--text)",
+                      }}
+                      className="text-[11px] font-medium whitespace-nowrap"
+                    >
+                      {target.isMuted ? "Unmute" : "Mute"}
+                    </span>
+                  </button>
 
+                  {isDirectChat && (
                     <button
                       type="button"
                       onClick={() => onToggleBlock?.(target.id)}
@@ -247,106 +229,42 @@ export const ChatInfoSidebar = ({
                         {target.isBlocked ? "Unblock" : "Block"}
                       </span>
                     </button>
+                  )}
 
-                    <button
-                      type="button"
-                      onClick={handleOpenSearch}
-                      aria-label="Tìm kiếm trong cuộc trò chuyện"
-                      title="Tìm kiếm trong cuộc trò chuyện"
-                      className="group flex flex-col items-center gap-1.5"
+                  <button
+                    type="button"
+                    onClick={handleOpenSearch}
+                    aria-label={
+                      isDirectChat
+                        ? "Tìm kiếm trong cuộc trò chuyện"
+                        : "Tìm kiếm trong phòng chat"
+                    }
+                    title={
+                      isDirectChat
+                        ? "Tìm kiếm trong cuộc trò chuyện"
+                        : "Tìm kiếm trong phòng chat"
+                    }
+                    className="group flex flex-col items-center gap-1.5"
+                  >
+                    <span
+                      style={{
+                        backgroundColor: "var(--bg)",
+                        borderColor: "var(--border)",
+                        color: "var(--text-h)",
+                      }}
+                      className="flex h-10 w-10 items-center justify-center rounded-full border transition group-hover:opacity-90"
                     >
-                      <span
-                        style={{
-                          backgroundColor: "var(--bg)",
-                          borderColor: "var(--border)",
-                          color: "var(--text-h)",
-                        }}
-                        className="flex h-10 w-10 items-center justify-center rounded-full border transition group-hover:opacity-90"
-                      >
-                        <Search className="h-4 w-4" aria-hidden="true" />
-                      </span>
-                      <span
-                        style={{ color: "var(--text)" }}
-                        className="text-[11px] font-medium whitespace-nowrap"
-                      >
-                        Search
-                      </span>
-                    </button>
-                  </div>
-                ) : (
-                  <div className="mt-4 flex items-center justify-center gap-5">
-                    <button
-                      type="button"
-                      onClick={() => onToggleMute?.(target.id)}
-                      aria-label={
-                        target.isMuted
-                          ? "Bật thông báo phòng"
-                          : "Tắt thông báo phòng"
-                      }
-                      title={
-                        target.isMuted
-                          ? "Bật thông báo phòng"
-                          : "Tắt thông báo phòng"
-                      }
-                      className="group flex flex-col items-center gap-1.5"
+                      <Search className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <span
+                      style={{ color: "var(--text)" }}
+                      className="text-[11px] font-medium whitespace-nowrap"
                     >
-                      <span
-                        style={{
-                          backgroundColor: target.isMuted
-                            ? "var(--accent-bg)"
-                            : "var(--bg)",
-                          borderColor: target.isMuted
-                            ? "var(--accent-border)"
-                            : "var(--border)",
-                          color: target.isMuted
-                            ? "var(--accent)"
-                            : "var(--text-h)",
-                        }}
-                        className="flex h-10 w-10 items-center justify-center rounded-full border transition group-hover:opacity-90"
-                      >
-                        {target.isMuted ? (
-                          <BellOff className="h-4 w-4" aria-hidden="true" />
-                        ) : (
-                          <Bell className="h-4 w-4" aria-hidden="true" />
-                        )}
-                      </span>
-                      <span
-                        style={{
-                          color: target.isMuted
-                            ? "var(--accent)"
-                            : "var(--text)",
-                        }}
-                        className="text-[11px] font-medium whitespace-nowrap"
-                      >
-                        {target.isMuted ? "Unmute" : "Mute"}
-                      </span>
-                    </button>
+                      Search
+                    </span>
+                  </button>
 
-                    <button
-                      type="button"
-                      onClick={handleOpenSearch}
-                      aria-label="Tìm kiếm trong phòng chat"
-                      title="Tìm kiếm trong phòng chat"
-                      className="group flex flex-col items-center gap-1.5"
-                    >
-                      <span
-                        style={{
-                          backgroundColor: "var(--bg)",
-                          borderColor: "var(--border)",
-                          color: "var(--text-h)",
-                        }}
-                        className="flex h-10 w-10 items-center justify-center rounded-full border transition group-hover:opacity-90"
-                      >
-                        <Search className="h-4 w-4" aria-hidden="true" />
-                      </span>
-                      <span
-                        style={{ color: "var(--text)" }}
-                        className="text-[11px] font-medium whitespace-nowrap"
-                      >
-                        Search
-                      </span>
-                    </button>
-
+                  {!isDirectChat && (
                     <button
                       type="button"
                       onClick={openLeaveConfirm}
@@ -367,8 +285,8 @@ export const ChatInfoSidebar = ({
                         Rời phòng
                       </span>
                     </button>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
 
               <ChatSharedItems

@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ChatMessage, ChatSharedItem } from "../types/chat";
+import { useLeaveRoom } from "./useLeaveRoom";
 
 export type ViewAllMode = "media" | "files" | null;
 
 const MAX_MEDIA_PREVIEW = 6;
 const MAX_FILES_PREVIEW = 4;
 
-const formatFileSize = (bytes?: number): string | undefined => { //làm tròn dung lượng của file
+const formatFileSize = (bytes?: number): string | undefined => {
   if (typeof bytes !== "number" || Number.isNaN(bytes) || bytes <= 0) {
     return undefined;
   }
@@ -15,7 +16,7 @@ const formatFileSize = (bytes?: number): string | undefined => { //làm tròn du
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 
-const formatInitials = (name: string, type: 0 | 1): string => { // lấy chư viết tắt cho avt
+const formatInitials = (name: string, type: 0 | 1): string => {
   if (type === 1) return "*";
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "?";
@@ -35,6 +36,10 @@ export interface UseChatInfoSidebarParams {
   memberCount?: number;
   mediaItems?: ChatSharedItem[];
   fileItems?: ChatSharedItem[];
+  externalQuery?: string;
+  onSearchQueryChange?: (query: string) => void;
+  onLeaveRoom?: (roomName: string) => void;
+  onCloseSidebar?: () => void;
 }
 
 export const useChatInfoSidebar = ({
@@ -43,23 +48,46 @@ export const useChatInfoSidebar = ({
   name = "",
   type = 0,
   statusText,
-  memberCount = 3,
+  memberCount,
   mediaItems: externalMediaItems,
   fileItems: externalFileItems,
+  externalQuery,
+  onSearchQueryChange,
+  onLeaveRoom,
+  onCloseSidebar,
 }: UseChatInfoSidebarParams = {}) => {
   const [isInfoOpen, setIsInfoOpen] = useState(false);
   const [viewAllMode, setViewAllMode] = useState<ViewAllMode>(null);
   const [mutedIds, setMutedIds] = useState<Record<string, boolean>>({});
   const [blockedIds, setBlockedIds] = useState<Record<string, boolean>>({});
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isSearchView, setIsSearchView] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [internalQuery, setInternalQuery] = useState("");
+
+  const conversationKey = targetId ?? name;
+  const isDirectChat = type === 0;
+
+  const leaveRoom = useLeaveRoom({
+    roomName: name || undefined,
+    isDirectChat,
+    onSuccess: (roomName) => {
+      onLeaveRoom?.(roomName);
+      onCloseSidebar?.();
+      setIsInfoOpen(false);
+    },
+  });
 
   useEffect(() => {
     setIsInfoOpen(false);
     setViewAllMode(null);
     setIsSearchOpen(false);
+    setIsSearchView(false);
     setSearchQuery("");
-  }, [targetId]);
+    if (!onSearchQueryChange) {
+      setInternalQuery("");
+    }
+  }, [targetId, onSearchQueryChange]);
 
   const parsedAttachments = useMemo(() => {
     const media: ChatSharedItem[] = [];
@@ -99,14 +127,12 @@ export const useChatInfoSidebar = ({
   const mediaItems = externalMediaItems ?? parsedAttachments.mediaItems;
   const fileItems = externalFileItems ?? parsedAttachments.fileItems;
 
-  const conversationKey = targetId ?? name;
-  const isDirectChat = type === 0;
-
   const initials = useMemo(() => formatInitials(name, type), [name, type]);
 
   const resolvedStatusText = useMemo(() => {
     if (statusText) return statusText;
-    return isDirectChat ? "Đang hoạt động" : `${memberCount} thành viên`;
+    if (isDirectChat) return "Đang hoạt động";
+    return typeof memberCount === "number" ? `${memberCount} thành viên` : "Phòng chat";
   }, [statusText, isDirectChat, memberCount]);
 
   const previewMedia = useMemo(
@@ -119,8 +145,24 @@ export const useChatInfoSidebar = ({
     [fileItems],
   );
 
+  const query = externalQuery ?? internalQuery;
+
+  const setQuery = useCallback(
+    (val: string) => {
+      if (onSearchQueryChange) {
+        onSearchQueryChange(val);
+      } else {
+        setInternalQuery(val);
+      }
+    },
+    [onSearchQueryChange],
+  );
+
   const toggleInfo = useCallback(() => setIsInfoOpen((prev) => !prev), []);
-  const closeInfo = useCallback(() => setIsInfoOpen(false), []);
+  const closeInfo = useCallback(() => {
+    setIsInfoOpen(false);
+    onCloseSidebar?.();
+  }, [onCloseSidebar]);
 
   const openAllMedia = useCallback(() => setViewAllMode("media"), []);
   const openAllFiles = useCallback(() => setViewAllMode("files"), []);
@@ -134,19 +176,29 @@ export const useChatInfoSidebar = ({
     setBlockedIds((prev) => ({ ...prev, [id]: !prev[id] }));
   }, []);
 
-  const toggleSearch = useCallback(()=>{
-    setIsSearchOpen((prev)=>{
+  const toggleSearch = useCallback(() => {
+    setIsSearchOpen((prev) => {
       const next = !prev;
-      if(!next){
+      if (!next) {
         setSearchQuery("");
       }
       return next;
     });
-  },[])
-  const closeSearch = useCallback(() => { //ghi nhớ hàm 
+  }, []);
+
+  const closeSearch = useCallback(() => {
     setIsSearchOpen(false);
     setSearchQuery("");
   }, []);
+
+  const handleOpenSearch = useCallback(() => {
+    setIsSearchView(true);
+  }, []);
+
+  const handleCloseSearch = useCallback(() => {
+    setIsSearchView(false);
+    setQuery("");
+  }, [setQuery]);
 
   return {
     isInfoOpen,
@@ -162,8 +214,11 @@ export const useChatInfoSidebar = ({
     isMuted: Boolean(mutedIds[conversationKey]),
     isBlocked: Boolean(blockedIds[conversationKey]),
     isSearchOpen,
+    isSearchView,
     searchQuery,
     setSearchQuery,
+    query,
+    setQuery,
     toggleInfo,
     closeInfo,
     openAllMedia,
@@ -173,5 +228,8 @@ export const useChatInfoSidebar = ({
     handleToggleBlock,
     toggleSearch,
     closeSearch,
+    handleOpenSearch,
+    handleCloseSearch,
+    ...leaveRoom,
   };
 };
