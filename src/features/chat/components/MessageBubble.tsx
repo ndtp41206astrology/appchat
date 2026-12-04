@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Download, FileText, X } from "lucide-react";
+import { Download, FileText, MoreHorizontal, Reply, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { ChatAttachment, ChatMessage } from "../types/chat";
 
@@ -8,6 +8,9 @@ interface MessageBubbleProps {
   currentUsername: string;
   conversationType: 0 | 1;
   searchQuery?: string;
+  onReply?: (message: ChatMessage) => void;
+  onJumpToMessage?: (messageId: ChatMessage["id"]) => void;
+  replyTargetExists?: boolean;
 }
 
 const formatTime = (value: string) => {
@@ -64,10 +67,14 @@ export const MessageBubble = ({
   currentUsername,
   conversationType,
   searchQuery = "",
+  onReply,
+  onJumpToMessage,
+  replyTargetExists = false,
 }: MessageBubbleProps) => {
   const { t } = useTranslation();
   const [expandedImage, setExpandedImage] = useState<ChatAttachment | null>(null);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const isMine = message.name === currentUsername;
   const attachments = message.attachments ?? [];
   const hasInvalidAttachments = attachments.some(
@@ -75,13 +82,28 @@ export const MessageBubble = ({
   );
 
   return (
-    <article className={`message-row ${isMine ? "message-row-mine" : ""}`}>
+    <article id={`chat-message-${encodeURIComponent(String(message.id))}`} className={`message-row group relative ${isMine ? "message-row-mine" : ""}`}>
       <div
         className={`message-content ${isMine ? "message-content-mine" : ""}`}
       >
         {conversationType === 1 && !isMine ? (
           <span className="message-sender">{message.name}</span>
         ) : null}
+        {message.replyTo && (
+          <button
+            type="button"
+            disabled={!replyTargetExists}
+            onClick={() => onJumpToMessage?.(message.replyTo!.id)}
+            className="flex w-full max-w-full flex-col items-start gap-0.5 rounded-lg border-l-2 border-[var(--accent)] bg-[var(--surface-muted)] px-3 py-2 text-left text-xs text-[var(--text)] disabled:cursor-default"
+            aria-label={replyTargetExists ? t("chat.reply_jump_to_original") : t("chat.reply_original_missing")}
+          >
+            <span className="font-semibold text-[var(--accent)]">{message.replyTo.name}</span>
+            <span className="line-clamp-2 max-w-full break-words text-[var(--text-h)]">
+              {message.replyTo.mes || (message.replyTo.attachments?.length ? t("chat.reply_attachment") : t("chat.reply_empty_original"))}
+            </span>
+            {!replyTargetExists && <span className="text-[10px] text-[var(--text-subtle)]">{t("chat.reply_original_missing")}</span>}
+          </button>
+        )}
         {message.mes ? (
           <p className="message-bubble">
             {highlightMatches(message.mes, searchQuery)}
@@ -160,6 +182,34 @@ export const MessageBubble = ({
         <time className="message-time" dateTime={message.createAt}>
           {formatTime(message.createAt)}
         </time>
+        {onReply && (
+          <div className={`absolute -top-2 z-10 ${isMine ? "left-0" : "right-0"}`}>
+            <button
+              type="button"
+              onClick={() => setIsMenuOpen((open) => !open)}
+              aria-label={t("chat.message_actions")}
+              aria-expanded={isMenuOpen}
+              className="grid size-8 place-items-center rounded-full border border-[var(--border)] bg-[var(--card-bg)] text-[var(--text)] shadow-sm transition hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] md:opacity-0 md:group-hover:opacity-100 md:focus:opacity-100"
+            >
+              <MoreHorizontal size={17} aria-hidden="true" />
+            </button>
+            {isMenuOpen && (
+              <div className={`absolute top-9 z-20 min-w-36 rounded-xl border border-[var(--border)] bg-[var(--card-bg)] p-1.5 text-[var(--text-h)] shadow-lg ${isMine ? "left-0" : "right-0"}`}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onReply(message);
+                    setIsMenuOpen(false);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs transition hover:bg-[var(--accent-bg)] hover:text-[var(--accent)]"
+                >
+                  <Reply size={14} aria-hidden="true" />
+                  {t("chat.reply_action")}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
       {expandedImage ? (
         <div

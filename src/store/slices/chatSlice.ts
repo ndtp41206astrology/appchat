@@ -1,5 +1,5 @@
 import {createSlice, type PayloadAction} from "@reduxjs/toolkit";
-import type {Conversation, ChatMessage} from "../../features/chat/types/chat";
+import type {Conversation, ChatMessage, MessageMetadata, MessageReference} from "../../features/chat/types/chat";
 
 interface ChatState {
     activeConversationId: string | null;
@@ -11,6 +11,8 @@ interface ChatState {
     page: number;
     pageSize: number;
     currentUsername: string;
+    replyTargetsByConversation: Record<string, MessageReference>;
+    messageMetadataByConversation: Record<string, Record<string, MessageMetadata>>;
 }
 
 const initialState: ChatState = {
@@ -23,6 +25,8 @@ const initialState: ChatState = {
     page: 0,
     pageSize: 50,
     currentUsername: "duythuc",
+    replyTargetsByConversation: {},
+    messageMetadataByConversation: {},
 };
 type HistoryPayload = {
     key: string;
@@ -37,7 +41,14 @@ function mergeMessages(history: ChatMessage[], cached: ChatMessage[]) {
     }
 
     for (const message of history) {
-        byId.set(String(message.id), message);
+        const previous = byId.get(String(message.id));
+        byId.set(String(message.id), {
+            ...previous,
+            ...message,
+            replyTo: message.replyTo ?? previous?.replyTo,
+            forwardedFrom: message.forwardedFrom ?? previous?.forwardedFrom,
+            reactions: message.reactions ?? previous?.reactions,
+        });
     }
 
     return [...byId.values()].sort(
@@ -104,6 +115,30 @@ export const chatSlice = createSlice({
         setHasMore(state, action: PayloadAction<boolean>) {
             state.hasMore = action.payload;
         },
+        hydrateMessageMetadata(state, action: PayloadAction<{
+            messagesByConversation: Record<string, Record<string, MessageMetadata>>;
+            replyTargetsByConversation: Record<string, MessageReference>;
+        }>) {
+            state.messageMetadataByConversation = action.payload.messagesByConversation;
+            state.replyTargetsByConversation = action.payload.replyTargetsByConversation;
+        },
+        setReplyTarget(state, action: PayloadAction<{ key: string; target: MessageReference | null }>) {
+            const { key, target } = action.payload;
+            if (target) state.replyTargetsByConversation[key] = target;
+            else delete state.replyTargetsByConversation[key];
+        },
+        setMessageMetadata(state, action: PayloadAction<{
+            key: string;
+            messageId: string;
+            metadata: MessageMetadata;
+        }>) {
+            const { key, messageId, metadata } = action.payload;
+            const conversationMetadata = state.messageMetadataByConversation[key] ??= {};
+            conversationMetadata[messageId] = {
+                ...conversationMetadata[messageId],
+                ...metadata,
+            };
+        },
     },
 });
 
@@ -115,5 +150,8 @@ export const {
     setLoading,
     setLoadingOlder,
     setHasMore,
+    hydrateMessageMetadata,
+    setReplyTarget,
+    setMessageMetadata,
 } = chatSlice.actions;
 export default chatSlice.reducer;

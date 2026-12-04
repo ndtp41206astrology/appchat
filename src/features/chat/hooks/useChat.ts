@@ -2,19 +2,23 @@ import {useDispatch, useSelector} from "react-redux";
 import type {AppDispatch, RootState} from "../../../store/ index";
 import {
     appendMessage,
+    hydrateMessageMetadata,
     prependMessages,
     selectConversation,
     setLoading,
     setLoadingOlder,
     setMessages,
+    setMessageMetadata,
+    setReplyTarget,
 } from "../../../store/slices/chatSlice";
 import { markConversationRead, setSelectedConversation, syncConversationActivity } from "../../../store/slices/contactSlice.ts";
-import type {ChatAttachment, ChatMessage} from "../types/chat";
+import type {ChatAttachment, ChatMessage, MessageReference} from "../types/chat";
 import {websocketService} from "../../../services/websocket/websocket";
 import {useCallback, useEffect, useRef, useState} from "react";
 import type {WsResponsePayload} from "../../../services/websocket/types.ts";
 import {normalizeIncomingMessage} from "../utils/normalizeIncomingMessage.ts";
 import {isConversationMutedMock} from "../services/mockConversationMuteApi";
+import {persistMessageMetadata, persistReplyTarget, readMessageMetadataStore} from "../services/mockMessageMetadataStore";
 
 const EMPTY_MESSAGES: ChatMessage[] = [];
 
@@ -37,6 +41,8 @@ export const useChat = () => {
         isLoadingOlder,
         page,
         hasMore,
+        replyTargetsByConversation,
+        messageMetadataByConversation,
     } = useSelector((state: RootState) => state.chat);
 
     const currentUsername = useSelector(
@@ -52,9 +58,19 @@ export const useChat = () => {
         ? `${conversation.type}-${conversation.name}`
         : null;
 
-    const messages = activeKey
+    const storedMessages = activeKey
         ? messagesByConversation[activeKey] ?? EMPTY_MESSAGES
         : EMPTY_MESSAGES;
+    const messageMetadata = activeKey ? messageMetadataByConversation[activeKey] ?? {} : {};
+    const messages = storedMessages.map((message) => {
+        const metadata = messageMetadata[message.clientId ?? String(message.id)];
+        return metadata ? { ...message, ...metadata } : message;
+    });
+    const replyTarget = activeKey ? replyTargetsByConversation[activeKey] ?? null : null;
+
+    useEffect(() => {
+        dispatch(hydrateMessageMetadata(readMessageMetadataStore()));
+    }, [dispatch]);
 
     const messagesByConversationRef = useRef(messagesByConversation);
     messagesByConversationRef.current = messagesByConversation;
@@ -135,6 +151,14 @@ export const useChat = () => {
 
                 if (message) {
                     history.push(message);
+                    if (message.replyTo && message.clientId) {
+                        dispatch(setMessageMetadata({
+                            key: request.key,
+                            messageId: message.clientId,
+                            metadata: { replyTo: message.replyTo },
+                        }));
+                        persistMessageMetadata(request.key, message.clientId, { replyTo: message.replyTo });
+                    }
                 }
             }
 
@@ -190,6 +214,14 @@ export const useChat = () => {
             }
 
             const key = `${message.type}-${name}`;
+            if (message.replyTo && message.clientId) {
+                dispatch(setMessageMetadata({
+                    key,
+                    messageId: message.clientId,
+                    metadata: { replyTo: message.replyTo },
+                }));
+                persistMessageMetadata(key, message.clientId, { replyTo: message.replyTo });
+            }
             const cachedMessages = messagesByConversationRef.current[key] ?? EMPTY_MESSAGES;
 
             if (message.name !== currentUsername && !isConversationMutedMock(name)) {
@@ -280,9 +312,29 @@ export const useChat = () => {
         if (name) dispatch(markConversationRead(name));
     };
 
+    const handleReply = useCallback((message: ChatMessage) => {
+        if (!activeKey) return;
+        const target: MessageReference = {
+            id: message.id,
+            ...(message.clientId ? { clientId: message.clientId } : {}),
+            name: message.name,
+            mes: message.mes,
+            ...(message.attachments?.length ? { attachments: message.attachments } : {}),
+        };
+        dispatch(setReplyTarget({ key: activeKey, target }));
+        persistReplyTarget(activeKey, target);
+    }, [activeKey, dispatch]);
+
+    const clearReply = useCallback(() => {
+        if (!activeKey) return;
+        dispatch(setReplyTarget({ key: activeKey, target: null }));
+        persistReplyTarget(activeKey, null);
+    }, [activeKey, dispatch]);
+
     const handleSendMessage = (
         text: string,
         attachments: ChatAttachment[] = [],
+        selectedReply?: MessageReference | null,
     ) => {
         if (!conversation || !activeKey) return false;
         setSendError("");
@@ -292,14 +344,15 @@ export const useChat = () => {
             return false;
         }
 
-        let content = text;
-
-        if (attachments.length > 0) {
-            content = JSON.stringify({
-                text: text,
-                attachments: attachments,
-            });
-        }
+        const activeReply = selectedReply === undefined ? replyTarget : selectedReply;
+        const clientId = activeReply ? crypto.randomUUID() : undefined;
+        const content = attachments.length > 0 || activeReply
+            ? JSON.stringify({
+                text,
+                ...(attachments.length ? { attachments } : {}),
+                ...(activeReply ? { replyTo: activeReply, clientId } : {}),
+            })
+            : text;
 
         const sent = websocketService.send("SEND_CHAT", {
             type: conversation.type == 1 ? "room" : "people",
@@ -316,9 +369,16 @@ export const useChat = () => {
             createAt: new Date().toISOString(),
             type: conversation.type,
             ...(attachments.length ? {attachments} : {}),
+            ...(activeReply ? { replyTo: activeReply, clientId } : {}),
         };
 
         dispatch(appendMessage({key: activeKey, message}));
+        if (activeReply && clientId) {
+            dispatch(setMessageMetadata({ key: activeKey, messageId: clientId, metadata: { replyTo: activeReply } }));
+            persistMessageMetadata(activeKey, clientId, { replyTo: activeReply });
+            dispatch(setReplyTarget({ key: activeKey, target: null }));
+            persistReplyTarget(activeKey, null);
+        }
         dispatch(syncConversationActivity({
             message,
             currentUsername,
@@ -345,6 +405,9 @@ export const useChat = () => {
         conversation,
         conversationIndex,
         handleSelectConversation,
+        replyTarget,
+        handleReply,
+        clearReply,
         handleSendMessage,
         loadOlderMessages,
         historyError,

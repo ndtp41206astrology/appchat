@@ -25,6 +25,9 @@ export const ChatPage = () => {
     conversation,
     conversationIndex,
     handleSelectConversation,
+    replyTarget,
+    handleReply,
+    clearReply,
     handleSendMessage,
     loadOlderMessages,
     retryHistory,
@@ -90,9 +93,14 @@ export const ChatPage = () => {
               historyError={historyError}
               retryHistory={retryHistory}
               searchQuery={searchQuery}
+              onReply={handleReply}
             />
             {sendError && <p role="alert">{sendError.startsWith("chat.") ? t(sendError) : sendError}</p>}
-            <MessageComposer onSendMessage={handleSendMessage} />
+            <MessageComposer
+              onSendMessage={handleSendMessage}
+              replyTarget={replyTarget}
+              onCancelReply={clearReply}
+            />
           </>
         ) : (
           <WelcomeState />

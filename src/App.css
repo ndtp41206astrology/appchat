@@ -132,6 +132,7 @@ button { cursor: pointer; }
 
 /* Chat semantic tokens keep legacy layout details in sync with both themes. */
 .chat-workspace { min-height: 0; height: 100dvh; color: var(--text); background: var(--bg); }
+@media (max-width: 767px) { .chat-panel.hidden { display: none; } }
 .chat-panel, .chat-header, .composer-shell { color: var(--text); background: var(--card-bg); }
 .chat-header, .composer-shell, .message-composer { border-color: var(--border); }
 .message-area { color: var(--text); }
