@@ -130,9 +130,13 @@ export const useChatInfoSidebar = ({
   const initials = useMemo(() => formatInitials(name, type), [name, type]);
 
   const resolvedStatusText = useMemo(() => {
-    if (statusText) return statusText;
-    if (isDirectChat) return "Đang hoạt động";
-    return typeof memberCount === "number" ? `${memberCount} thành viên` : "Phòng chat";
+    if (isDirectChat) {
+      return statusText ||"Đang hoạt động";
+    }
+    if (typeof memberCount === "number") {
+      return `${memberCount} thành viên`;
+    }
+    return statusText || "Phòng trò chuyện";
   }, [statusText, isDirectChat, memberCount]);
 
   const previewMedia = useMemo(

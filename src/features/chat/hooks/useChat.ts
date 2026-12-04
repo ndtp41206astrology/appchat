@@ -224,6 +224,70 @@ export const useChat = () => {
         return () => websocketService.off("SEND_CHAT", handleIncomingMessage);
     }, [activeConversationId, currentUsername, dispatch]);
 
+    useEffect(() => {
+        if (!conversationName || !activeKey || conversationType !== 1) return;
+
+        const syncRoomMembers = (
+            res: WsResponsePayload<{
+                name?: string;
+                user?: RoomMember[];
+                userList?: RoomMember[];
+            }>,
+            isLeaveEvent: boolean,
+        ) => {
+            if (res.status !== "success") return;
+
+            const roomName = res.data?.name;
+            if (roomName && roomName !== conversationName) return;
+
+            const members = Array.isArray(res.data?.userList)
+                ? res.data.userList
+                : Array.isArray(res.data?.user)
+                  ? res.data.user
+                  : null;
+
+            if (members && !isLeaveEvent) {
+                setRoomMembers((prev) => ({
+                    ...prev,
+                    [activeKey]: members,
+                }));
+                return;
+            }
+
+            if (!pendingPage.current) {
+                websocketService.send("GET_ROOM_CHAT_MES", {
+                    name: conversationName,
+                    page: 1,
+                });
+            }
+        };
+
+        const handleJoinRoom = (
+            res: WsResponsePayload<{
+                name?: string;
+                user?: RoomMember[];
+                userList?: RoomMember[];
+            }>,
+        ) => syncRoomMembers(res, false);
+    
+
+        const handleOutRoom = (
+            res: WsResponsePayload<{
+                name?: string;
+                user?: RoomMember[];
+                userList?: RoomMember[];
+            }>,
+        ) => syncRoomMembers(res, true);
+
+        websocketService.on("JOIN_ROOM", handleJoinRoom);
+        websocketService.on("OUT_ROOM", handleOutRoom);
+
+        return () => {
+            websocketService.off("JOIN_ROOM", handleJoinRoom);
+            websocketService.off("OUT_ROOM", handleOutRoom);
+        };
+    }, [activeKey, conversationName, conversationType]);
+
     const loadOlderMessages = () => {
         if (!conversationName || !activeKey) return;
         if (page < 1 || !hasMore || pendingPage.current !== null) return;
