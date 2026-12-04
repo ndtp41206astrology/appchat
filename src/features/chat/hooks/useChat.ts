@@ -273,11 +273,11 @@ export const useChat = () => {
         }
     };
 
-    const handleSelectConversation = (name: string) => {
-        const targetObj = conversations.find((c) => c.name === name) ?? null;
+    const handleSelectConversation = (name: string | null) => {
+        const targetObj = name ? conversations.find((c) => c.name === name) ?? null : null;
         dispatch(setSelectedConversation(targetObj));
         dispatch(selectConversation(name));
-        dispatch(markConversationRead(name));
+        if (name) dispatch(markConversationRead(name));
     };
 
     const handleSendMessage = (

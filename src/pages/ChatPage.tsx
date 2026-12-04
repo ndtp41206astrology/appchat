@@ -24,6 +24,7 @@ export const ChatPage = () => {
     currentUsername,
     conversation,
     conversationIndex,
+    handleSelectConversation,
     handleSendMessage,
     loadOlderMessages,
     retryHistory,
@@ -63,10 +64,10 @@ export const ChatPage = () => {
   });
 
   return (
-    <section className="chat-workspace" aria-label="Không gian trò chuyện">
+    <section className="chat-workspace relative flex h-dvh min-h-0 w-full overflow-hidden bg-[var(--bg)] text-[var(--text)]" aria-label="Không gian trò chuyện">
       <Sidebar />
 
-      <section className="chat-panel">
+      <section className={`${conversation ? "flex" : "hidden md:flex"} chat-panel min-w-0 flex-1 flex-col bg-[var(--card-bg)]`}>
         {conversation ? (
           <>
             <ChatHeader
@@ -75,6 +76,7 @@ export const ChatPage = () => {
               avatarIndex={conversationIndex}
               isInfoOpen={isInfoOpen}
               onToggle={toggleInfo}
+              onBack={() => handleSelectConversation(null)}
               presence={presence}
             />
             <MessageList

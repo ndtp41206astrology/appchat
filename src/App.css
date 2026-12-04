@@ -129,3 +129,42 @@ button { cursor: pointer; }
 .image-lightbox img { max-width: 94vw; max-height: 90vh; object-fit: contain; border-radius: 8px; }
 .image-lightbox-close { position: absolute; top: 18px; right: 20px; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; color: #fff; background: #ffffff24; }
 @media (max-width: 700px) { .message-attachments { max-width: 80vw; }.image-lightbox { padding: 20px; } }
+
+/* Chat semantic tokens keep legacy layout details in sync with both themes. */
+.chat-workspace { min-height: 0; height: 100dvh; color: var(--text); background: var(--bg); }
+.chat-panel, .chat-header, .composer-shell { color: var(--text); background: var(--card-bg); }
+.chat-header, .composer-shell, .message-composer { border-color: var(--border); }
+.message-area { color: var(--text); }
+.date-divider { color: var(--text-muted); }
+.date-divider::before, .date-divider::after { background: var(--border); }
+.chat-empty-inline { color: var(--text-subtle); }
+.chat-empty-inline strong, .message-search-empty strong, .welcome-state h2 { color: var(--text-h); }
+.message-loading, .older-loading, .message-time, .message-search-count { color: var(--text-muted); }
+.message-sender { color: var(--text-subtle); }
+.message-bubble { color: var(--message-incoming-text); background: var(--message-incoming); }
+.message-content-mine .message-bubble { color: var(--message-outgoing-text); background: var(--message-outgoing); }
+.message-composer input { color: var(--text-h); background: var(--input-bg); border-color: var(--border); }
+.message-composer input::placeholder, .message-search input::placeholder { color: var(--text-subtle); }
+.attach-button { color: var(--text); background: var(--surface-muted); }
+.send-button { background: var(--accent); box-shadow: 0 5px 12px var(--accent-bg); }
+.welcome-state > .eyebrow, .empty-sparkle { color: var(--accent); }
+.welcome-state p, .welcome-hint { color: var(--text-subtle); }
+.welcome-hint { background: var(--surface-muted); }
+.message-search { color: var(--text-subtle); background: var(--card-bg); border-color: var(--border); }
+.message-search-empty { color: var(--text-subtle); }
+.attachment-tray { scrollbar-color: var(--border) transparent; }
+.image-preview-card, .document-preview-card { background: var(--card-bg); border-color: var(--border); }
+.image-preview-status, .document-preview-info small { color: var(--text-subtle); }
+.attachment-error, .image-preview-status [role="alert"], .attachment-unavailable, .attachment-warning { color: var(--danger); }
+.document-icon, .message-document-icon { color: var(--accent); background: var(--accent-bg); }
+.message-document-link { color: var(--text-h); background: var(--card-bg); border-color: var(--border); }
+.message-content-mine .message-document-link { color: var(--message-outgoing-text); background: var(--message-outgoing); border-color: var(--accent-border); }
+.message-content-mine .message-document-info small { color: color-mix(in srgb, var(--message-outgoing-text) 78%, transparent); }
+.image-preview-card img { background: var(--surface-muted); }
+.art-chat-card { background: var(--card-bg); border-color: var(--border); }
+.art-chat-card i { background: var(--surface-muted); }
+.welcome-art .art-orbit { border-color: var(--border); }
+.welcome-art .art-chat-card span { color: var(--accent); background: var(--accent-bg); }
+.welcome-art .art-chat-card i { background: var(--surface-muted); }
+.welcome-art .art-star, .welcome-art .art-dot { color: var(--accent); }
+.welcome-art .art-dot { background: var(--accent); }

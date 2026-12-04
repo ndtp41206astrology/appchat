@@ -56,6 +56,7 @@ export interface ChatHeaderProps {
   roomMembers?: RoomMember[];
   isInfoOpen?: boolean;
   onToggle?: () => void;
+  onBack?: () => void;
   presence?: OnlineStatus;
 }
 
