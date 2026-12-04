@@ -40,9 +40,15 @@ const normalizeMetadata = (value: unknown): MessageMetadata | undefined => {
       }
     : undefined;
   const reactions = Array.isArray(value.reactions)
-    ? value.reactions.filter((reaction): reaction is { emoji: string; usernames: string[] } =>
-        isRecord(reaction) && typeof reaction.emoji === "string" &&
-        Array.isArray(reaction.usernames) && reaction.usernames.every((username) => typeof username === "string"))
+    ? value.reactions
+        .filter((reaction): reaction is { emoji: string; usernames: string[] } =>
+          isRecord(reaction) && typeof reaction.emoji === "string" && reaction.emoji.trim().length > 0 &&
+          Array.isArray(reaction.usernames) && reaction.usernames.every((username) => typeof username === "string"))
+        .map((reaction) => ({
+          emoji: reaction.emoji,
+          usernames: [...new Set(reaction.usernames.map((username) => username.trim()).filter(Boolean))],
+        }))
+        .filter((reaction) => reaction.usernames.length > 0)
     : undefined;
   const metadata = {
     ...(replyTo ? { replyTo } : {}),

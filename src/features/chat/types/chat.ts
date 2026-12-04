@@ -72,6 +72,7 @@ export interface MessageListProps {
   searchQuery?: string;
   onReply?: (message: ChatMessage) => void;
   onForward?: (message: ChatMessage) => void;
+  onToggleReaction?: (message: ChatMessage, emoji: string) => void;
   onJumpToMessage?: (messageId: ChatMessage["id"]) => void;
 }
 

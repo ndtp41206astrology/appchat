@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import { IncomingMessageToast } from "../features/chat/components/IncomingMessageToast";
 import { ForwardMessageModal } from "../features/chat/components/ForwardMessageModal";
 import { useMessageForwarding } from "../features/chat/hooks/useMessageForwarding";
+import { useMessageReactions } from "../features/chat/hooks/useMessageReactions";
 
 export const ChatPage = () => {
   useUserList();
@@ -57,6 +58,7 @@ export const ChatPage = () => {
     toast: forwardToast,
     dismissToast: dismissForwardToast,
   } = useMessageForwarding();
+  const { toggleReaction, storageError: reactionStorageError } = useMessageReactions();
 
   const {
     isInfoOpen,
@@ -111,7 +113,13 @@ export const ChatPage = () => {
               searchQuery={searchQuery}
               onReply={handleReply}
               onForward={openForward}
+              onToggleReaction={toggleReaction}
             />
+            {reactionStorageError && (
+              <p role="status" className="px-4 pb-2 text-xs text-[var(--danger)] sm:px-6">
+                {t("chat.reaction_storage_error")}
+              </p>
+            )}
             {sendError && <p role="alert">{sendError.startsWith("chat.") ? t(sendError) : sendError}</p>}
             <MessageComposer
               onSendMessage={handleSendMessage}
