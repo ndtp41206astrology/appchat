@@ -15,6 +15,7 @@ export const MessageList: React.FC<MessageListProps> = ({
   retryHistory,
   searchQuery = "",
   onReply,
+  onForward,
   onJumpToMessage,
 }) => {
   const { t } = useTranslation();
@@ -75,6 +76,7 @@ export const MessageList: React.FC<MessageListProps> = ({
               conversationType={conversationType}
               searchQuery={searchQuery}
               onReply={onReply}
+              onForward={onForward}
               onJumpToMessage={onJumpToMessage ?? jumpToMessage}
               replyTargetExists={filteredMessages.some((item) => String(item.id) === String(message.replyTo?.id))}
             />

@@ -11,6 +11,8 @@ import { useUserOnlineStatus } from "../features/chat/hooks/useUserOnlineStatus.
 import { getStatusText } from "../features/chat/utils/statusText.ts";
 import { useTranslation } from "react-i18next";
 import { IncomingMessageToast } from "../features/chat/components/IncomingMessageToast";
+import { ForwardMessageModal } from "../features/chat/components/ForwardMessageModal";
+import { useMessageForwarding } from "../features/chat/hooks/useMessageForwarding";
 
 export const ChatPage = () => {
   useUserList();
@@ -41,6 +43,20 @@ export const ChatPage = () => {
     conversation?.name,
     conversation?.type,
   );
+
+  const {
+    messageToForward,
+    filteredConversations: forwardConversations,
+    searchQuery: forwardSearchQuery,
+    setSearchQuery: setForwardSearchQuery,
+    selectedConversationNames,
+    toggleRecipient,
+    openForward,
+    closeForward,
+    confirmForward,
+    toast: forwardToast,
+    dismissToast: dismissForwardToast,
+  } = useMessageForwarding();
 
   const {
     isInfoOpen,
@@ -94,6 +110,7 @@ export const ChatPage = () => {
               retryHistory={retryHistory}
               searchQuery={searchQuery}
               onReply={handleReply}
+              onForward={openForward}
             />
             {sendError && <p role="alert">{sendError.startsWith("chat.") ? t(sendError) : sendError}</p>}
             <MessageComposer
@@ -138,6 +155,24 @@ export const ChatPage = () => {
         notification={incomingNotification}
         onDismiss={dismissIncomingNotification}
       />
+      <ForwardMessageModal
+        message={messageToForward}
+        conversations={forwardConversations}
+        searchQuery={forwardSearchQuery}
+        selectedNames={selectedConversationNames}
+        onSearchChange={setForwardSearchQuery}
+        onToggleRecipient={toggleRecipient}
+        onConfirm={confirmForward}
+        onClose={closeForward}
+      />
+      {forwardToast && (
+        <div role={forwardToast.type === "error" ? "alert" : "status"} className={`fixed bottom-4 left-1/2 z-[90] flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-xl border px-4 py-3 text-sm shadow-lg ${forwardToast.type === "success" ? "border-emerald-500/30 bg-[var(--card-bg)] text-[var(--text-h)]" : "border-rose-500/30 bg-[var(--card-bg)] text-[var(--danger)]"}`}>
+          <span>{t(forwardToast.type === "success" ? "chat.forward_success" : "chat.forward_failed", { count: forwardToast.count ?? 0 })}</span>
+          <button type="button" onClick={dismissForwardToast} aria-label={t("chat.dismiss_notification")} className="rounded-md p-1 text-[var(--text-subtle)] hover:bg-[var(--surface-muted)]">
+            ×
+          </button>
+        </div>
+      )}
     </section>
   );
 };

@@ -30,7 +30,12 @@ export interface MessageReference {
 
 export interface MessageMetadata {
   replyTo?: MessageReference;
-  forwardedFrom?: { senderName: string; conversationName: string };
+  forwardedFrom?: {
+    messageId?: number | string;
+    senderName: string;
+    conversationName: string;
+    conversationType?: 0 | 1;
+  };
   reactions?: Array<{ emoji: string; usernames: string[] }>;
 }
 
@@ -66,6 +71,7 @@ export interface MessageListProps {
   retryHistory: () => void;
   searchQuery?: string;
   onReply?: (message: ChatMessage) => void;
+  onForward?: (message: ChatMessage) => void;
   onJumpToMessage?: (messageId: ChatMessage["id"]) => void;
 }
 

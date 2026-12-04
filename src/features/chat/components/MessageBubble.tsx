@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Download, FileText, MoreHorizontal, Reply, X } from "lucide-react";
+import { Download, FileText, Forward, MoreHorizontal, Reply, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { ChatAttachment, ChatMessage } from "../types/chat";
 
@@ -9,6 +9,7 @@ interface MessageBubbleProps {
   conversationType: 0 | 1;
   searchQuery?: string;
   onReply?: (message: ChatMessage) => void;
+  onForward?: (message: ChatMessage) => void;
   onJumpToMessage?: (messageId: ChatMessage["id"]) => void;
   replyTargetExists?: boolean;
 }
@@ -68,6 +69,7 @@ export const MessageBubble = ({
   conversationType,
   searchQuery = "",
   onReply,
+  onForward,
   onJumpToMessage,
   replyTargetExists = false,
 }: MessageBubbleProps) => {
@@ -89,6 +91,15 @@ export const MessageBubble = ({
         {conversationType === 1 && !isMine ? (
           <span className="message-sender">{message.name}</span>
         ) : null}
+        {message.forwardedFrom && (
+          <span className="flex items-center gap-1 text-[10px] text-[var(--text-subtle)]">
+            <Forward size={12} aria-hidden="true" />
+            {t("chat.forwarded_from", {
+              name: message.forwardedFrom.senderName,
+              conversation: message.forwardedFrom.conversationName,
+            })}
+          </span>
+        )}
         {message.replyTo && (
           <button
             type="button"
@@ -182,7 +193,7 @@ export const MessageBubble = ({
         <time className="message-time" dateTime={message.createAt}>
           {formatTime(message.createAt)}
         </time>
-        {onReply && (
+        {(onReply || onForward) && (
           <div className={`absolute -top-2 z-10 ${isMine ? "left-0" : "right-0"}`}>
             <button
               type="button"
@@ -195,7 +206,7 @@ export const MessageBubble = ({
             </button>
             {isMenuOpen && (
               <div className={`absolute top-9 z-20 min-w-36 rounded-xl border border-[var(--border)] bg-[var(--card-bg)] p-1.5 text-[var(--text-h)] shadow-lg ${isMine ? "left-0" : "right-0"}`}>
-                <button
+                {onReply && <button
                   type="button"
                   onClick={() => {
                     onReply(message);
@@ -205,7 +216,20 @@ export const MessageBubble = ({
                 >
                   <Reply size={14} aria-hidden="true" />
                   {t("chat.reply_action")}
-                </button>
+                </button>}
+                {onForward && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onForward(message);
+                      setIsMenuOpen(false);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs transition hover:bg-[var(--accent-bg)] hover:text-[var(--accent)]"
+                  >
+                    <Forward size={14} aria-hidden="true" />
+                    {t("chat.forward_action")}
+                  </button>
+                )}
               </div>
             )}
           </div>

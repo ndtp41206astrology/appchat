@@ -28,7 +28,16 @@ const normalizeMetadata = (value: unknown): MessageMetadata | undefined => {
   const forwardedFrom = isRecord(value.forwardedFrom) &&
     typeof value.forwardedFrom.senderName === "string" &&
     typeof value.forwardedFrom.conversationName === "string"
-    ? { senderName: value.forwardedFrom.senderName, conversationName: value.forwardedFrom.conversationName }
+    ? {
+        senderName: value.forwardedFrom.senderName,
+        conversationName: value.forwardedFrom.conversationName,
+        ...(typeof value.forwardedFrom.messageId === "number" || typeof value.forwardedFrom.messageId === "string"
+          ? { messageId: value.forwardedFrom.messageId }
+          : {}),
+        ...(value.forwardedFrom.conversationType === 0 || value.forwardedFrom.conversationType === 1
+          ? { conversationType: value.forwardedFrom.conversationType }
+          : {}),
+      }
     : undefined;
   const reactions = Array.isArray(value.reactions)
     ? value.reactions.filter((reaction): reaction is { emoji: string; usernames: string[] } =>
