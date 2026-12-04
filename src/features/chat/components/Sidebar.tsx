@@ -43,6 +43,8 @@ export const Sidebar: React.FC = () => {
     toggleTheme,
     toggleLanguage,
     handleLogout,
+    currentUserDisplayName,
+    currentUserInitials,
   } = useSidebar();
 
   return (
@@ -217,7 +219,7 @@ export const Sidebar: React.FC = () => {
         )}
       </div>
 
-      {/* Footer Sidebar: Nút Setting & Pop-up Menu */}
+      {/* Footer Sidebar: Avatar User bên trái, Bánh răng bên phải & Pop-up Menu */}
       <div
         ref={settingsRef}
         className="relative p-3 border-t border-[var(--border)] bg-[var(--card-bg)]"
@@ -319,18 +321,30 @@ export const Sidebar: React.FC = () => {
           </div>
         )}
 
-        {/* Nút bấm mở Settings */}
+        {/* nút bấm mở Settings */}
         <button
+          type="button"
           onClick={toggleSettings}
+          disabled={isLoggingOut}
+          aria-label={t("sidebar.settings")}
           className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
             isSettingsOpen
               ? "bg-[var(--accent-bg)] text-[var(--accent)]"
               : "text-[var(--text-h)] hover:bg-[var(--bg)]"
           }`}
         >
-          <div className="flex items-center gap-2.5">
+          {/* avatar chữ viết tắt và tên user */}
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--accent-bg)] text-xs font-bold text-[var(--accent)] select-none">
+              {currentUserInitials}
+            </span>
+            <span className="truncate">{currentUserDisplayName}</span>
+          </div>
+
+          {/* settings  và mũi tên hướng lên */}
+          <div className="flex items-center gap-1.5 shrink-0">
             <svg
-              className={`w-5 h-5 transition-transform duration-200 ${
+              className={`w-4 h-4 transition-transform duration-200 ${
                 isSettingsOpen
                   ? "rotate-90 text-[var(--accent)]"
                   : "text-[var(--text)]"
@@ -351,23 +365,22 @@ export const Sidebar: React.FC = () => {
                 d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
               />
             </svg>
-            <span>{t("sidebar.settings")}</span>
+            <svg
+              className={`w-4 h-4 text-[var(--text)] transition-transform ${
+                isSettingsOpen ? "rotate-180" : ""
+              }`}
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M5 15l7-7 7 7"
+              />
+            </svg>
           </div>
-          <svg
-            className={`w-4 h-4 text-[var(--text)] transition-transform ${
-              isSettingsOpen ? "rotate-180" : ""
-            }`}
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth="2"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M5 15l7-7 7 7"
-            />
-          </svg>
         </button>
       </div>
       <CreateRoomModal

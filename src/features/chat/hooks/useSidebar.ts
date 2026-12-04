@@ -19,7 +19,7 @@ import type {WsResponsePayload} from "../../../services/websocket/types.ts";
 export const useSidebar = () => {
     const dispatch = useAppDispatch();
     const navigate = useNavigate();
-    const {i18n} = useTranslation();
+    const {t, i18n} = useTranslation();
     const {theme, toggleTheme} = useTheme();
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
     const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -33,9 +33,15 @@ export const useSidebar = () => {
     const [joinRoomError, setJoinRoomError] = useState<string | null>(null);
     const settingsRef = useRef<HTMLDivElement>(null);
     const {activeTab, searchKeyword, conversations, isLoading} = useAppSelector((state) => state.contact);
-    const {activeConversationId} = useAppSelector(
-        (state) => state.chat,
-    );
+    const {activeConversationId} = useAppSelector((state) => state.chat);
+    const currentUserName = useAppSelector((state) => state.auth.user?.username || '');
+    const currentUserDisplayName = currentUserName.trim() || t('sidebar.settings');
+    const currentUserInitials = useMemo(() => {
+        const cleanName = currentUserDisplayName.trim();
+        if (!cleanName) return '?';
+        return cleanName.slice(0,2).toUpperCase();
+    }, [currentUserDisplayName]);
+
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             if (settingsRef.current && !settingsRef.current.contains(event.target as Node)) {
@@ -342,5 +348,8 @@ export const useSidebar = () => {
         toggleTheme,
         toggleLanguage,
         handleLogout,
+        currentUserName,
+        currentUserDisplayName,
+        currentUserInitials,
     };
 };
