@@ -65,7 +65,22 @@
     "close_image_preview": "Đóng ảnh xem trước",
     "group_member_count": "{{count}} thành viên",
     "presence_online": "Đang hoạt động",
-    "presence_offline": "Ngoại tuyến"
+    "presence_offline": "Ngoại tuyến",
+    "notification_from": "Tin nhắn mới từ {{name}}",
+    "dismiss_notification": "Đóng thông báo",
+    "mute_notifications": "Tắt thông báo",
+    "unmute_notifications": "Bật thông báo",
+    "block_user": "Chặn",
+    "unblock_user": "Bỏ chặn",
+    "blocked_users": "Người dùng đã chặn",
+    "blocked_send_error": "Bạn đã chặn người dùng này. Hãy bỏ chặn trước khi gửi tin nhắn.",
+    "block_error_username_required": "Tên người dùng không hợp lệ.",
+    "block_error_cannot_block_self": "Bạn không thể tự chặn chính mình.",
+    "block_error_user_not_found": "Không tìm thấy người dùng này trong danh sách hội thoại.",
+    "block_error_already_blocked": "Người dùng này đã bị chặn.",
+    "block_error_not_blocked": "Người dùng này hiện không bị chặn.",
+    "block_error_storage_unavailable": "Không thể lưu trạng thái chặn trên thiết bị này.",
+    "blocked_by_error": "Bạn không thể gửi tin nhắn cho người dùng này."
   },
   "create_room": {
     "title": "Tạo phòng chat mới",

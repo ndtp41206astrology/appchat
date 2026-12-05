@@ -84,7 +84,22 @@
     "close_image_preview": "Close image preview",
     "group_member_count": "{{count}} members",
     "presence_online": "Online",
-    "presence_offline": "Offline"
+    "presence_offline": "Offline",
+    "notification_from": "New message from {{name}}",
+    "dismiss_notification": "Dismiss notification",
+    "mute_notifications": "Mute notifications",
+    "unmute_notifications": "Unmute notifications",
+    "block_user": "Block",
+    "unblock_user": "Unblock",
+    "blocked_users": "Blocked users",
+    "blocked_send_error": "You blocked this user. Unblock them before sending a message.",
+    "block_error_username_required": "Invalid username.",
+    "block_error_cannot_block_self": "You cannot block yourself.",
+    "block_error_user_not_found": "This user was not found in your conversations.",
+    "block_error_already_blocked": "This user is already blocked.",
+    "block_error_not_blocked": "This user is not currently blocked.",
+    "block_error_storage_unavailable": "Could not save the block status on this device.",
+    "blocked_by_error": "You can't send messages to this user."
   },
   "create_room": {
     "title": "Create New Room",

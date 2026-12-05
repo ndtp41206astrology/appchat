@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ChatMessage, ChatSharedItem } from "../types/chat";
 import { useLeaveRoom } from "./useLeaveRoom";
+import {
+  getMutedConversationIdsMock,
+  setConversationMutedMock,
+} from "../services/mockConversationMuteApi";
+import { useBlockedUsers } from "./useBlockedUsers";
 
 export type ViewAllMode = "media" | "files" | null;
 
@@ -59,7 +64,7 @@ export const useChatInfoSidebar = ({
   const [isInfoOpen, setIsInfoOpen] = useState(false);
   const [viewAllMode, setViewAllMode] = useState<ViewAllMode>(null);
   const [mutedIds, setMutedIds] = useState<Record<string, boolean>>({});
-  const [blockedIds, setBlockedIds] = useState<Record<string, boolean>>({});
+  const { blockedUsers, isBlocked: isUserBlocked, block, unblock, error: blockError } = useBlockedUsers();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isSearchView, setIsSearchView] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -77,6 +82,14 @@ export const useChatInfoSidebar = ({
       setIsInfoOpen(false);
     },
   });
+
+  useEffect(() => {
+    let isMounted = true;
+    void getMutedConversationIdsMock().then((ids) => {
+      if (isMounted) setMutedIds(Object.fromEntries(ids.map((id) => [id, true])));
+    });
+    return () => { isMounted = false; };
+  }, []);
 
   useEffect(() => {
     setIsInfoOpen(false);
@@ -173,12 +186,17 @@ export const useChatInfoSidebar = ({
   const closeViewAll = useCallback(() => setViewAllMode(null), []);
 
   const handleToggleMute = useCallback((id: string) => {
-    setMutedIds((prev) => ({ ...prev, [id]: !prev[id] }));
-  }, []);
+    const nextMuted = !mutedIds[id];
+    setMutedIds((prev) => ({ ...prev, [id]: nextMuted }));
+    void setConversationMutedMock(id, nextMuted).catch(() => {
+      setMutedIds((prev) => ({ ...prev, [id]: !nextMuted }));
+    });
+  }, [mutedIds]);
 
-  const handleToggleBlock = useCallback((id: string) => {
-    setBlockedIds((prev) => ({ ...prev, [id]: !prev[id] }));
-  }, []);
+  const handleToggleBlock = useCallback(async (id: string) => {
+    if (isUserBlocked(id)) return unblock(id);
+    return block(id);
+  }, [block, isUserBlocked, unblock]);
 
   const toggleSearch = useCallback(() => {
     setIsSearchOpen((prev) => {
@@ -216,7 +234,10 @@ export const useChatInfoSidebar = ({
     initials,
     resolvedStatusText,
     isMuted: Boolean(mutedIds[conversationKey]),
-    isBlocked: Boolean(blockedIds[conversationKey]),
+    isBlocked: isUserBlocked(conversationKey),
+    blockedUsers,
+    blockError,
+    handleUnblockUser: unblock,
     isSearchOpen,
     isSearchView,
     searchQuery,

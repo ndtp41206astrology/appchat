@@ -1,4 +1,5 @@
 import { Ban, Bell, BellOff, LogOut, Search } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import type {
   ChatInfoSidebarProps,
   ChatInfoTarget,
@@ -28,9 +29,14 @@ export const ChatInfoSidebar = ({
   onClose,
   onToggleMute,
   onToggleBlock,
+  blockedUsers = [],
+  blockError,
+  onUnblockUser,
   onPreviewImage,
   onLeaveRoom,
 }: ChatInfoSidebarProps) => {
+  const { t } = useTranslation();
+
   const {
     isDirectChat,
     isSearchView,
@@ -195,8 +201,16 @@ export const ChatInfoSidebar = ({
                     <button
                       type="button"
                       onClick={() => onToggleBlock?.(target.id)}
-                      aria-label={target.isBlocked ? "Bỏ chặn" : "Chặn"}
-                      title={target.isBlocked ? "Bỏ chặn" : "Chặn"}
+                      aria-label={t(
+                        target.isBlocked
+                          ? "chat.unblock_user"
+                          : "chat.block_user",
+                      )}
+                      title={t(
+                        target.isBlocked
+                          ? "chat.unblock_user"
+                          : "chat.block_user",
+                      )}
                       className="group flex flex-col items-center gap-1.5"
                     >
                       <span
@@ -226,7 +240,11 @@ export const ChatInfoSidebar = ({
                             : ""
                         }`}
                       >
-                        {target.isBlocked ? "Unblock" : "Block"}
+                        {t(
+                          target.isBlocked
+                            ? "chat.unblock_user"
+                            : "chat.block_user",
+                        )}
                       </span>
                     </button>
                   )}
@@ -288,6 +306,15 @@ export const ChatInfoSidebar = ({
                   )}
                 </div>
               </div>
+
+              {isDirectChat && blockError && (
+                <p
+                  role="alert"
+                  className="mx-4 mb-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-600 dark:text-rose-300"
+                >
+                  {t(`chat.block_error_${blockError}`)}
+                </p>
+              )}
 
               <ChatSharedItems
                 key={target.id}
