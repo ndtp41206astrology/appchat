@@ -17,7 +17,7 @@ export const ConversationItem: React.FC<ConversationItemProps> = ({ item, isSele
         const formattedString = time.replace(' ', 'T');
         const date = new Date(formattedString);
         if (isNaN(date.getTime())) return time;
-        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
     };
 
     return (
