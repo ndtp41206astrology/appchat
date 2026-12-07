@@ -32,6 +32,7 @@ export interface SyncConversationActivityPayload {
   currentUsername: string;
   activeConversationName?: string | null;
   fallbackKey?: string;
+  silent?:boolean;
 }
 
 const parseActionTime = (value?: string): number => {
@@ -122,9 +123,7 @@ export const contactSlice = createSlice({
         return {
           ...item,
           actionTime: useLocal ? local.actionTime : item.actionTime,
-          lastMessage: useLocal
-            ? local.lastMessage || item.lastMessage
-            : item.lastMessage || local.lastMessage,
+          lastMessage: item.lastMessage || local.lastMessage,
           unreadCount:
             item.name === selectedName
               ? 0
@@ -200,9 +199,8 @@ export const contactSlice = createSlice({
         ...current,
         type: message.type ?? current.type,
         actionTime: isNewerOrEqual ? nextTime : current.actionTime,
-        lastMessage: isNewerOrEqual
-          ? nextPreview || current.lastMessage
-          : current.lastMessage,
+        lastMessage: nextPreview
+          ? isNewerOrEqual || !current.lastMessage ? nextPreview : current.lastMessage : current.lastMessage,
         unreadCount: isMine || isOpened ? 0 : (current.unreadCount ?? 0) + 1,
       };
 

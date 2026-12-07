@@ -211,6 +211,21 @@ export const useChat = () => {
 
       if (request.page === 1) {
         dispatch(setMessages({ key: request.key, messages: visibleHistory }));
+        
+        const lastMessage = [...visibleHistory].sort(
+          (a, b) => (new Date(b.createAt) || 0).getTime()|| 0 - (new Date(a.createAt) || 0).getTime()||0,) [0];
+        
+        if(lastMessage && conversationName) {
+          dispatch(
+            syncConversationActivity({
+              message: lastMessage,
+              currentUsername,
+              activeConversationName: activeConversationId,
+              fallbackKey: conversationName,
+            }),
+          );
+        }
+
       } else {
         dispatch(
           prependMessages({ key: request.key, messages: visibleHistory }),
