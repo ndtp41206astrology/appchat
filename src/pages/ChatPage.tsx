@@ -29,9 +29,12 @@ export const ChatPage = () => {
     retryHistory,
     historyError,
     sendError,
+    roomMembers,
     incomingNotification,
     dismissIncomingNotification,
   } = useChat();
+
+  const memberCount = conversation?.type === 1 ? roomMembers?.length : undefined;
 
   const { status: presence } = useUserOnlineStatus(
     conversation?.name,
@@ -73,6 +76,7 @@ export const ChatPage = () => {
               name={conversation.name}
               type={conversation.type}
               avatarIndex={conversationIndex}
+              roomMembers={roomMembers}
               isInfoOpen={isInfoOpen}
               onToggle={toggleInfo}
               presence={presence}
@@ -117,7 +121,8 @@ export const ChatPage = () => {
             name: conversation.name,
             type: conversation.type,
             avatarIndex: conversationIndex,
-            statusText: getStatusText(conversation.type, presence, t),
+            memberCount,
+            statusText: getStatusText(conversation.type, presence, t,memberCount),
             isMuted,
             isBlocked,
             isOnline: conversation.type === 0 && presence === "online",

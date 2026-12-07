@@ -128,6 +128,7 @@ export interface ChatInfoSidebarProps {
   onUnblockUser?: (username: string) => Promise<boolean>;
   onSearchClick?: () => void;
   onPreviewImage?: (item: ChatSharedItem) => void;
+  onLeaveRoom?: (targetId: string) => void;
 }
 export interface ChatInfoSearchProps {
   messages: ChatMessage[];
