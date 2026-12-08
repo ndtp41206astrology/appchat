@@ -121,7 +121,6 @@ export const useUserList = () => {
     };
   }, [dispatch, storageKey, lastMessageStorageKey]);
 
-  // Prefetch tin nhắn mới nhất cho các hội thoại chưa có lastMessage (gửi giãn cách nhẹ)
   useEffect(() => {
     if (!currentUsername || conversations.length === 0) return;
 

@@ -22,6 +22,8 @@ const formatTime = (value: string) => {
   }).format(date);
 };
 
+const SYSTEM_PREFIX = "[SYSTEM]"; // tin nhắn của hệ thống welcome
+
 const formatFileSize = (size?: number) => {
   if (size === undefined || !Number.isFinite(size)) return "";
   if (size < 1024 * 1024) return `${Math.max(1, Math.round(size / 1024))} KB`;
@@ -82,6 +84,11 @@ export const MessageBubble = ({
   conversationType,
   searchQuery = "",
 }: MessageBubbleProps) => {
+  if(message.mes?.startsWith(SYSTEM_PREFIX)){
+    const systemText = message.mes.slice(SYSTEM_PREFIX.length).trim();
+    return (
+      <div className="my-2 text-center text-xs text-slate-400 dark:text-slate-500 select-none">{systemText}</div> );}
+    
   const { t } = useTranslation();
   const [expandedImage, setExpandedImage] = useState<ChatAttachment | null>(null);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});

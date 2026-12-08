@@ -5,6 +5,7 @@ interface ChatState {
     activeConversationId: string | null;
     conversations: Conversation[];
     messagesByConversation: Record<string, ChatMessage[]>;
+    membersByRoom: Record<string, string[]>;
     isLoading: boolean;
     isLoadingOlder: boolean;
     hasMore: boolean;
@@ -23,6 +24,7 @@ const initialState: ChatState = {
     page: 0,
     pageSize: 50,
     currentUsername: "duythuc",
+    membersByRoom: {},
 };
 type HistoryPayload = {
     key: string;
@@ -76,6 +78,21 @@ function isDuplicateMessage (a: ChatMessage, b: ChatMessage): boolean { // kiể
     }
 
     return a.createAt === b.createAt;
+}
+function deduplicateRoomMembers(rawMembers:unknown[]):string[]{
+    if (!Array.isArray(rawMembers)) return [];
+    const seen = new Set<string>();
+    const result: string[] = [];
+
+    for (const item of rawMembers) {
+        const rawName = typeof item === "string" ? item : item && typeof item === "object" && "name" in item ? String((item as {name?:unknown}).name ?? "") : "";
+        const cleanName = rawName.trim();
+        const key = cleanName.toLowerCase();
+        if(!key || seen.has(key)) continue;
+        seen.add(key);
+        result.push(cleanName);
+    }
+    return result;
 }
 
 export const chatSlice = createSlice({
@@ -142,6 +159,11 @@ export const chatSlice = createSlice({
         setHasMore(state, action: PayloadAction<boolean>) {
             state.hasMore = action.payload;
         },
+        setRoomMembers(state, action: PayloadAction<{ roomName: string; members: unknown[] }>) {
+            const key = action.payload.roomName.trim();
+            if(!key) return;
+            state.membersByRoom[key] = deduplicateRoomMembers(action.payload.members);
+        },
     },
 });
 
@@ -153,5 +175,6 @@ export const {
     setLoading,
     setLoadingOlder,
     setHasMore,
+    setRoomMembers,
 } = chatSlice.actions;
 export default chatSlice.reducer;

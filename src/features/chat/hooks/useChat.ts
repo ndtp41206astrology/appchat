@@ -32,6 +32,22 @@ const EMPTY_MESSAGES: ChatMessage[] = [];
 const isSameUser = (a: string, b: string) =>
   a.localeCompare(b, undefined, { sensitivity: "accent" }) === 0;
 
+const deduplicateRoomMembers = (rawMembers: RoomMember[]): RoomMember[] => {
+  const seen = new Set<string>();
+  const unique: RoomMember[] = [];
+
+  for (const member of rawMembers) {
+    const rawName = typeof member === "string" ? member : (member?.name ?? "");
+    const cleanName = rawName.trim();
+    const key = cleanName.toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    unique.push(
+    typeof member === "string" ? ({name: cleanName} as unknown as RoomMember) : {...member, name: cleanName},);
+  }
+  return unique;
+};
+
 export const useChat = () => {
   const dispatch = useDispatch<AppDispatch>();
 
@@ -83,6 +99,8 @@ export const useChat = () => {
   const blockedUsersRef = useRef(blockedUsers);
   blockedUsersRef.current = blockedUsers;
 
+  const skipNextSendErrorRef = useRef(false);
+
   const [roomMembers, setRoomMembers] = useState<Record<string, RoomMember[]>>({});
 
   const conversationName = conversation?.name;
@@ -103,7 +121,8 @@ export const useChat = () => {
     useState<IncomingChatNotification | null>(null);
   const [retryCount, setRetryCount] = useState(0);
 
-  useEffect(() => {
+
+    useEffect(() => {
     setHistoryError("");
 
     const loadFirstPage = () => {
@@ -178,7 +197,7 @@ export const useChat = () => {
         if (roomUsers) {
           setRoomMembers((prev) => ({
             ...prev,
-            [request.key]: roomUsers,
+            [request.key]: deduplicateRoomMembers(roomUsers),
           }));
         }
       }
@@ -256,6 +275,10 @@ export const useChat = () => {
 
     const handleIncomingMessage = (res: WsResponsePayload<unknown>) => {
       if (res.status === "error") {
+        if(skipNextSendErrorRef.current) {
+          skipNextSendErrorRef.current = false;
+          return;
+        }
         setSendError(
           res.mes === "You are not in this room!"
             ? "Bạn chưa tham gia nhóm này."
@@ -380,7 +403,7 @@ export const useChat = () => {
       if (members && !isLeaveEvent) {
         setRoomMembers((prev) => ({
           ...prev,
-          [activeKey]: members,
+          [activeKey]: deduplicateRoomMembers(members),
         }));
         return;
       }
@@ -459,7 +482,7 @@ export const useChat = () => {
   };
 
   const currentRoomMembers =
-    activeKey && conversation?.type === 1 ? roomMembers[activeKey] : undefined;
+    activeKey && conversation?.type === 1 && roomMembers[activeKey] ? deduplicateRoomMembers(roomMembers[activeKey]) : undefined;
 
   const handleSendMessage = (
     text: string,

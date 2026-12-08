@@ -5,7 +5,7 @@ import {websocketService} from './../../../services/websocket/websocket';
 import {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import {useNavigate} from 'react-router-dom';
 import {useAppDispatch, useAppSelector} from "../../../store/hooks";
-import {selectConversation} from "../../../store/slices/chatSlice";
+import {appendMessage,selectConversation} from "../../../store/slices/chatSlice";
 import {
     addConversation,
     markConversationRead,
@@ -13,7 +13,7 @@ import {
     setSearchKeyword,
     setSelectedConversation,
 } from "../../../store/slices/contactSlice";
-import type {Conversation, TabType} from "../types/chat";
+import type {ChatMessage, Conversation, TabType} from "../types/chat";
 import type {WsResponsePayload} from "../../../services/websocket/types.ts";
 
 export const useSidebar = () => {
@@ -198,17 +198,43 @@ export const useSidebar = () => {
 
                 if (payload?.status === "success") {
                     const createdName = payload?.data?.name || roomName;
+                    const now = new Date().toISOString();
+                    const cleanWelcomeText = `Chào mừng bạn đến với phòng chat "${createdName}"!`;
+                    const systemWelcomeMessage = `[SYSTEM]${cleanWelcomeText}`;
+                    
                     const createConv: Conversation = {
                         name: createdName,
                         type: 1,
-                        actionTime: new Date().toISOString(),
+                        actionTime: now,
                         unreadCount: 0,
+                        lastMessage: cleanWelcomeText,
                     };
+
+                    const optimisticWelcome: ChatMessage = { // gửi liền tn wlcome ngay khi tạo gr
+                        id: -Date.now(),
+                        name: currentUserName,
+                        to: createdName,
+                        mes: systemWelcomeMessage,
+                        createAt:now,
+                        type: 1,
+
+                    }
+
                     dispatch(addConversation(createConv));
                     dispatch(selectConversation(createdName));
                     dispatch(setSelectedConversation(createConv));
+                    dispatch(appendMessage({key:`1-${createdName}`, message: optimisticWelcome,}),);
                     setIsCreateRoomModalOpen(false);
                     setNewRoomName("");
+
+                    window.setTimeout(()=> {
+                        websocketService.send("SEND_CHAT",{
+                            type: "room",
+                            to:createdName,
+                            mes:systemWelcomeMessage,
+                        })
+                    },400)
+
                 } else {
                     setCreateRoomError(
                         payload?.mes || "Room Exist or Error",
@@ -259,10 +285,17 @@ export const useSidebar = () => {
                 return;
             }
             if(isJoiningRoom) return;
-
-            setJoinRoomError(null);
-            setIsJoiningRoom(true);
-
+            //ktra xem đã trong phòng 
+            const existingRoom = conversations.find((c) => c.type === 1 && c.name.toLowerCase() === roomName.toLowerCase());
+                if(existingRoom) {
+                    dispatch(selectConversation(existingRoom.name));
+                    dispatch(setSelectedConversation(existingRoom));
+                    dispatch(markConversationRead(existingRoom.name));
+                    setIsJoinRoomModalOpen(false);
+                    setJoinRoomError(null);
+                    setJoinRoomName("");
+                    return;
+                    }
             let timeoutId: number | undefined;
 
             const cleanup = () => {
