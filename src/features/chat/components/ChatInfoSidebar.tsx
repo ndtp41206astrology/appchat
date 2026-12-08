@@ -1,4 +1,4 @@
-import { Ban, Bell, BellOff, LogOut, Search } from "lucide-react";
+import { Ban, Bell, BellOff, LogOut, Search, Pencil,Check,X} from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type {
   ChatInfoSidebarProps,
@@ -9,6 +9,7 @@ import type {
 import { ChatInfoSearch } from "./InforSiderBar/ChatInfoSearch.tsx";
 import { ChatSharedItems } from "./InforSiderBar/ChatSharedItems.tsx";
 import { useChatInfoSidebar } from "../hooks/useChatInfoSidebar";
+
 
 export type {
   ChatInfoSidebarProps,
@@ -52,6 +53,13 @@ export const ChatInfoSidebar = ({
     openConfirm: openLeaveConfirm,
     closeConfirm: closeLeaveConfirm,
     confirmLeaveRoom: handleConfirmLeaveRoom,
+    isEditingName,
+    draftName,
+    setDraftName,
+    startEditName,
+    cancelEditName, 
+    saveEditName,
+    displayName,
   } = useChatInfoSidebar({
     messages,
     targetId: target?.id,
@@ -71,7 +79,7 @@ export const ChatInfoSidebar = ({
     return null;
   }
 
-  return (
+ return (
     <>
       <div
         onClick={onClose}
@@ -135,12 +143,81 @@ export const ChatInfoSidebar = ({
                   )}
                 </span>
 
-                <h3
-                  style={{ color: "var(--text-h)" }}
-                  className="mt-3 max-w-full truncate text-base font-semibold"
-                >
-                  {target.name}
-                </h3>
+               {isEditingName ? (
+                  <div className="mt-3 flex w-full max-w-[240px] items-center gap-1.5">
+                    <input
+                      type="text"
+                      value={draftName}
+                      onChange={(e) => setDraftName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          saveEditName();
+                        } else if (e.key === "Escape") {
+                          e.preventDefault();
+                          cancelEditName();
+                        }
+                      }}
+                      placeholder={
+                        isDirectChat ? "Nhập biệt danh..." : "Nhập tên nhóm..."
+                      }
+                      autoFocus
+                      style={{
+                        backgroundColor: "var(--bg)",
+                        borderColor: "var(--border)",
+                        color: "var(--text-h)",
+                      }}
+                      className="min-w-0 flex-1 rounded-lg border px-2.5 py-1 text-center text-sm font-semibold outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={saveEditName}
+                      aria-label="Lưu tên"
+                      title="Lưu"
+                      style={{
+                        borderColor: "var(--border)",
+                        backgroundColor: "var(--bg)",
+                      }}
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border text-emerald-500 transition hover:opacity-85"
+                    >
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={cancelEditName}
+                      aria-label="Hủy"
+                      title="Hủy"
+                      style={{
+                        borderColor: "var(--border)",
+                        backgroundColor: "var(--bg)",
+                        color: "var(--text)",
+                      }}
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition hover:opacity-85"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="relative mt-3 flex w-full max-w-[220px] items-center justify-center px-6">
+                    <h3
+                      style={{ color: "var(--text-h)" }}
+                      className="truncate text-base font-semibold leading-snug"
+                    >
+                      {displayName}
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={startEditName}
+                      aria-label={isDirectChat ? "Đặt biệt danh" : "Đổi tên nhóm"}
+                      title={isDirectChat ? "Đặt biệt danh" : "Đổi tên nhóm"}
+                      style={{ color: "var(--text)" }}
+                      className="absolute right-0 shrink-0 rounded-md p-1 transition hover:bg-black/5 hover:opacity-100 dark:hover:bg-white/10"
+                    >
+                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                )}
+
                 <p className="mt-0.5 text-xs">{resolvedStatusText}</p>
 
                 <div className="mt-4 flex items-center justify-center gap-5">

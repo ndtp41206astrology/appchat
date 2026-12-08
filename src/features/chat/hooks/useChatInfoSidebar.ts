@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { use, useCallback, useEffect, useMemo, useState } from "react";
 import type { ChatMessage, ChatSharedItem } from "../types/chat";
 import { useLeaveRoom } from "./useLeaveRoom";
 import {
@@ -6,7 +6,8 @@ import {
   setConversationMutedMock,
 } from "../services/mockConversationMuteApi";
 import { useBlockedUsers } from "./useBlockedUsers";
-
+import { useAppDispatch, useAppSelector } from "../../../store/hooks.ts";
+import { setCustomConversationName } from "../../../store/slices/contactSlice.ts";
 export type ViewAllMode = "media" | "files" | null;
 
 const MAX_MEDIA_PREVIEW = 6;
@@ -71,7 +72,17 @@ export const useChatInfoSidebar = ({
   const [internalQuery, setInternalQuery] = useState("");
 
   const conversationKey = targetId ?? name;
+  const customNames = useAppSelector((state)=>state.contact.customNames);
+
+  const displayName = useMemo(()=>{
+    const custom = customNames[conversationKey]?.trim();
+    return custom || name;
+  }, [customNames,conversationKey, name]);
   const isDirectChat = type === 0;
+
+  const dispatch = useAppDispatch();
+  const [isEditingName, setIsEditingName]= useState(false);
+  const [draftName, setDraftName] = useState("");
 
   const leaveRoom = useLeaveRoom({
     roomName: name || undefined,
@@ -97,11 +108,35 @@ export const useChatInfoSidebar = ({
     setIsSearchOpen(false);
     setIsSearchView(false);
     setSearchQuery("");
+    setIsEditingName(false);
+    setDraftName("");
     if (!onSearchQueryChange) {
       setInternalQuery("");
     }
   }, [targetId, onSearchQueryChange]);
+  const startEditName = useCallback(() => {
+    setDraftName(displayName);
+    setIsEditingName(true);
+  }, [displayName]);
 
+  const cancelEditName = useCallback(() => {
+    setIsEditingName(false);
+    setDraftName("");
+  }, []);
+
+  const saveEditName = useCallback(() => {
+    if (!conversationKey) {
+      setIsEditingName(false);
+      return;
+    }
+    dispatch(
+      setCustomConversationName({
+        key: conversationKey,
+        customName: draftName,
+      }),
+    );
+    setIsEditingName(false);
+  }, [conversationKey, dispatch, draftName]);
   const parsedAttachments = useMemo(() => {
     const media: ChatSharedItem[] = [];
     const files: ChatSharedItem[] = [];
@@ -256,5 +291,12 @@ export const useChatInfoSidebar = ({
     handleOpenSearch,
     handleCloseSearch,
     ...leaveRoom,
+    isEditingName,
+    draftName,
+    setDraftName,
+    startEditName,
+    cancelEditName,
+    saveEditName,
+    displayName,
   };
 };

@@ -15,6 +15,28 @@ interface ContactState {
   isLoading: boolean;
   blockedUsers: string[];
   blockedBy: string[];
+  customNames: Record<string, string>;
+}
+const CUSTOM_NAMES_STORAGE_KEY = "appchat_custom_conversation_name_v1";
+const loadCustomNames = (): Record<string, string> => {
+  if(typeof window === "undefined") return{};
+  try {
+    const raw = window.localStorage.getItem(CUSTOM_NAMES_STORAGE_KEY);
+    if(!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed: {};
+
+  } catch {
+    return{};
+  }
+};
+
+const saveCustomNames = (names: Record<string, string>) => {
+  if (typeof window === "undefined") return;
+  try{
+    window.localStorage.setItem(CUSTOM_NAMES_STORAGE_KEY, JSON.stringify(names));
+
+  } catch {}
 }
 
 const initialState: ContactState = {
@@ -25,6 +47,7 @@ const initialState: ContactState = {
   isLoading: false,
   blockedUsers: [],
   blockedBy: [],
+  customNames: loadCustomNames(),
 };
 
 export interface SyncConversationActivityPayload {
@@ -238,6 +261,21 @@ export const contactSlice = createSlice({
     setBlockedUsers: (state, action: PayloadAction<string[]>) => {
       state.blockedUsers = action.payload;
     },
+    setCustomConversationName: (
+      state,
+      action: PayloadAction<{ key: string; customName: string }>,
+    ) => {
+      const key = action.payload.key.trim();
+      if (!key) return;
+      const trimmed = action.payload.customName.trim();
+
+      if (trimmed) {
+        state.customNames[key] = trimmed;
+      } else {
+        delete state.customNames[key];
+      }
+      saveCustomNames(state.customNames);
+    },
     setBlockedBy: (
       state,
       action: PayloadAction<{ username: string; blocked: boolean }>,
@@ -249,6 +287,7 @@ export const contactSlice = createSlice({
       );
       state.blockedBy = blocked ? [...rest, username] : rest;
     },
+    
   },
   extraReducers: (builder) => {
     builder.addCase(logoutSuccess, () => initialState);
@@ -266,6 +305,7 @@ export const {
   setIsLoading,
   setBlockedUsers,
   setBlockedBy,
+  setCustomConversationName,
 } = contactSlice.actions;
 
 export default contactSlice.reducer;
