@@ -1,4 +1,4 @@
-import { Ban, Bell, BellOff, LogOut, Search, Pencil,Check,X} from "lucide-react";
+import { Ban, Bell, BellOff, LogOut, Search, Pencil, Check, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type {
   ChatInfoSidebarProps,
@@ -9,7 +9,6 @@ import type {
 import { ChatInfoSearch } from "./InforSiderBar/ChatInfoSearch.tsx";
 import { ChatSharedItems } from "./InforSiderBar/ChatSharedItems.tsx";
 import { useChatInfoSidebar } from "../hooks/useChatInfoSidebar";
-
 
 export type {
   ChatInfoSidebarProps,
@@ -35,6 +34,7 @@ export const ChatInfoSidebar = ({
   onUnblockUser,
   onPreviewImage,
   onLeaveRoom,
+  existingNames,
 }: ChatInfoSidebarProps) => {
   const { t } = useTranslation();
 
@@ -57,9 +57,11 @@ export const ChatInfoSidebar = ({
     draftName,
     setDraftName,
     startEditName,
-    cancelEditName, 
+    cancelEditName,
     saveEditName,
     displayName,
+    nameError,
+    setNameError,
   } = useChatInfoSidebar({
     messages,
     targetId: target?.id,
@@ -73,13 +75,14 @@ export const ChatInfoSidebar = ({
     onSearchQueryChange,
     onLeaveRoom,
     onCloseSidebar: onClose,
+    existingNames,
   });
 
   if (!isOpen || !target) {
     return null;
   }
 
- return (
+  return (
     <>
       <div
         onClick={onClose}
@@ -143,59 +146,72 @@ export const ChatInfoSidebar = ({
                   )}
                 </span>
 
-               {isEditingName ? (
-                  <div className="mt-3 flex w-full max-w-[240px] items-center gap-1.5">
-                    <input
-                      type="text"
-                      value={draftName}
-                      onChange={(e) => setDraftName(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          saveEditName();
-                        } else if (e.key === "Escape") {
-                          e.preventDefault();
-                          cancelEditName();
+                {isEditingName ? (
+                  <div className="mt-3 w-full max-w-[240px]">
+                    <div className="flex w-full items-center gap-1.5">
+                      <input
+                        type="text"
+                        value={draftName}
+                        onChange={(e) => {
+                          setDraftName(e.target.value);
+                          if (nameError) setNameError(null);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            saveEditName();
+                          } else if (e.key === "Escape") {
+                            e.preventDefault();
+                            cancelEditName();
+                          }
+                        }}
+                        placeholder={
+                          isDirectChat ? "Nhập biệt danh..." : "Nhập tên nhóm..."
                         }
-                      }}
-                      placeholder={
-                        isDirectChat ? "Nhập biệt danh..." : "Nhập tên nhóm..."
-                      }
-                      autoFocus
-                      style={{
-                        backgroundColor: "var(--bg)",
-                        borderColor: "var(--border)",
-                        color: "var(--text-h)",
-                      }}
-                      className="min-w-0 flex-1 rounded-lg border px-2.5 py-1 text-center text-sm font-semibold outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={saveEditName}
-                      aria-label="Lưu tên"
-                      title="Lưu"
-                      style={{
-                        borderColor: "var(--border)",
-                        backgroundColor: "var(--bg)",
-                      }}
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border text-emerald-500 transition hover:opacity-85"
-                    >
-                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={cancelEditName}
-                      aria-label="Hủy"
-                      title="Hủy"
-                      style={{
-                        borderColor: "var(--border)",
-                        backgroundColor: "var(--bg)",
-                        color: "var(--text)",
-                      }}
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition hover:opacity-85"
-                    >
-                      <X className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
+                        autoFocus
+                        style={{
+                          backgroundColor: "var(--bg)",
+                          borderColor: nameError ? "#f43f5e" : "var(--border)",
+                          color: "var(--text-h)",
+                        }}
+                        className="min-w-0 flex-1 rounded-lg border px-2.5 py-1 text-center text-sm font-semibold outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={saveEditName}
+                        aria-label="Lưu tên"
+                        title="Lưu"
+                        style={{
+                          borderColor: "var(--border)",
+                          backgroundColor: "var(--bg)",
+                        }}
+                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border text-emerald-500 transition hover:opacity-85"
+                      >
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={cancelEditName}
+                        aria-label="Hủy"
+                        title="Hủy"
+                        style={{
+                          borderColor: "var(--border)",
+                          backgroundColor: "var(--bg)",
+                          color: "var(--text)",
+                        }}
+                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition hover:opacity-85"
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                    {nameError && (
+                      <p
+                        role="alert"
+                        className="mt-1 text-center text-[11px] text-rose-500 dark:text-rose-400"
+                      >
+                        {nameError}
+                      </p>
+                    )}
                   </div>
                 ) : (
                   <div className="relative mt-3 flex w-full max-w-[220px] items-center justify-center px-6">

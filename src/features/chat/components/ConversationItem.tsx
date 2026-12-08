@@ -1,5 +1,6 @@
 import React from 'react';
 import type { Conversation } from '../types/chat';
+import { useAppSelector } from '../../../store/hooks';
 
 interface ConversationItemProps {
     item: Conversation;
@@ -8,6 +9,9 @@ interface ConversationItemProps {
 }
 
 export const ConversationItem: React.FC<ConversationItemProps> = ({ item, isSelected, onSelect }) => {
+    const customNames = useAppSelector((state)=> state.contact.customNames);
+    const rawCustom = customNames?.[item.name];
+    const displayName = typeof rawCustom === "string" && rawCustom.trim().length > 0 ? rawCustom.trim() :item.name;
     const unreadCount = item.unreadCount ?? 0;
     const hasUnread = unreadCount > 0 && !isSelected;
 
@@ -70,7 +74,7 @@ export const ConversationItem: React.FC<ConversationItemProps> = ({ item, isSele
                             isSelected || hasUnread ? 'font-bold' : 'font-semibold'
                         }`}
                     >
-                        {item.name}
+                        {displayName}
                     </h4>
                     <span
                         className={`text-[11px] tabular-nums flex-shrink-0 ${

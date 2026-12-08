@@ -1,4 +1,4 @@
-import { use, useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ChatMessage, ChatSharedItem } from "../types/chat";
 import { useLeaveRoom } from "./useLeaveRoom";
 import {
@@ -46,6 +46,7 @@ export interface UseChatInfoSidebarParams {
   onSearchQueryChange?: (query: string) => void;
   onLeaveRoom?: (roomName: string) => void;
   onCloseSidebar?: () => void;
+  existingNames?: string[];
 }
 
 export const useChatInfoSidebar = ({
@@ -61,6 +62,7 @@ export const useChatInfoSidebar = ({
   onSearchQueryChange,
   onLeaveRoom,
   onCloseSidebar,
+  existingNames,
 }: UseChatInfoSidebarParams = {}) => {
   const [isInfoOpen, setIsInfoOpen] = useState(false);
   const [viewAllMode, setViewAllMode] = useState<ViewAllMode>(null);
@@ -72,17 +74,18 @@ export const useChatInfoSidebar = ({
   const [internalQuery, setInternalQuery] = useState("");
 
   const conversationKey = targetId ?? name;
-  const customNames = useAppSelector((state)=>state.contact.customNames);
-
-  const displayName = useMemo(()=>{
+  const customNames = useAppSelector((state) => state.contact.customNames);
+  const conversations = useAppSelector((state)=>state.contact.conversations);
+  const displayName = useMemo(() => {
     const custom = customNames[conversationKey]?.trim();
     return custom || name;
-  }, [customNames,conversationKey, name]);
+  }, [customNames, conversationKey, name]);
   const isDirectChat = type === 0;
 
   const dispatch = useAppDispatch();
-  const [isEditingName, setIsEditingName]= useState(false);
+  const [isEditingName, setIsEditingName] = useState(false);
   const [draftName, setDraftName] = useState("");
+  const [nameError, setNameError] = useState<string | null>(null);
 
   const leaveRoom = useLeaveRoom({
     roomName: name || undefined,
@@ -110,33 +113,67 @@ export const useChatInfoSidebar = ({
     setSearchQuery("");
     setIsEditingName(false);
     setDraftName("");
+    setNameError(null);
     if (!onSearchQueryChange) {
       setInternalQuery("");
     }
   }, [targetId, onSearchQueryChange]);
+
   const startEditName = useCallback(() => {
     setDraftName(displayName);
+    setNameError(null);
     setIsEditingName(true);
   }, [displayName]);
 
   const cancelEditName = useCallback(() => {
     setIsEditingName(false);
     setDraftName("");
+    setNameError(null);
   }, []);
 
   const saveEditName = useCallback(() => {
+    const trimmed = draftName.trim();
+    if (trimmed) {
+      const originalName = name.trim();
+      const currentCustomName = customNames[conversationKey]?.trim()
+      const groupNames = conversations
+        .filter((item)=> item.type ===1)
+        .map((item)=>item.name.trim())
+        .filter(Boolean);
+      const takenNames = new Set<string>([
+        ...groupNames,
+        ...(existingNames ?? []).map((item) => item.trim()),
+        ...Object.values(customNames).map((item) => item.trim()),
+      ]);
+      if (originalName&& originalName !==trimmed){
+        takenNames.delete(originalName);
+      }
+      if(currentCustomName && currentCustomName !== trimmed){
+        takenNames.delete(currentCustomName);
+      }
+
+      if (trimmed !== displayName.trim() && takenNames.has(trimmed)) {
+        setNameError("Tên này đã trùng với một nhóm/cuộc trò chuyện khác");
+        return;
+      }
+    }
+
     if (!conversationKey) {
       setIsEditingName(false);
+      setNameError(null);
       return;
     }
+
     dispatch(
       setCustomConversationName({
         key: conversationKey,
-        customName: draftName,
+        customName: trimmed,
       }),
     );
+    setNameError(null);
     setIsEditingName(false);
-  }, [conversationKey, dispatch, draftName]);
+  }, [conversationKey, customNames, dispatch, displayName, draftName, existingNames]);
+
   const parsedAttachments = useMemo(() => {
     const media: ChatSharedItem[] = [];
     const files: ChatSharedItem[] = [];
@@ -294,6 +331,8 @@ export const useChatInfoSidebar = ({
     isEditingName,
     draftName,
     setDraftName,
+    nameError,
+    setNameError,
     startEditName,
     cancelEditName,
     saveEditName,

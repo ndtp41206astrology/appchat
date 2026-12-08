@@ -129,6 +129,7 @@ export interface ChatInfoSidebarProps {
   onSearchClick?: () => void;
   onPreviewImage?: (item: ChatSharedItem) => void;
   onLeaveRoom?: (targetId: string) => void;
+  existingNames?: string[];
 }
 export interface ChatInfoSearchProps {
   messages: ChatMessage[];
