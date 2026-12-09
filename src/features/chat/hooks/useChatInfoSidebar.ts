@@ -1,3 +1,4 @@
+import { normalizeIncomingMessage } from './../utils/normalizeIncomingMessage';
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ChatMessage, ChatSharedItem } from "../types/chat";
 import { useLeaveRoom } from "./useLeaveRoom";
@@ -134,27 +135,27 @@ export const useChatInfoSidebar = ({
   const saveEditName = useCallback(() => {
     const trimmed = draftName.trim();
     if (trimmed) {
-      const originalName = name.trim();
-      const currentCustomName = customNames[conversationKey]?.trim()
-      const groupNames = conversations
-        .filter((item)=> item.type ===1)
-        .map((item)=>item.name.trim())
-        .filter(Boolean);
+      const normalizeNext = trimmed.toLowerCase()
+      const originalLower = name.trim().toLowerCase();
+      const currentCustomLower = (customNames[conversationKey]?? "").trim().toLowerCase();
+    
       const takenNames = new Set<string>([
-        ...groupNames,
         ...(existingNames ?? []).map((item) => item.trim()),
-        ...Object.values(customNames).map((item) => item.trim()),
+        ...Object.values(customNames).map((item) => item.trim().toLowerCase()).filter(Boolean),
       ]);
-      if (originalName&& originalName !==trimmed){
-        takenNames.delete(originalName);
+      if (originalLower && originalLower !== normalizeNext){
+        takenNames.delete(originalLower);
       }
-      if(currentCustomName && currentCustomName !== trimmed){
-        takenNames.delete(currentCustomName);
+      if(currentCustomLower && currentCustomLower !== trimmed){
+        takenNames.delete(currentCustomLower);
       }
 
-      if (trimmed !== displayName.trim() && takenNames.has(trimmed)) {
-        setNameError("Tên này đã trùng với một nhóm/cuộc trò chuyện khác");
-        return;
+      if (
+      normalizeNext !== displayName.trim().toLowerCase() &&
+      takenNames.has(normalizeNext)
+    ) {
+      setNameError("Tên này đã trùng với một cuộc trò chuyện khác");
+      return;
       }
     }
 
