@@ -3,6 +3,8 @@ import { useSidebar } from "../hooks/useSidebar";
 import { ContactSkeleton } from "./ContactSkeleton";
 import { ConversationItem } from "./ConversationItem";
 import { useTranslation } from "react-i18next";
+import { CreateRoomModal } from "../components/CreateRoomModal";
+import { JoinRoomModal } from "../components/JoinRoomModal";
 export const Sidebar: React.FC = () => {
   const { t } = useTranslation();
   const {
@@ -17,7 +19,22 @@ export const Sidebar: React.FC = () => {
     currentLanguage,
     isSettingsOpen,
     settingsRef,
-    createRoom,
+    isCreateRoomModalOpen,
+    newRoomName,
+    createRoomError,
+    isCreatingRoom,
+    openCreateRoomModal,
+    closeCreateRoomModal,
+    updateNewRoomName,
+    submitCreateRoom,
+    isJoinRoomModalOpen,
+    joinRoomName,
+    joinRoomError,
+    isJoiningRoom,
+    openJoinRoomModal,
+    closeJoinRoomModal,
+    updateJoinRoomName,
+    submitJoinRoom,
     selectTab,
     selectConversation,
     updateSearchKeyword,
@@ -26,35 +43,62 @@ export const Sidebar: React.FC = () => {
     toggleTheme,
     toggleLanguage,
     handleLogout,
+    currentUserDisplayName,
+    currentUserInitials,
   } = useSidebar();
 
   return (
     <aside className={`${activeConversationId ? "hidden" : "flex"} md:flex w-full md:w-80 lg:w-96 bg-[var(--card-bg)] border-r border-[var(--border)] flex-col h-full select-none text-[var(--text)] transition-colors`}>
       {/* Header Sidebar & Nút tạo phòng */}
-      <div className="p-4 space-y-4 border-b border-[var(--border)]">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold text-[var(--text-h)]">
+      <div className="p-4 space-y-3.5 border-b border-[var(--border)]">
+      <div className="flex items-center justify-between gap-2">
+          <h2 className="text-lg font-bold tracking-tight text-[var(--text-h)] shrink-0">
             {t("sidebar.title")}
           </h2>
-          <button
-            onClick={createRoom}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--accent)] hover:opacity-90 text-white dark:text-slate-950 text-xs font-semibold rounded-xl transition-all shadow-[var(--shadow)]"
-          >
-            <svg
-              className="w-4 h-4"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth="2.5"
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={openJoinRoomModal}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 whitespace-nowrap shrink-0 bg-[var(--bg)] hover:opacity-90 text-[var(--text-h)] border border-[var(--border)] text-[11px] font-semibold rounded-xl transition-opacity cursor-pointer"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M12 4.5v15m7.5-7.5h-15"
-              />
-            </svg>
-            {t("sidebar.create_room")}
-          </button>
+              <svg
+                className="w-3.5 h-3.5 shrink-0"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth="2.2"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9"
+                />
+              </svg>
+              <span>{t("sidebar.join_room", "Vào phòng")}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={openCreateRoomModal}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 whitespace-nowrap shrink-0 bg-[var(--accent)] hover:opacity-90 text-white dark:text-slate-950 text-[11px] font-semibold rounded-xl transition-opacity cursor-pointer"
+            >
+              <svg
+                className="w-3.5 h-3.5 shrink-0"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth="2.5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M12 4.5v15m7.5-7.5h-15"
+                />
+              </svg>
+              <span>{t("sidebar.create_room")}</span>
+            </button>
+          </div>
         </div>
 
         {/* Thanh tìm kiếm */}
@@ -85,7 +129,7 @@ export const Sidebar: React.FC = () => {
         <div className="flex bg-[var(--bg)] border border-[var(--border)] p-1 rounded-xl text-xs font-semibold text-[var(--text)]">
           <button
             onClick={() => selectTab("all")}
-            className={`flex-1 py-1.5 rounded-lg transition-all ${
+            className={`flex-1 py-1.5 rounded-lg transition-all cursor-pointer ${
               activeTab === "all"
                 ? "bg-[var(--card-bg)] text-[var(--accent)] shadow-sm font-bold"
                 : "hover:text-[var(--text-h)]"
@@ -95,7 +139,7 @@ export const Sidebar: React.FC = () => {
           </button>
           <button
             onClick={() => selectTab("personal")}
-            className={`flex-1 py-1.5 rounded-lg transition-all ${
+            className={`flex-1 py-1.5 rounded-lg transition-all cursor-pointer ${
               activeTab === "personal"
                 ? "bg-[var(--card-bg)] text-[var(--accent)] shadow-sm font-bold"
                 : "hover:text-[var(--text-h)]"
@@ -105,7 +149,7 @@ export const Sidebar: React.FC = () => {
           </button>
           <button
             onClick={() => selectTab("group")}
-            className={`flex-1 py-1.5 rounded-lg transition-all ${
+            className={`flex-1 py-1.5 rounded-lg transition-all cursor-pointer ${
               activeTab === "group"
                 ? "bg-[var(--card-bg)] text-[var(--accent)] shadow-sm font-bold"
                 : "hover:text-[var(--text-h)]"
@@ -141,7 +185,7 @@ export const Sidebar: React.FC = () => {
                 </p>
                 <button
                   onClick={handleStartNewChat}
-                  className="px-4 py-2 bg-[var(--accent)] hover:opacity-90 text-white dark:text-slate-950 text-xs font-semibold rounded-xl transition-all shadow-[var(--shadow)]"
+                  className="px-4 py-2 bg-[var(--accent)] hover:opacity-90 text-white dark:text-slate-950 text-xs font-semibold rounded-xl transition-all shadow-[var(--shadow)] cursor-pointer"
                 >
                   {t("sidebar.chat_with")} {searchKeyword.trim()}
                 </button>
@@ -175,7 +219,7 @@ export const Sidebar: React.FC = () => {
         )}
       </div>
 
-      {/* Footer Sidebar: Nút Setting & Pop-up Menu */}
+      {/* Footer Sidebar: Avatar User bên trái, cài đặt & Pop-up Menu */}
       <div
         ref={settingsRef}
         className="relative p-3 border-t border-[var(--border)] bg-[var(--card-bg)]"
@@ -185,7 +229,7 @@ export const Sidebar: React.FC = () => {
             {/* Chỉnh Light / Dark mode */}
             <button
               onClick={toggleTheme}
-              className="w-full flex items-center justify-between px-3 py-2.5 text-sm text-[var(--text-h)] hover:bg-[var(--bg)] rounded-xl transition-colors"
+              className="w-full flex items-center justify-between px-3 py-2.5 text-sm text-[var(--text-h)] hover:bg-[var(--bg)] rounded-xl transition-colors cursor-pointer"
             >
               <div className="flex items-center gap-2.5">
                 {theme === "dark" ? (
@@ -229,7 +273,7 @@ export const Sidebar: React.FC = () => {
             {/* Chỉnh ngôn ngữ */}
             <button
               onClick={toggleLanguage}
-              className="w-full flex items-center justify-between px-3 py-2.5 text-sm text-[var(--text-h)] hover:bg-[var(--bg)] rounded-xl transition-colors"
+              className="w-full flex items-center justify-between px-3 py-2.5 text-sm text-[var(--text-h)] hover:bg-[var(--bg)] rounded-xl transition-colors cursor-pointer"
             >
               <div className="flex items-center gap-2.5">
                 <svg
@@ -257,7 +301,7 @@ export const Sidebar: React.FC = () => {
             {/* Đăng xuất */}
             <button
               onClick={handleLogout}
-              className="w-full flex items-center gap-2.5 px-3 py-2.5 text-sm font-medium text-red-500 hover:bg-red-500/10 rounded-xl transition-colors"
+              className="w-full flex items-center gap-2.5 px-3 py-2.5 text-sm font-medium text-red-500 hover:bg-red-500/10 rounded-xl transition-colors cursor-pointer"
             >
               <svg
                 className="w-4 h-4"
@@ -277,43 +321,32 @@ export const Sidebar: React.FC = () => {
           </div>
         )}
 
-        {/* Nút bấm mở Settings */}
+        {/* nút bấm mở Settings */}
         <button
+          type="button"
           onClick={toggleSettings}
-          className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+          disabled={isLoggingOut}
+          aria-label={t("sidebar.settings")}
+          className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
             isSettingsOpen
               ? "bg-[var(--accent-bg)] text-[var(--accent)]"
               : "text-[var(--text-h)] hover:bg-[var(--bg)]"
           }`}
         >
-          <div className="flex items-center gap-2.5">
-            <svg
-              className={`w-5 h-5 transition-transform duration-200 ${
-                isSettingsOpen
-                  ? "rotate-90 text-[var(--accent)]"
-                  : "text-[var(--text)]"
-              }`}
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
-              />
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-              />
-            </svg>
-            <span>{t("sidebar.settings")}</span>
+          {/* avatar chữ viết tắt và tên user */}
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--accent-bg)] text-xs font-bold text-[var(--accent)] select-none">
+              {currentUserInitials}
+            </span>
+            <span className="truncate">{currentUserDisplayName}</span>
           </div>
+
+          {/* settings  và mũi tên hướng lên */}
           <svg
-            className={`w-4 h-4 text-[var(--text)] transition-transform ${
-              isSettingsOpen ? "rotate-180" : ""
+            className={`w-5 h-5 shrink-0 transition-transform duration-200 ${
+              isSettingsOpen
+                ? "rotate-90 text-[var(--accent)]"
+                : "text-[var(--text)]"
             }`}
             fill="none"
             viewBox="0 0 24 24"
@@ -323,11 +356,35 @@ export const Sidebar: React.FC = () => {
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
-              d="M5 15l7-7 7 7"
+              d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
+            />
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
             />
           </svg>
         </button>
       </div>
+      <CreateRoomModal
+        isOpen={isCreateRoomModalOpen}
+        roomName={newRoomName}
+        error={createRoomError}
+        isSubmitting={isCreatingRoom}
+        onChangeRoomName={updateNewRoomName}
+        onSubmit={submitCreateRoom}
+        onClose={closeCreateRoomModal}
+      />
+
+      <JoinRoomModal
+        isOpen={isJoinRoomModalOpen}
+        roomName={joinRoomName}
+        error={joinRoomError}
+        isSubmitting={isJoiningRoom}
+        onChangeRoomName={updateJoinRoomName}
+        onSubmit={submitJoinRoom}
+        onClose={closeJoinRoomModal}
+      />
     </aside>
   );
 };

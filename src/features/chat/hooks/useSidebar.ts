@@ -2,7 +2,7 @@ import {useTranslation} from 'react-i18next';
 import {useTheme} from '../../../hooks/useTheme';
 import {logoutSuccess} from '../../../store/slices/authSlice';
 import {websocketService} from './../../../services/websocket/websocket';
-import {useEffect, useMemo, useRef, useState} from "react";
+import {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import {useNavigate} from 'react-router-dom';
 import {useAppDispatch, useAppSelector} from "../../../store/hooks";
 import {selectConversation} from "../../../store/slices/chatSlice";
@@ -19,16 +19,29 @@ import type {WsResponsePayload} from "../../../services/websocket/types.ts";
 export const useSidebar = () => {
     const dispatch = useAppDispatch();
     const navigate = useNavigate();
-    const {i18n} = useTranslation();
+    const {t, i18n} = useTranslation();
     const {theme, toggleTheme} = useTheme();
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
     const [isLoggingOut, setIsLoggingOut] = useState(false);
+    const [isCreateRoomModalOpen, setIsCreateRoomModalOpen] = useState(false);
+    const [newRoomName, setNewRoomName] = useState("");
+    const [createRoomError, setCreateRoomError] = useState<string | null>(null);
     const [isCreatingRoom, setIsCreatingRoom] = useState(false);
+    const [isJoiningRoom, setIsJoiningRoom] = useState(false);
+    const [joinRoomName, setJoinRoomName] = useState("");
+    const [isJoinRoomModalOpen, setIsJoinRoomModalOpen] = useState(false)
+    const [joinRoomError, setJoinRoomError] = useState<string | null>(null);
     const settingsRef = useRef<HTMLDivElement>(null);
     const {activeTab, searchKeyword, conversations, isLoading} = useAppSelector((state) => state.contact);
-    const {activeConversationId} = useAppSelector(
-        (state) => state.chat,
-    );
+    const {activeConversationId} = useAppSelector((state) => state.chat);
+    const currentUserName = useAppSelector((state) => state.auth.user?.username || '');
+    const currentUserDisplayName = currentUserName.trim() || t('sidebar.settings');
+    const currentUserInitials = useMemo(() => {
+        const cleanName = currentUserDisplayName.trim();
+        if (!cleanName) return '?';
+        return cleanName.slice(0,2).toUpperCase();
+    }, [currentUserDisplayName]);
+
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             if (settingsRef.current && !settingsRef.current.contains(event.target as Node)) {
@@ -136,61 +149,168 @@ export const useSidebar = () => {
             alert("Không kết nối được máy chủ.");
         }
     };
-    const createRoom = () => {
-        const roomName = searchKeyword.trim();
-        if (!roomName || isCreatingRoom) {
+
+    const openCreateRoomModal = useCallback(() => {
+        setNewRoomName("");
+        setCreateRoomError(null);
+        setIsCreateRoomModalOpen(true);
+    }, []);
+
+    const closeCreateRoomModal = useCallback(() => {
+        if (isCreatingRoom) return;
+        setIsCreateRoomModalOpen(false);
+        setCreateRoomError(null);
+        setNewRoomName("");
+    }, [isCreatingRoom]);
+
+    const updateNewRoomName = useCallback((value: string) => {
+        setNewRoomName(value);
+        setCreateRoomError(null);
+    }, []);
+
+    const submitCreateRoom = useCallback(
+        (overrideName?: string) => {
+            const roomName = (overrideName ?? newRoomName).trim();
             if (!roomName) {
-                alert("Vui lòng nhập tên phòng vào ô tìm kiếm trước.");
+                setCreateRoomError("Vui lòng nhập tên phòng chat.");
+                return;
             }
-            return;
-        }
+            if (isCreatingRoom) return;
 
-        setIsCreatingRoom(true);
+            setCreateRoomError(null);
+            setIsCreatingRoom(true);
 
-        const handleCreateRoomResponse = (response: any) => {
-            const payload = response?.data?.event ? response.data : response;
-            if (payload?.event !== "CREATE_ROOM") return;
+            let timeoutId: number | undefined;
 
-            websocketService.off("CREATE_ROOM", handleCreateRoomResponse);
-            setIsCreatingRoom(false);
-
-            if (payload?.status === "success") {
-                const createdName = payload?.data?.name || roomName;
-                const createConv: Conversation ={
-                    name: createdName,
-                    type:1,
-                    actionTime: new Date().toISOString(),
-                    unreadCount: 0,
-                };
-                dispatch(addConversation(createConv));
-                dispatch(selectConversation(createdName));
-                dispatch(setSelectedConversation(createConv));
-                dispatch(setSearchKeyword(""));
-            } else {
-                alert(payload?.mes || "Không thể tạo phòng (phòng đã tồn tại hoặc lỗi).");
-            }
-        };
-
-        websocketService.on("CREATE_ROOM", handleCreateRoomResponse);
-
-        const sent = websocketService.send("CREATE_ROOM", {name: roomName});
-        if (!sent) {
-            websocketService.off("CREATE_ROOM", handleCreateRoomResponse);
-            setIsCreatingRoom(false);
-            alert("Không thể kết nối máy chủ WebSocket.");
-            return;
-        }
-
-        window.setTimeout(() => {
-            websocketService.off("CREATE_ROOM", handleCreateRoomResponse);
-            setIsCreatingRoom((prev) => {
-                if (prev) {
-                    alert("Hết thời gian chờ phản hồi từ máy chủ.");
+            const cleanup = () => {
+                websocketService.off("CREATE_ROOM", handleCreateRoomResponse);
+                if (timeoutId !== undefined) {
+                    window.clearTimeout(timeoutId);
                 }
-                return false;
-            });
-        }, 10000);
-    };
+                setIsCreatingRoom(false);
+            };
+
+            const handleCreateRoomResponse = (response: any) => {
+                const payload = response?.data?.event ? response.data : response;
+                if (payload?.event !== "CREATE_ROOM") return;
+
+                cleanup();
+
+                if (payload?.status === "success") {
+                    const createdName = payload?.data?.name || roomName;
+                    const createConv: Conversation = {
+                        name: createdName,
+                        type: 1,
+                        actionTime: new Date().toISOString(),
+                        unreadCount: 0,
+                    };
+                    dispatch(addConversation(createConv));
+                    dispatch(selectConversation(createdName));
+                    dispatch(setSelectedConversation(createConv));
+                    setIsCreateRoomModalOpen(false);
+                    setNewRoomName("");
+                } else {
+                    setCreateRoomError(
+                        payload?.mes || "Room Exist or Error",
+                    );
+                }
+            };
+
+            websocketService.on("CREATE_ROOM", handleCreateRoomResponse);
+
+            const sent = websocketService.send("CREATE_ROOM", {name: roomName});
+            if (!sent) {
+                cleanup();
+                setCreateRoomError("Không thể kết nối máy chủ WebSocket.");
+                return;
+            }
+
+            timeoutId = window.setTimeout(() => {
+                cleanup();
+                setCreateRoomError("Hết thời gian chờ phản hồi từ máy chủ.");
+            }, 10000);
+        },
+        [dispatch, isCreatingRoom, newRoomName],
+    );
+
+    const openJoinRoomModal = useCallback(() => {
+        setJoinRoomName("");
+        setJoinRoomError(null);
+        setIsJoinRoomModalOpen(true);
+    }, []);
+
+    const closeJoinRoomModal = useCallback(() => {
+        if (isJoiningRoom) return;
+        setIsJoinRoomModalOpen(false);
+        setJoinRoomError(null);
+        setJoinRoomName("");
+    }, [isJoiningRoom]);
+
+    const updateJoinRoomName = useCallback((value: string) => {
+        setJoinRoomName(value);
+        setJoinRoomError(null);
+    }, []);
+
+    const submitJoinRoom = useCallback(
+        (overrideName?: string) => {
+            const roomName = (overrideName ?? joinRoomName).trim(); 
+            if(!roomName) {
+                setJoinRoomError("Vui lòng nhập tên phòng chat.");
+                return;
+            }
+            if(isJoiningRoom) return;
+
+            setJoinRoomError(null);
+            setIsJoiningRoom(true);
+
+            let timeoutId: number | undefined;
+
+            const cleanup = () => {
+                websocketService.off("JOIN_ROOM", handleJoinRoomResponse);
+                if (timeoutId !== undefined) {
+                    window.clearTimeout(timeoutId);
+                }
+                setIsJoiningRoom(false);
+            };
+
+            const handleJoinRoomResponse = (response: any) => {
+                const payload = response?.data?.event ? response.data : response;
+                if (payload?.event !== "JOIN_ROOM") return;
+                cleanup();
+
+                if (payload?.status === "success") {
+                    const joinedName = payload?.data?.name || roomName;
+                    const joinConv: Conversation = {
+                        name: joinedName,
+                        type: 1,
+                        actionTime: new Date().toISOString(),
+                        unreadCount: 0,
+                    };
+                    dispatch(addConversation(joinConv));
+                    dispatch(selectConversation(joinedName));
+                    dispatch(setSelectedConversation(joinConv));
+                    setIsJoinRoomModalOpen(false);
+                    setJoinRoomName("");
+                } else {
+                    setJoinRoomError(
+                        payload?.mes || "Room Not Exist or Error");
+                }
+            };
+
+            websocketService.on("JOIN_ROOM", handleJoinRoomResponse);
+
+            const sent = websocketService.send("JOIN_ROOM", {name: roomName});  
+            if(!sent) {
+                cleanup();
+                setJoinRoomError("Không thể kết nối máy chủ WebSocket.");
+                return;
+            }
+            timeoutId = window.setTimeout(() => {
+                cleanup();
+                setJoinRoomError("Hết thời gian chờ phản hồi từ máy chủ.");
+            }, 10000);
+        },[dispatch, isJoiningRoom, joinRoomName],);
+
     return {
         activeTab,
         activeConversationId,
@@ -203,7 +323,22 @@ export const useSidebar = () => {
         currentLanguage: i18n.language,
         isSettingsOpen,
         settingsRef,
-        createRoom,
+        isCreateRoomModalOpen,
+        newRoomName,
+        createRoomError,
+        isCreatingRoom,
+        openCreateRoomModal,
+        closeCreateRoomModal,
+        updateNewRoomName,
+        submitCreateRoom,
+        isJoinRoomModalOpen,
+        joinRoomName,
+        joinRoomError,
+        isJoiningRoom,
+        openJoinRoomModal,
+        closeJoinRoomModal,
+        updateJoinRoomName,
+        submitJoinRoom,
         selectTab: (tab: TabType) => dispatch(setActiveTab(tab)),
         selectConversation: handleSelectConversation,
         updateSearchKeyword: (keyword: string) =>
@@ -212,6 +347,9 @@ export const useSidebar = () => {
         toggleSettings: () => setIsSettingsOpen((prev) => !prev),
         toggleTheme,
         toggleLanguage,
-        handleLogout
+        handleLogout,
+        currentUserName,
+        currentUserDisplayName,
+        currentUserInitials,
     };
 };

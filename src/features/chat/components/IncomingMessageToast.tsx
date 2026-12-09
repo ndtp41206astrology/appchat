@@ -26,10 +26,10 @@ export const IncomingMessageToast = ({
     <div
       role="status"
       aria-live="polite"
-      className="fixed right-4 bottom-4 z-[100] flex w-[min(24rem,calc(100vw-2rem))] items-start gap-3 rounded-2xl border p-4 shadow-xl"
+      className="fixed right-4 bottom-4 z-[100] flex w-[min(24rem,calc(100vw-2rem))] items-start gap-3 rounded-2xl border-[5px] p-4 shadow-xl"
       style={{
         backgroundColor: "var(--card-bg)",
-        borderColor: "var(--border)",
+        borderColor: "var(--accent-border)",
         color: "var(--text)",
       }}
     >

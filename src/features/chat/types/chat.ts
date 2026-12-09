@@ -159,6 +159,7 @@ export interface ChatInfoSidebarProps {
   onUnblockUser?: (username: string) => Promise<boolean>;
   onSearchClick?: () => void;
   onPreviewImage?: (item: ChatSharedItem) => void;
+  onLeaveRoom?: (targetId: string) => void;
 }
 export interface ChatInfoSearchProps {
   messages: ChatMessage[];
@@ -181,4 +182,10 @@ export interface PendingCheck {
   id: number;
   username: string;
   timer: ReturnType<typeof setTimeout>;
+}
+export interface IncomingChatNotification {
+  id: string;
+  conversationName: string;
+  senderName: string;
+  preview: string;
 }

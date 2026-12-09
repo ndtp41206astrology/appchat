@@ -14,6 +14,7 @@ interface ContactState {
   selectedConversation: Conversation | null;
   isLoading: boolean;
   blockedUsers: string[];
+  blockedBy: string[];
 }
 
 const initialState: ContactState = {
@@ -23,6 +24,7 @@ const initialState: ContactState = {
   selectedConversation: null,
   isLoading: false,
   blockedUsers: [],
+  blockedBy: [],
 };
 
 export interface SyncConversationActivityPayload {
@@ -30,6 +32,7 @@ export interface SyncConversationActivityPayload {
   currentUsername: string;
   activeConversationName?: string | null;
   fallbackKey?: string;
+  silent?:boolean;
 }
 
 const parseActionTime = (value?: string): number => {
@@ -120,9 +123,7 @@ export const contactSlice = createSlice({
         return {
           ...item,
           actionTime: useLocal ? local.actionTime : item.actionTime,
-          lastMessage: useLocal
-            ? local.lastMessage || item.lastMessage
-            : item.lastMessage || local.lastMessage,
+          lastMessage: item.lastMessage || local.lastMessage,
           unreadCount:
             item.name === selectedName
               ? 0
@@ -130,7 +131,7 @@ export const contactSlice = createSlice({
         };
       });
 
-      // giữ lại hội thoại được lưu trên local 
+      // giữ lại hội thoại được lưu trên local
       for (const local of prevConversations) {
         if (!merged.some((m) => m.name === local.name)) {
           merged.push(local);
@@ -154,12 +155,8 @@ export const contactSlice = createSlice({
       state,
       action: PayloadAction<SyncConversationActivityPayload>,
     ) => {
-      const {
-        message,
-        currentUsername,
-        activeConversationName,
-        fallbackKey,
-      } = action.payload;
+      const { message, currentUsername, activeConversationName, fallbackKey } =
+        action.payload;
 
       const targetName = resolveTargetConversationName(
         message,
@@ -202,9 +199,8 @@ export const contactSlice = createSlice({
         ...current,
         type: message.type ?? current.type,
         actionTime: isNewerOrEqual ? nextTime : current.actionTime,
-        lastMessage: isNewerOrEqual
-          ? nextPreview || current.lastMessage
-          : current.lastMessage,
+        lastMessage: nextPreview
+          ? isNewerOrEqual || !current.lastMessage ? nextPreview : current.lastMessage : current.lastMessage,
         unreadCount: isMine || isOpened ? 0 : (current.unreadCount ?? 0) + 1,
       };
 
@@ -242,6 +238,17 @@ export const contactSlice = createSlice({
     setBlockedUsers: (state, action: PayloadAction<string[]>) => {
       state.blockedUsers = action.payload;
     },
+    setBlockedBy: (
+      state,
+      action: PayloadAction<{ username: string; blocked: boolean }>,
+    ) => {
+      const { username, blocked } = action.payload;
+      const rest = state.blockedBy.filter(
+        (u) =>
+          u.localeCompare(username, undefined, { sensitivity: "accent" }) !== 0,
+      );
+      state.blockedBy = blocked ? [...rest, username] : rest;
+    },
   },
   extraReducers: (builder) => {
     builder.addCase(logoutSuccess, () => initialState);
@@ -258,6 +265,7 @@ export const {
   setSelectedConversation,
   setIsLoading,
   setBlockedUsers,
+  setBlockedBy,
 } = contactSlice.actions;
 
 export default contactSlice.reducer;
