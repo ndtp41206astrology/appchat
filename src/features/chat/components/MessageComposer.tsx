@@ -13,11 +13,15 @@ export const MessageComposer = ({ onSendMessage, replyTarget, onCancelReply }: M
     documents,
     replyTarget: activeReplyTarget,
     onCancelReply: cancelReply,
+    isStickerOpen,
     imageInputRef,
     documentInputRef,
     cannotSend,
     openImagePicker,
     openDocumentPicker,
+    toggleStickerPicker,
+    closeStickerPicker,
+    handleSelectSticker,
     handleDraftChange,
     handleSubmit,
     handleImagesSelected,
@@ -51,11 +55,18 @@ export const MessageComposer = ({ onSendMessage, replyTarget, onCancelReply }: M
         </div>
       )}
 
+    <div className="composer-shell relative">
       <AttachmentPreview
-          images={images}
-          documents={documents}
-          removeImage={removeImage}
-          removeDocument={removeDocument}
+        images={images}
+        documents={documents}
+        removeImage={removeImage}
+        removeDocument={removeDocument}
+      />
+
+      <StickerPicker
+        isOpen={isStickerOpen}
+        onClose={closeStickerPicker}
+        onSelectSticker={handleSelectSticker}
       />
 
       {selectionError ? (
@@ -63,7 +74,12 @@ export const MessageComposer = ({ onSendMessage, replyTarget, onCancelReply }: M
           {selectionError}
         </p>
       ) : null}
-      {sendError ? <p className="attachment-error" role="alert">{sendError}</p> : null}
+      {sendError ? (
+        <p className="attachment-error" role="alert">
+          {sendError}
+        </p>
+      ) : null}
+
       <form className="message-composer" onSubmit={handleSubmit}>
         <input
           ref={imageInputRef}
@@ -79,7 +95,7 @@ export const MessageComposer = ({ onSendMessage, replyTarget, onCancelReply }: M
           ref={documentInputRef}
           className="attachment-file-input"
           type="file"
-          accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain"
+          accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain"
           multiple
           onChange={handleDocumentsSelected}
           tabIndex={-1}
@@ -103,9 +119,19 @@ export const MessageComposer = ({ onSendMessage, replyTarget, onCancelReply }: M
         >
           <Paperclip size={17} />
         </button>
+        <button
+          type="button"
+          data-sticker-toggle="true"
+          className="attach-button"
+          aria-label="Chọn sticker"
+          title="Chọn sticker"
+          onClick={toggleStickerPicker}
+        >
+          <Smile size={18} />
+        </button>
         <input
           value={draft}
-          onChange={  handleDraftChange }
+          onChange={handleDraftChange}
           placeholder={t("chat.message_placeholder")}
           aria-label={t("chat.message_label")}
         />

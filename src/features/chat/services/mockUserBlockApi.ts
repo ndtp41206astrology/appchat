@@ -1,4 +1,5 @@
-const STORAGE_KEY = "appchat:blocked-users:v1";
+const STORAGE_KEY = (ownerUsername: string) =>
+  `appchat:blocked-users:v1:${ownerUsername}`;
 
 export type BlockApiErrorCode =
   | "username_required"
@@ -16,33 +17,53 @@ const normalizeUsername = (username: string) => username.trim();
 const sameUsername = (left: string, right: string) =>
   left.localeCompare(right, undefined, { sensitivity: "accent" }) === 0;
 
-const readBlockedUsers = (): string[] => {
+const readBlockedUsers = (ownerUsername: string): string[] => {
+  if (!ownerUsername.trim()) return [];
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
+    const saved = localStorage.getItem(STORAGE_KEY(ownerUsername));
     if (!saved) return [];
     const parsed: unknown = JSON.parse(saved);
     if (!Array.isArray(parsed)) return [];
-    return [...new Set(parsed.filter((value): value is string => typeof value === "string" && value.trim().length > 0))];
+    return [
+      ...new Set(
+        parsed.filter(
+          (value): value is string =>
+            typeof value === "string" && value.trim().length > 0,
+        ),
+      ),
+    ];
   } catch {
     return [];
   }
 };
 
-const writeBlockedUsers = (usernames: string[]): boolean => {
+const writeBlockedUsers = (
+  ownerUsername: string,
+  usernames: string[],
+): boolean => {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(usernames));
+    localStorage.setItem(STORAGE_KEY(ownerUsername), JSON.stringify(usernames));
     return true;
   } catch {
     return false;
   }
 };
 
-export const getBlockedUsersMock = async (): Promise<string[]> =>
-  readBlockedUsers();
+export const getBlockedUsersMock = async (
+  ownerUsername: string,
+): Promise<string[]> => readBlockedUsers(ownerUsername);
 
-export const isUserBlockedMock = async (username: string): Promise<boolean> => {
+export const isUserBlockedMock = async (
+  ownerUsername: string,
+  username: string,
+): Promise<boolean> => {
   const normalized = normalizeUsername(username);
-  return normalized.length > 0 && readBlockedUsers().some((item) => sameUsername(item, normalized));
+  return (
+    normalized.length > 0 &&
+    readBlockedUsers(ownerUsername).some((item) =>
+      sameUsername(item, normalized),
+    )
+  );
 };
 
 export const blockUserMock = async (
@@ -59,13 +80,13 @@ export const blockUserMock = async (
     return { success: false, error: "user_not_found" };
   }
 
-  const current = readBlockedUsers();
+  const current = readBlockedUsers(currentUsername);
   if (current.some((item) => sameUsername(item, normalized))) {
     return { success: false, error: "already_blocked" };
   }
 
   const next = [...current, normalized];
-  if (!writeBlockedUsers(next)) {
+  if (!writeBlockedUsers(currentUsername, next)) {
     return { success: false, error: "storage_unavailable" };
   }
   return { success: true, data: next };
@@ -73,17 +94,18 @@ export const blockUserMock = async (
 
 export const unblockUserMock = async (
   username: string,
+  ownerUsername: string,
 ): Promise<MockBlockApiResult<string[]>> => {
   const normalized = normalizeUsername(username);
   if (!normalized) return { success: false, error: "username_required" };
 
-  const current = readBlockedUsers();
+  const current = readBlockedUsers(ownerUsername);
   if (!current.some((item) => sameUsername(item, normalized))) {
     return { success: false, error: "not_blocked" };
   }
 
   const next = current.filter((item) => !sameUsername(item, normalized));
-  if (!writeBlockedUsers(next)) {
+  if (!writeBlockedUsers(ownerUsername, next)) {
     return { success: false, error: "storage_unavailable" };
   }
   return { success: true, data: next };

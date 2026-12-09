@@ -181,3 +181,9 @@ export interface PendingCheck {
   username: string;
   timer: ReturnType<typeof setTimeout>;
 }
+export interface IncomingChatNotification {
+  id: string;
+  conversationName: string;
+  senderName: string;
+  preview: string;
+}

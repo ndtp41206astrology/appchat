@@ -16,6 +16,20 @@ const normalizeReplyReference = (value: unknown): MessageReference | undefined =
     };
 };
 
+const normalizeCreateAt = (rawCreateAt: unknown): string => {
+    if (typeof rawCreateAt !== "string" || !rawCreateAt.trim()) {
+        return new Date().toISOString();
+    }
+
+    const isoLike = rawCreateAt.trim().replace(" ", "T");
+    //check xem đã có tt về múi giờ hay chưa, nếu có thì giữ nguyên, k thì gắn Z ở cuối
+    if (/(Z|[+-]\d{2}:?\d{2})$/i.test(isoLike)) {
+        return isoLike;
+    }
+
+    return `${isoLike}Z`;
+};
+
 export const normalizeIncomingMessage = (
     value: unknown,
 ): ChatMessage | null => {
@@ -40,17 +54,14 @@ export const normalizeIncomingMessage = (
     } else {
         return null;
     }
-
+    //nếu k có ID thì tự tạo ra UUID tạm thời
     const id =
         (typeof raw.id === "number" && raw.id > 0) ||
         (typeof raw.id === "string" && raw.id !== "0" && raw.id.trim() !== "")
             ? raw.id
             : crypto.randomUUID();
 
-    const createAt =
-        typeof raw.createAt === "string"
-            ? raw.createAt.replace(" ", "T")
-            : new Date().toISOString();
+    const createAt = normalizeCreateAt(raw.createAt);
 
     let mes = typeof raw.mes === "string" ? raw.mes : "";
 

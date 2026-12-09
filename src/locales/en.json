@@ -124,7 +124,8 @@
     "block_error_user_not_found": "This user was not found in your conversations.",
     "block_error_already_blocked": "This user is already blocked.",
     "block_error_not_blocked": "This user is not currently blocked.",
-    "block_error_storage_unavailable": "Could not save the block status on this device."
+    "block_error_storage_unavailable": "Could not save the block status on this device.",
+    "blocked_by_error": "You can't send messages to this user."
   },
   "create_room": {
     "title": "Create New Room",

@@ -34,11 +34,21 @@ type HistoryPayload = {
 };
 
 function mergeMessages(history: ChatMessage[], cached: ChatMessage[]) {
-    const byId = new Map<string, ChatMessage>();
+    const merged: ChatMessage[] = [];
 
-    for (const message of cached) {
-        byId.set(String(message.id), message);
-    }
+    for (const message of [...cached, ...history]) {
+        const existingIndex = merged.findIndex((item) =>
+            isDuplicateMessage(item, message),
+        );
+
+        if (existingIndex === -1) {
+            merged.push(message);
+        } else {
+            const existing = merged[existingIndex];
+            const existingIsOptimistic =
+                typeof existing.id === "number" && existing.id < 0;
+            const incomingIsOptimistic =
+                typeof message.id === "number" && message.id < 0;
 
     for (const message of history) {
         const previous = byId.get(String(message.id));
@@ -49,11 +59,36 @@ function mergeMessages(history: ChatMessage[], cached: ChatMessage[]) {
             forwardedFrom: message.forwardedFrom ?? previous?.forwardedFrom,
             reactions: message.reactions ?? previous?.reactions,
         });
+            if (existingIsOptimistic && !incomingIsOptimistic) {
+                merged[existingIndex] = message;
+            }
+        }
     }
 
-    return [...byId.values()].sort(
+    return merged.sort(
         (a, b) => Date.parse(a.createAt) - Date.parse(b.createAt),
     );
+}
+
+function isDuplicateMessage (a: ChatMessage, b: ChatMessage): boolean { // kiểm tra nếu như có 2 tin nhắn trùng nhau
+    if (String(a.id)===String(b.id)) return true;
+
+    const sameContent =
+        a.name === b.name &&
+        a.to === b.to &&
+        a.type === b.type &&
+        a.mes.trim() === b.mes.trim() &&
+        JSON.stringify(a.attachments ?? []) === JSON.stringify(b.attachments ?? []);
+
+    if (!sameContent) return false;
+
+    const timeA = Date.parse(a.createAt);
+    const timeB = Date.parse(b.createAt);
+    if (!Number.isNaN(timeA) && !Number.isNaN(timeB)) {
+        return Math.abs(timeA - timeB) < 5_000;
+    }
+
+    return a.createAt === b.createAt;
 }
 
 export const chatSlice = createSlice({
@@ -87,10 +122,15 @@ export const chatSlice = createSlice({
         ) {
             const {key, message} = action.payload;
             const messages = (state.messagesByConversation[key] ??= []);
+            
+            const existingIndex = messages.findIndex((item)=> isDuplicateMessage(item,message),);
 
-            if (messages.some((item) => String(item.id) === String(message.id))) {
+            if (existingIndex !== -1) {
+                if (typeof messages[existingIndex].id === "number" && messages[existingIndex].id < 0) {
+                messages[existingIndex] = message;
+                }
                 return;
-            }
+  }
 
             messages.push(message);
         },
