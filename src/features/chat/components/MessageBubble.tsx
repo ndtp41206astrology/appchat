@@ -113,7 +113,7 @@ export const MessageBubble = ({
   return (
     <article className={`message-row ${isMine ? "message-row-mine" : ""}`}>
       <div
-        className={`message-content ${isMine ? "message-content-mine" : ""}`}
+        className={`message-content w-fit ${isMine ? "message-content-mine" : ""}`}
       >
         {conversationType === 1 && !isMine ? (
           <span className="message-sender">{message.name}</span>
@@ -160,7 +160,7 @@ export const MessageBubble = ({
                   </span>
                 ) : (
                   <button
-                    className="message-image-button"
+                    className="message-image-button w-fit max-w-full !p-0 overflow-hidden bg-transparent"
                     type="button"
                     key={key}
                     onClick={() => setExpandedImage(attachment)}
@@ -169,6 +169,7 @@ export const MessageBubble = ({
                     <img
                       src={attachment.url}
                       alt={attachment.name}
+                      className="block w-auto max-w-[min(100%,320px)] max-h-[260px] h-auto object-contain"
                       onError={() =>
                         setFailedImages((current) => ({
                           ...current,

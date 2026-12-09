@@ -1,4 +1,5 @@
 import type { FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 
 interface JoinRoomModalProps {
   isOpen: boolean;
@@ -19,6 +20,8 @@ export function JoinRoomModal({
   onClose,
   onSubmit,
 }: JoinRoomModalProps) {
+  const { t } = useTranslation();
+
   if (!isOpen) return null;
 
   const handleFormSubmit = (e: FormEvent) => {
@@ -45,10 +48,10 @@ export function JoinRoomModal({
           style={{ color: "var(--text-h)" }}
           className="text-base font-semibold"
         >
-          Tham gia phòng chat
+          {t("join_room.title")}
         </h3>
         <p className="mt-1 text-xs">
-          Nhập tên phòng đã tồn tại trên hệ thống để tham gia.
+          {t("join_room.description")}
         </p>
 
         <form onSubmit={handleFormSubmit} className="mt-4 space-y-3">
@@ -57,7 +60,7 @@ export function JoinRoomModal({
             autoFocus
             value={roomName}
             onChange={(e) => onChangeRoomName(e.target.value)}
-            placeholder="Ví dụ: ABC..."
+            placeholder={t("join_room.name_placeholder")}
             disabled={isSubmitting}
             style={{
               backgroundColor: "var(--bg)",
@@ -85,7 +88,7 @@ export function JoinRoomModal({
               }}
               className="rounded-lg border px-3.5 py-2 text-sm font-medium transition-opacity hover:opacity-85 disabled:opacity-50"
             >
-              Hủy
+              {t("join_room.cancel")}
             </button>
             <button
               type="submit"
@@ -96,7 +99,7 @@ export function JoinRoomModal({
               }}
               className="rounded-lg px-4 py-2 text-sm font-medium transition-opacity hover:opacity-90 disabled:opacity-50"
             >
-              {isSubmitting ? "Đang tham gia..." : "Tham gia"}
+              {isSubmitting ? t("join_room.joining") : t("join_room.submit")}
             </button>
           </div>
         </form>

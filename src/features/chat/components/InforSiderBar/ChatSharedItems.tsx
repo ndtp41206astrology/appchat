@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { ChatSharedItem } from "../../types/chat.ts";
 
 interface ChatSharedItemsProps {
@@ -12,6 +13,7 @@ export const ChatSharedItems = ({
   fileItems,
   onPreviewImage,
 }: ChatSharedItemsProps) => {
+  const { t } = useTranslation();
   const [viewAllMode, setViewAllMode] = useState<"media" | "files" | null>(
     null,
   );
@@ -26,7 +28,7 @@ export const ChatSharedItems = ({
       >
         <div className="mb-2.5 flex items-center justify-between">
           <h4 className="text-xs font-semibold tracking-wide uppercase">
-            Shared Media
+            {t("chat.shared_media")}
           </h4>
           {mediaItems.length > 0 && (
             <button
@@ -35,14 +37,14 @@ export const ChatSharedItems = ({
               style={{ color: "var(--accent)" }}
               className="text-xs font-medium hover:underline"
             >
-              View All ({mediaItems.length})
+              {t("chat.view_all", { count: mediaItems.length })}
             </button>
           )}
         </div>
 
         {previewMedia.length === 0 ? (
           <p className="py-1 text-xs opacity-75">
-            Chưa có hình ảnh nào được chia sẻ.
+            {t("chat.no_shared_media")}
           </p>
         ) : (
           <div className="grid grid-cols-3 gap-1.5">
@@ -73,7 +75,7 @@ export const ChatSharedItems = ({
       >
         <div className="mb-2.5 flex items-center justify-between">
           <h4 className="text-xs font-semibold tracking-wide uppercase">
-            Shared Files
+            {t("chat.shared_files")}
           </h4>
           {fileItems.length > 0 && (
             <button
@@ -82,14 +84,14 @@ export const ChatSharedItems = ({
               style={{ color: "var(--accent)" }}
               className="text-xs font-medium hover:underline"
             >
-              View All ({fileItems.length})
+              {t("chat.view_all", { count: fileItems.length })}
             </button>
           )}
         </div>
 
         {previewFiles.length === 0 ? (
           <p className="py-1 text-xs opacity-75">
-            Chưa có tài liệu nào được chia sẻ.
+            {t("chat.no_shared_files")}
           </p>
         ) : (
           <ul className="space-y-2">
@@ -147,8 +149,8 @@ export const ChatSharedItems = ({
               className="text-sm font-semibold"
             >
               {viewAllMode === "media"
-                ? `All Media (${mediaItems.length})`
-                : `All Files (${fileItems.length})`}
+                ? t("chat.all_media", { count: mediaItems.length })
+                : t("chat.all_files", { count: fileItems.length })}
             </h4>
             <button
               type="button"
@@ -159,7 +161,7 @@ export const ChatSharedItems = ({
               }}
               className="rounded-lg px-2.5 py-1 text-xs font-medium transition hover:opacity-90"
             >
-              Back
+              {t("chat.back")}
             </button>
           </div>
 

@@ -1,6 +1,8 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import type { Conversation } from '../types/chat';
 import { useAppSelector } from '../../../store/hooks';
+import { formatConversationPreview } from '../hooks/useSidebar';
 
 interface ConversationItemProps {
     item: Conversation;
@@ -9,11 +11,18 @@ interface ConversationItemProps {
 }
 
 export const ConversationItem: React.FC<ConversationItemProps> = ({ item, isSelected, onSelect }) => {
-    const customNames = useAppSelector((state)=> state.contact.customNames);
+    const { t } = useTranslation();
+    const customNames = useAppSelector((state) => state.contact.customNames);
     const rawCustom = customNames?.[item.name];
-    const displayName = typeof rawCustom === "string" && rawCustom.trim().length > 0 ? rawCustom.trim() :item.name;
+    const displayName = typeof rawCustom === "string" && rawCustom.trim().length > 0 ? rawCustom.trim() : item.name;
     const unreadCount = item.unreadCount ?? 0;
     const hasUnread = unreadCount > 0 && !isSelected;
+
+    const previewText = formatConversationPreview(item.lastMessage ?? '', t);
+    const fallbackText =
+        item.type === 1
+            ? t('sidebar.public_room_fallback')
+            : t('sidebar.direct_chat_fallback');
 
     const getInitials = (name: string) => (name ? name.charAt(0).toUpperCase() : '');
 
@@ -92,12 +101,12 @@ export const ConversationItem: React.FC<ConversationItemProps> = ({ item, isSele
                         className={`text-xs truncate ${
                             hasUnread
                                 ? 'font-semibold text-[var(--text-h)]'
-                                : item.lastMessage
+                                : previewText
                                   ? 'text-[var(--text)]/90'
                                   : 'text-[var(--text)]/70 italic'
                         }`}
                     >
-                        {item.lastMessage || (item.type === 1 ? 'Phòng chat công khai' : 'Hội thoại cá nhân')}
+                        {previewText || fallbackText}
                     </p>
 
                     {hasUnread && (

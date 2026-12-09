@@ -1,4 +1,5 @@
 import { ArrowLeft } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { MessageSearch } from "../MessageSearch.tsx";
 import type { ChatInfoSearchProps } from "../../types/chat.ts";
 
@@ -7,9 +8,10 @@ export const ChatInfoSearch = ({
   query,
   onQueryChange,
   onBack,
-  onClose,
   onSelectSearchMessage,
 }: ChatInfoSearchProps) => {
+  const { t } = useTranslation();
+
   const keyword = query.trim().toLocaleLowerCase();
   const matchedMessages = keyword
     ? messages.filter((message) =>
@@ -21,13 +23,13 @@ export const ChatInfoSearch = ({
     <>
       <div
         style={{ borderColor: "var(--border)" }}
-        className="flex h-14 shrink-0 items-center justify-between border-b px-3"
+        className="flex h-14 shrink-0 items-center border-b px-3"
       >
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={onBack}
-            aria-label="Quay lại thông tin cuộc trò chuyện"
+            aria-label={t("chat.back_to_info")}
             style={{ color: "var(--text-h)" }}
             className="inline-flex h-8 w-8 items-center justify-center rounded-lg transition hover:bg-[var(--bg)]"
           >
@@ -37,19 +39,9 @@ export const ChatInfoSearch = ({
             style={{ color: "var(--text-h)" }}
             className="text-sm font-semibold"
           >
-            Tìm kiếm tin nhắn
+            {t("chat.search_messages_title")}
           </h2>
         </div>
-
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Đóng thông tin cuộc trò chuyện"
-          style={{ color: "var(--text)" }}
-          className="rounded-lg px-2 py-1 text-xs font-medium transition hover:opacity-80"
-        >
-          ✕
-        </button>
       </div>
 
       <div className="shrink-0 border-b border-[var(--border)] pb-2">
@@ -64,7 +56,7 @@ export const ChatInfoSearch = ({
       <div className="min-h-0 flex-1 overflow-y-auto p-3">
         {!keyword ? (
           <p className="py-8 text-center text-xs opacity-70">
-            Tìm kiếm tin nhắn.
+            {t("chat.search_messages_hint")}
           </p>
         ) : matchedMessages.length === 0 ? null : (
           <ul className="space-y-2">

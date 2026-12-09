@@ -1,4 +1,5 @@
 import type { FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 
 interface CreateRoomModalProps {
     isOpen: boolean;
@@ -19,6 +20,8 @@ export function CreateRoomModal({
     onClose,
     onSubmit,
 }: CreateRoomModalProps) {
+    const { t } = useTranslation();
+
     if (!isOpen) return null;
 
     const handleFormSubmit = (e: FormEvent) => {
@@ -45,10 +48,10 @@ export function CreateRoomModal({
                     style={{ color: "var(--text-h)" }}
                     className="text-base font-semibold"
                 >
-                    Tạo phòng chat mới
+                    {t("create_room.title")}
                 </h3>
                 <p className="mt-1 text-xs">
-                    Nhập tên phòng để tạo và tự động tham gia phòng.
+                    {t("create_room.description")}
                 </p>
 
                 <form onSubmit={handleFormSubmit} className="mt-4 space-y-3">
@@ -57,7 +60,7 @@ export function CreateRoomModal({
                         autoFocus
                         value={roomName}
                         onChange={(e) => onChangeRoomName(e.target.value)}
-                        placeholder="Ví dụ: ABC..."
+                        placeholder={t("create_room.name_placeholder")}
                         disabled={isSubmitting}
                         style={{
                             backgroundColor: "var(--bg)",
@@ -85,7 +88,7 @@ export function CreateRoomModal({
                             }}
                             className="rounded-lg border px-3.5 py-2 text-sm font-medium transition-opacity hover:opacity-85 disabled:opacity-50"
                         >
-                            Hủy
+                            {t("create_room.cancel")}
                         </button>
                         <button
                             type="submit"
@@ -96,7 +99,7 @@ export function CreateRoomModal({
                             }}
                             className="rounded-lg px-4 py-2 text-sm font-medium transition-opacity hover:opacity-90 disabled:opacity-50"
                         >
-                            {isSubmitting ? "Đang tạo..." : "Tạo phòng"}
+                            {isSubmitting ? t("create_room.creating") : t("create_room.submit")}
                         </button>
                     </div>
                 </form>

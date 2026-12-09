@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { stickerService, type StickerItem } from "..//../../services/stickers";
+import { useTranslation } from "react-i18next";
+import { stickerService, type StickerItem } from "../../../services/stickers";
 
 interface UseStickerPickerOptions {
   isOpen: boolean;
@@ -10,6 +11,7 @@ export const useStickerPicker = ({
   isOpen,
   onClose,
 }: UseStickerPickerOptions) => {
+  const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [stickers, setStickers] = useState<StickerItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -66,9 +68,7 @@ export const useStickerPicker = ({
         if (!cancelled) {
           setStickers([]);
           setError(
-            err instanceof Error
-              ? err.message
-              : "Không tải được danh sách sticker.",
+            err instanceof Error ? err.message : t("sticker.load_error"),
           );
         }
       } finally {
@@ -82,7 +82,7 @@ export const useStickerPicker = ({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [isOpen, query, reloadTick]);
+  }, [isOpen, query, reloadTick, t]);
 
   const retryLoad = () => setReloadTick((prev) => prev + 1);
 

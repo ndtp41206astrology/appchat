@@ -16,6 +16,18 @@ import {
 import type {ChatMessage, Conversation, TabType} from "../types/chat";
 import type {WsResponsePayload} from "../../../services/websocket/types.ts";
 
+export function formatConversationPreview (raw:string, t:(key:string)=>string,) {
+    if(!raw) return "";
+    if(raw.startsWith("[STICKER]")) {
+        return t("chat.preview_sticker");
+    }
+    const cleanedSystem = raw.replace(/^(?:\[SYSTEM\]\s*)+/i, "").trim();
+    if (cleanedSystem !== raw.trim()) {
+        return cleanedSystem;
+    }
+    return raw;
+}
+
 export const useSidebar = () => {
     const dispatch = useAppDispatch();
     const navigate = useNavigate();

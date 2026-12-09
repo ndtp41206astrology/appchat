@@ -82,16 +82,27 @@ export const ChatInfoSidebar = ({
     return null;
   }
 
+  const muteLabel = target.isMuted
+    ? isDirectChat
+      ? t("chat.unmute")
+      : t("chat.unmute_room")
+    : isDirectChat
+      ? t("chat.mute")
+      : t("chat.mute_room");
+
+  const searchLabel = isDirectChat
+    ? t("chat.search_in_chat")
+    : t("chat.search_in_room");
+
   return (
     <>
       <div
-        onClick={onClose}
         className="fixed inset-0 z-30 bg-black/40 backdrop-blur-[1px] lg:hidden"
         aria-hidden="true"
       />
 
       <aside
-        aria-label="Thông tin cuộc trò chuyện"
+        aria-label={t("chat.info_title")}
         style={{
           backgroundColor: "var(--card-bg)",
           borderColor: "var(--border)",
@@ -118,17 +129,8 @@ export const ChatInfoSidebar = ({
                 style={{ color: "var(--text-h)" }}
                 className="text-sm font-semibold"
               >
-                Thông tin cuộc trò chuyện
+                {t("chat.info_title")}
               </h2>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Đóng thông tin cuộc trò chuyện"
-                style={{ color: "var(--text)" }}
-                className="rounded-lg px-2 py-1 text-xs font-medium transition hover:opacity-80"
-              >
-                ✕
-              </button>
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto">
@@ -166,7 +168,9 @@ export const ChatInfoSidebar = ({
                           }
                         }}
                         placeholder={
-                          isDirectChat ? "Nhập biệt danh..." : "Nhập tên nhóm..."
+                          isDirectChat
+                            ? t("chat.nickname_placeholder")
+                            : t("chat.room_name_placeholder")
                         }
                         autoFocus
                         style={{
@@ -179,8 +183,8 @@ export const ChatInfoSidebar = ({
                       <button
                         type="button"
                         onClick={saveEditName}
-                        aria-label="Lưu tên"
-                        title="Lưu"
+                        aria-label={t("chat.save_name")}
+                        title={t("common.save")}
                         style={{
                           borderColor: "var(--border)",
                           backgroundColor: "var(--bg)",
@@ -192,8 +196,8 @@ export const ChatInfoSidebar = ({
                       <button
                         type="button"
                         onClick={cancelEditName}
-                        aria-label="Hủy"
-                        title="Hủy"
+                        aria-label={t("common.cancel")}
+                        title={t("common.cancel")}
                         style={{
                           borderColor: "var(--border)",
                           backgroundColor: "var(--bg)",
@@ -224,8 +228,16 @@ export const ChatInfoSidebar = ({
                     <button
                       type="button"
                       onClick={startEditName}
-                      aria-label={isDirectChat ? "Đặt biệt danh" : "Đổi tên nhóm"}
-                      title={isDirectChat ? "Đặt biệt danh" : "Đổi tên nhóm"}
+                      aria-label={
+                        isDirectChat
+                          ? t("chat.set_nickname")
+                          : t("chat.rename_room")
+                      }
+                      title={
+                        isDirectChat
+                          ? t("chat.set_nickname")
+                          : t("chat.rename_room")
+                      }
                       style={{ color: "var(--text)" }}
                       className="absolute right-0 shrink-0 rounded-md p-1 transition hover:bg-black/5 hover:opacity-100 dark:hover:bg-white/10"
                     >
@@ -240,24 +252,8 @@ export const ChatInfoSidebar = ({
                   <button
                     type="button"
                     onClick={() => onToggleMute?.(target.id)}
-                    aria-label={
-                      target.isMuted
-                        ? isDirectChat
-                          ? "Bật thông báo"
-                          : "Bật thông báo phòng"
-                        : isDirectChat
-                          ? "Tắt thông báo"
-                          : "Tắt thông báo phòng"
-                    }
-                    title={
-                      target.isMuted
-                        ? isDirectChat
-                          ? "Bật thông báo"
-                          : "Bật thông báo phòng"
-                        : isDirectChat
-                          ? "Tắt thông báo"
-                          : "Tắt thông báo phòng"
-                    }
+                    aria-label={muteLabel}
+                    title={muteLabel}
                     className="group flex flex-col items-center gap-1.5"
                   >
                     <span
@@ -286,7 +282,7 @@ export const ChatInfoSidebar = ({
                       }}
                       className="text-[11px] font-medium whitespace-nowrap"
                     >
-                      {target.isMuted ? "Unmute" : "Mute"}
+                      {target.isMuted ? t("chat.unmute") : t("chat.mute")}
                     </span>
                   </button>
 
@@ -345,16 +341,8 @@ export const ChatInfoSidebar = ({
                   <button
                     type="button"
                     onClick={handleOpenSearch}
-                    aria-label={
-                      isDirectChat
-                        ? "Tìm kiếm trong cuộc trò chuyện"
-                        : "Tìm kiếm trong phòng chat"
-                    }
-                    title={
-                      isDirectChat
-                        ? "Tìm kiếm trong cuộc trò chuyện"
-                        : "Tìm kiếm trong phòng chat"
-                    }
+                    aria-label={searchLabel}
+                    title={searchLabel}
                     className="group flex flex-col items-center gap-1.5"
                   >
                     <span
@@ -371,7 +359,7 @@ export const ChatInfoSidebar = ({
                       style={{ color: "var(--text)" }}
                       className="text-[11px] font-medium whitespace-nowrap"
                     >
-                      Search
+                      {t("chat.search")}
                     </span>
                   </button>
 
@@ -379,8 +367,8 @@ export const ChatInfoSidebar = ({
                     <button
                       type="button"
                       onClick={openLeaveConfirm}
-                      aria-label="Rời phòng"
-                      title="Rời phòng"
+                      aria-label={t("chat.leave_room")}
+                      title={t("chat.leave_room")}
                       className="group flex flex-col items-center gap-1.5"
                     >
                       <span
@@ -393,7 +381,7 @@ export const ChatInfoSidebar = ({
                         <LogOut className="h-4 w-4" aria-hidden="true" />
                       </span>
                       <span className="text-[11px] font-medium whitespace-nowrap text-rose-500 dark:text-rose-400">
-                        Rời phòng
+                        {t("chat.leave_room")}
                       </span>
                     </button>
                   )}
@@ -439,17 +427,10 @@ export const ChatInfoSidebar = ({
               style={{ color: "var(--text-h)" }}
               className="text-base font-semibold"
             >
-              Rời phòng chat
+              {t("chat.leave_room_title")}
             </h3>
             <p className="mt-1 text-xs leading-relaxed">
-              Bạn có chắc chắn muốn rời khỏi phòng{" "}
-              <span
-                style={{ color: "var(--text-h)" }}
-                className="font-semibold"
-              >
-                "{target.name}"
-              </span>{" "}
-              không?
+              {t("chat.leave_room_confirm", { name: target.name })}
             </p>
 
             {leaveError && (
@@ -470,7 +451,7 @@ export const ChatInfoSidebar = ({
                 }}
                 className="rounded-lg border px-3.5 py-2 text-sm font-medium transition-opacity hover:opacity-85 disabled:opacity-50"
               >
-                Hủy
+                {t("common.cancel")}
               </button>
               <button
                 type="button"
@@ -478,7 +459,7 @@ export const ChatInfoSidebar = ({
                 disabled={isLeavingRoom}
                 className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
               >
-                {isLeavingRoom ? "Đang rời..." : "Rời phòng"}
+                {isLeavingRoom ? t("chat.leaving_room") : t("chat.leave_room")}
               </button>
             </div>
           </div>
