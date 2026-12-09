@@ -7,8 +7,6 @@ import type { StickerItem } from "../../../services/stickers";
 
 export const useMessageComposer = (
   onSendMessage: MessageComposerProps["onSendMessage"],
-  replyTarget: MessageComposerProps["replyTarget"],
-  onCancelReply: MessageComposerProps["onCancelReply"],
 ) => {
   const { t } = useTranslation();
   const [draft, setDraft] = useState("");
@@ -78,7 +76,7 @@ export const useMessageComposer = (
     event.preventDefault();
     if (cannotSend) return;
 
-    const sent = onSendMessage(message, attachments, replyTarget);
+    const sent = onSendMessage(message, attachments);
 
     if (sent === false) {
       setSendError(t("chat.message_send_failed"));
@@ -97,8 +95,6 @@ export const useMessageComposer = (
     selectionError,
     images,
     documents,
-    replyTarget,
-    onCancelReply,
     isStickerOpen,
     imageInputRef,
     documentInputRef,

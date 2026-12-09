@@ -1,30 +1,26 @@
-import { useLayoutEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 type Theme = "light" | "dark";
 
 export const useTheme = () => {
   const [theme, setTheme] = useState<Theme>(() => {
-    try {
-      const savedTheme = localStorage.getItem("app-theme");
-      if (savedTheme === "light" || savedTheme === "dark") return savedTheme;
-    } catch {
-      // The system preference still gives a usable theme when storage is blocked.
-    }
+    const savedTheme = localStorage.getItem("app-theme") as Theme | null;
+    if (savedTheme) return savedTheme;
 
     return window.matchMedia("(prefers-color-scheme: dark)").matches
       ? "dark"
       : "light";
   });
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     const root = document.documentElement;
-    root.classList.toggle("dark", theme === "dark");
-    root.classList.toggle("light", theme === "light");
-    try {
-      localStorage.setItem("app-theme", theme);
-    } catch {
-      // Keep the current session usable if persistence is unavailable.
+    if (theme === "dark") {
+      root.classList.add("dark");
+    } else {
+      root.classList.remove("dark");
     }
+
+    localStorage.setItem("app-theme", theme);
   }, [theme]);
 
   const toggleTheme = () => {

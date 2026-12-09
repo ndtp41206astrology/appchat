@@ -1,20 +1,4 @@
-import type { ChatAttachment, ChatMessage, MessageReference } from "../types/chat.ts";
-
-const normalizeReplyReference = (value: unknown): MessageReference | undefined => {
-    if (!value || typeof value !== "object") return undefined;
-    const reference = value as Record<string, unknown>;
-    const validId = typeof reference.id === "string" || typeof reference.id === "number";
-    if (!validId || typeof reference.name !== "string" || typeof reference.mes !== "string") {
-        return undefined;
-    }
-    return {
-        id: reference.id as string | number,
-        ...(typeof reference.clientId === "string" ? { clientId: reference.clientId } : {}),
-        name: reference.name,
-        mes: reference.mes,
-        ...(Array.isArray(reference.attachments) ? { attachments: reference.attachments as ChatAttachment[] } : {}),
-    };
-};
+import type { ChatAttachment, ChatMessage } from "../types/chat.ts";
 
 const normalizeCreateAt = (rawCreateAt: unknown): string => {
     if (typeof rawCreateAt !== "string" || !rawCreateAt.trim()) {
@@ -68,22 +52,17 @@ export const normalizeIncomingMessage = (
     let attachments = Array.isArray(raw.attachments)
         ? (raw.attachments as ChatAttachment[])
         : undefined;
-    let replyTo = normalizeReplyReference(raw.replyTo);
-    let clientId = typeof raw.clientId === "string" ? raw.clientId : undefined;
 
     if (mes.trim().startsWith("{")) {
         try {
             const content = JSON.parse(mes);
 
-            if (typeof content?.text === "string" && (
-                Array.isArray(content?.attachments) ||
-                normalizeReplyReference(content?.replyTo) ||
-                typeof content?.clientId === "string"
-            )) {
+            if (
+                typeof content?.text === "string" &&
+                Array.isArray(content?.attachments)
+            ) {
                 mes = content.text;
-                attachments = Array.isArray(content.attachments) ? content.attachments : attachments;
-                replyTo = normalizeReplyReference(content.replyTo) ?? replyTo;
-                if (typeof content.clientId === "string") clientId = content.clientId;
+                attachments = content.attachments;
             }
         } catch {
         }
@@ -96,7 +75,5 @@ export const normalizeIncomingMessage = (
         createAt,
         type,
         attachments,
-        ...(clientId ? { clientId } : {}),
-        ...(replyTo ? { replyTo } : {}),
     };
 };

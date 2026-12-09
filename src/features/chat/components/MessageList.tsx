@@ -15,9 +15,6 @@ export const MessageList: React.FC<MessageListProps> = ({
   historyError,
   retryHistory,
   searchQuery = "",
-  onReply,
-  onForward,
-  onJumpToMessage,
 }) => {
   const { t } = useTranslation();
   const stackRef = useRef<HTMLDivElement>(null);
@@ -34,12 +31,6 @@ export const MessageList: React.FC<MessageListProps> = ({
         message.mes.toLocaleLowerCase().includes(searchQuery.trim().toLocaleLowerCase()),
       )
     : sortedMessages;
-  const jumpToMessage = (messageId: string | number) => {
-    const target = document.getElementById(`chat-message-${encodeURIComponent(String(messageId))}`);
-    if (target && viewportRef.current?.contains(target)) {
-      target.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-  };
 
   console.log("Tin nhắn hiển thị:", conversationId, messages);
   return (
@@ -78,10 +69,6 @@ export const MessageList: React.FC<MessageListProps> = ({
               currentUsername={currentUsername}
               conversationType={conversationType}
               searchQuery={searchQuery}
-              onReply={onReply}
-              onForward={onForward}
-              onJumpToMessage={onJumpToMessage ?? jumpToMessage}
-              replyTargetExists={filteredMessages.some((item) => String(item.id) === String(message.replyTo?.id))}
             />
           ))}
         </div>
