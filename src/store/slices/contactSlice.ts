@@ -58,9 +58,19 @@ export interface SyncConversationActivityPayload {
   silent?:boolean;
 }
 
-const parseActionTime = (value?: string): number => {
-  if (!value) return 0;
-  const ts = new Date(value.replace(" ", "T")).getTime();
+const parseActionTime = (value?: string | number): number => {
+  if (value === undefined || value === null || value === "") return 0;
+  if(typeof value === "number") return Number.isFinite(value) ? value:0;
+
+  const trimmed = value.trim();
+  if (/^\d+$/.test(trimmed)) {
+    const num = Number(trimmed);
+    return Number.isFinite(num) ? num: 0;
+  }
+  const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(trimmed)
+    ? trimmed.replace(" ", "T")
+    : trimmed;
+  const ts = new Date(normalized).getTime();
   return Number.isNaN(ts) ? 0 : ts;
 };
 
@@ -192,8 +202,9 @@ export const contactSlice = createSlice({
       const isOpened =
         activeConversationName === targetName ||
         state.selectedConversation?.name === targetName;
-
-      const nextTime = message.createAt || new Date().toISOString();
+      
+      const nowIso = new Date ().toISOString();
+      const nextTime = message.createAt || nowIso;
       const nextPreview = getMessagePreview(message);
       const idx = state.conversations.findIndex((c) => c.name === targetName);
 
@@ -215,15 +226,14 @@ export const contactSlice = createSlice({
       const current = state.conversations[idx];
       const currentTs = parseActionTime(current.actionTime);
       const nextTs = parseActionTime(nextTime);
-      const isNewerOrEqual =
-        nextTs === 0 || currentTs === 0 || nextTs >= currentTs;
+      const shouldBump = Boolean (nextPreview) || Boolean (message.createAt); //xác định xem có phải hoạt động tin nhắn mới thật hay k (đk có hiển thị k) 
+      const effectiveActionTime = shouldBump && nextTs < currentTs ? nowIso : nextTs >= currentTs || currentTs === 0? nextTime : current.actionTime; //ghi nhận tin nhắn nhận đến theo thời gian hiện tại của ng nhận, các th còn lại k đáp ứng đủ đk trên thì trả về tn gần đây nhất
 
       state.conversations[idx] = {
         ...current,
         type: message.type ?? current.type,
-        actionTime: isNewerOrEqual ? nextTime : current.actionTime,
-        lastMessage: nextPreview
-          ? isNewerOrEqual || !current.lastMessage ? nextPreview : current.lastMessage : current.lastMessage,
+        actionTime: effectiveActionTime,
+        lastMessage: nextPreview || current.lastMessage,
         unreadCount: isMine || isOpened ? 0 : (current.unreadCount ?? 0) + 1,
       };
 
