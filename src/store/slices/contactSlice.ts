@@ -60,16 +60,19 @@ export interface SyncConversationActivityPayload {
 
 const parseActionTime = (value?: string | number): number => {
   if (value === undefined || value === null || value === "") return 0;
-  if(typeof value === "number") return Number.isFinite(value) ? value:0;
+  if (typeof value === "number") return Number.isFinite(value) ? value : 0;
 
   const trimmed = value.trim();
   if (/^\d+$/.test(trimmed)) {
     const num = Number(trimmed);
-    return Number.isFinite(num) ? num: 0;
+    return Number.isFinite(num) ? num : 0;
   }
-  const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(trimmed)
-    ? trimmed.replace(" ", "T")
-    : trimmed;
+
+  const isoLike = trimmed.replace(" ", "T"); //đồng bộ với bên userlist, k bị lệch múi giờ
+  const normalized = /(Z|[+-]\d{2}:?\d{2})$/i.test(isoLike)
+    ? isoLike
+    : `${isoLike}Z`;
+
   const ts = new Date(normalized).getTime();
   return Number.isNaN(ts) ? 0 : ts;
 };
@@ -226,9 +229,12 @@ export const contactSlice = createSlice({
       const current = state.conversations[idx];
       const currentTs = parseActionTime(current.actionTime);
       const nextTs = parseActionTime(nextTime);
-      const shouldBump = Boolean (nextPreview) || Boolean (message.createAt); //xác định xem có phải hoạt động tin nhắn mới thật hay k (đk có hiển thị k) 
-      const effectiveActionTime = shouldBump && nextTs < currentTs ? nowIso : nextTs >= currentTs || currentTs === 0? nextTime : current.actionTime; //ghi nhận tin nhắn nhận đến theo thời gian hiện tại của ng nhận, các th còn lại k đáp ứng đủ đk trên thì trả về tn gần đây nhất
-
+      let effectiveActionTime = current.actionTime;
+        if (nextTs > 0 && (nextTs >= currentTs || currentTs === 0)) {
+          effectiveActionTime = nextTime;
+        } else if (!current.actionTime) {
+          effectiveActionTime = nextTime || nowIso;
+        }
       state.conversations[idx] = {
         ...current,
         type: message.type ?? current.type,
