@@ -1,10 +1,9 @@
-import { useMessageComposer } from "../hooks/useMessageComposer.ts";
-import type { MessageComposerProps } from "../types/chat.ts";
-import { AttachmentPreview } from "./AttachmentPreview.tsx";
-import { StickerPicker } from "./StickerPicker.tsx";
-import { ImagePlus, Paperclip, Smile } from "lucide-react";
+import {useMessageComposer} from "../hooks/useMessageComposer.ts";
+import type {MessageComposerProps} from "../types/chat.ts";
+import {AttachmentPreview} from "./AttachmentPreview.tsx";
+import {ImagePlus, Paperclip, X} from "lucide-react";
 
-export const MessageComposer = ({ onSendMessage }: MessageComposerProps) => {
+export const MessageComposer = ({ onSendMessage, replyTarget, onCancelReply }: MessageComposerProps) => {
   const {
     t,
     draft,
@@ -12,6 +11,8 @@ export const MessageComposer = ({ onSendMessage }: MessageComposerProps) => {
     selectionError,
     images,
     documents,
+    replyTarget: activeReplyTarget,
+    onCancelReply: cancelReply,
     isStickerOpen,
     imageInputRef,
     documentInputRef,
@@ -27,9 +28,33 @@ export const MessageComposer = ({ onSendMessage }: MessageComposerProps) => {
     handleDocumentsSelected,
     removeImage,
     removeDocument,
-  } = useMessageComposer(onSendMessage);
+  } = useMessageComposer(onSendMessage, replyTarget, onCancelReply);
 
   return (
+    <div className="composer-shell">
+
+      {activeReplyTarget && (
+        <div className="mx-3 mb-2 flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 sm:mx-7">
+          <span className="h-9 w-0.5 shrink-0 rounded-full bg-[var(--accent)]" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-semibold text-[var(--accent)]">
+              {t("chat.replying_to", { name: activeReplyTarget.name })}
+            </p>
+            <p className="mt-0.5 truncate text-xs text-[var(--text)]">
+              {activeReplyTarget.mes || (activeReplyTarget.attachments?.length ? t("chat.reply_attachment") : t("chat.reply_empty_original"))}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={cancelReply}
+            aria-label={t("chat.cancel_reply")}
+            className="grid size-8 shrink-0 place-items-center rounded-full text-[var(--text)] transition hover:bg-[var(--card-bg)] hover:text-[var(--accent)]"
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
     <div className="composer-shell relative">
       <AttachmentPreview
         images={images}

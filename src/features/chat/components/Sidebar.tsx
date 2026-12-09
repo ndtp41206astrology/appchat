@@ -29,7 +29,7 @@ export const Sidebar: React.FC = () => {
   } = useSidebar();
 
   return (
-    <aside className="w-full md:w-80 lg:w-96 bg-[var(--card-bg)] border-r border-[var(--border)] flex flex-col h-full select-none text-[var(--text)] transition-colors">
+    <aside className={`${activeConversationId ? "hidden" : "flex"} md:flex w-full md:w-80 lg:w-96 bg-[var(--card-bg)] border-r border-[var(--border)] flex-col h-full select-none text-[var(--text)] transition-colors`}>
       {/* Header Sidebar & Nút tạo phòng */}
       <div className="p-4 space-y-4 border-b border-[var(--border)]">
         <div className="flex items-center justify-between">
