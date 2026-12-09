@@ -1,3 +1,4 @@
+import { isValiUserName } from './../../../utils/validations';
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "../../../store/ index";
 import {
@@ -43,7 +44,10 @@ const deduplicateRoomMembers = (rawMembers: RoomMember[]): RoomMember[] => {
     if (!key || seen.has(key)) continue;
     seen.add(key);
     unique.push(
-    typeof member === "string" ? ({name: cleanName} as unknown as RoomMember) : {...member, name: cleanName},);
+      typeof member === "string"
+        ? ({ name: cleanName } as unknown as RoomMember)
+        : { ...member, name: cleanName },
+    );
   }
   return unique;
 };
@@ -73,6 +77,7 @@ export const useChat = () => {
   );
   const conversation = conversations[conversationIndex];
 
+  // key lưu tn 
   const activeKey = conversation
     ? `${conversation.type}-${conversation.name}`
     : null;
@@ -107,13 +112,12 @@ export const useChat = () => {
   const conversationType = conversation?.type;
   const historyEvent =
     conversationType === 1 ? "GET_ROOM_CHAT_MES" : "GET_PEOPLE_CHAT_MES";
-
   const pendingPage = useRef<{
     event: string;
     key: string;
     page: number;
     cancelled: boolean;
-  }>(null);
+  } | null>(null);
 
   const [historyError, setHistoryError] = useState("");
   const [sendError, setSendError] = useState("");
@@ -121,8 +125,7 @@ export const useChat = () => {
     useState<IncomingChatNotification | null>(null);
   const [retryCount, setRetryCount] = useState(0);
 
-
-    useEffect(() => {
+  useEffect(() => {
     setHistoryError("");
 
     const loadFirstPage = () => {
@@ -156,9 +159,11 @@ export const useChat = () => {
     };
 
     const handleHistoryResponse = (
+      
       res: WsResponsePayload<
         | ChatMessage[]
         | {
+            name?:string;
             chatData?: ChatMessage[];
             chatMess?: ChatMessage[];
             user?: RoomMember[];
@@ -169,13 +174,15 @@ export const useChat = () => {
       const request = pendingPage.current;
       if (!request || request.event !== res.event) return;
 
+      const resName = !Array.isArray(res.data) ? res.data?.name :undefined;
+      if(resName && !isSameUser(resName, conversationName ?? "")) return;
+
       pendingPage.current = null;
 
       if (request.cancelled) {
         loadFirstPage();
         return;
       }
-
       const rawMessages = Array.isArray(res.data)
         ? res.data
         : (res.data?.chatData ?? res.data?.chatMess);
@@ -187,6 +194,7 @@ export const useChat = () => {
         return;
       }
 
+      // cập nhật thành viên trong phòng chat
       if (res.event === "GET_ROOM_CHAT_MES" && !Array.isArray(res.data)) {
         const roomUsers = Array.isArray(res.data?.userList)
           ? res.data.userList
@@ -203,10 +211,8 @@ export const useChat = () => {
       }
 
       const history: ChatMessage[] = [];
-
       for (const item of rawMessages) {
         const message = normalizeIncomingMessage(item);
-
         if (message) {
           history.push(message);
         }
@@ -230,11 +236,14 @@ export const useChat = () => {
 
       if (request.page === 1) {
         dispatch(setMessages({ key: request.key, messages: visibleHistory }));
-        
+
+        // tìm tin nhắn mới nhất cua mỗi conversation
         const lastMessage = [...visibleHistory].sort(
-          (a, b) => (new Date(b.createAt) || 0).getTime()|| 0 - (new Date(a.createAt) || 0).getTime()||0,) [0];
-        
-        if(lastMessage && conversationName) {
+          (a, b) =>
+            (Date.parse(b.createAt) || 0) - (Date.parse(a.createAt) || 0),
+        )[0];
+
+        if (lastMessage && conversationName) {
           dispatch(
             syncConversationActivity({
               message: lastMessage,
@@ -244,7 +253,6 @@ export const useChat = () => {
             }),
           );
         }
-
       } else {
         dispatch(
           prependMessages({ key: request.key, messages: visibleHistory }),
@@ -268,14 +276,23 @@ export const useChat = () => {
       websocketService.off("GET_PEOPLE_CHAT_MES", handleHistoryResponse);
       websocketService.off("GET_ROOM_CHAT_MES", handleHistoryResponse);
     };
-  }, [activeKey, conversationName, conversationType, historyEvent, dispatch, retryCount]);
+  }, [
+    activeKey,
+    conversationName,
+    conversationType,
+    historyEvent,
+    currentUsername,
+    activeConversationId,
+    dispatch,
+    retryCount,
+  ]);
 
   useEffect(() => {
     if (!currentUsername) return;
 
     const handleIncomingMessage = (res: WsResponsePayload<unknown>) => {
       if (res.status === "error") {
-        if(skipNextSendErrorRef.current) {
+        if (skipNextSendErrorRef.current) {
           skipNextSendErrorRef.current = false;
           return;
         }
@@ -286,6 +303,7 @@ export const useChat = () => {
         );
         return;
       }
+
       if (res.status !== "success") return;
       const message = normalizeIncomingMessage(res.data);
       if (!message) return;
@@ -306,6 +324,7 @@ export const useChat = () => {
         return;
       }
 
+      // chặn tin nhắn
       if (
         message.type === 0 &&
         message.to === currentUsername &&
@@ -313,9 +332,7 @@ export const useChat = () => {
       ) {
         return;
       }
-
       let name: string;
-
       if (message.type === 1 || message.name === currentUsername) {
         name = message.to;
       } else if (message.to === currentUsername) {
@@ -344,7 +361,6 @@ export const useChat = () => {
           preview,
         });
       }
-
       const echoesOptimisticMessage =
         message.name === currentUsername &&
         cachedMessages.some(
@@ -360,10 +376,12 @@ export const useChat = () => {
             JSON.stringify(localMessage.attachments ?? []) ===
               JSON.stringify(message.attachments ?? []),
         );
+
       if (!echoesOptimisticMessage) {
         console.log("Nhận tin nhắn:", key, message);
         dispatch(appendMessage({ key, message }));
       }
+
       dispatch(
         syncConversationActivity({
           message,
@@ -378,6 +396,7 @@ export const useChat = () => {
     return () => websocketService.off("SEND_CHAT", handleIncomingMessage);
   }, [activeConversationId, currentUsername, dispatch]);
 
+  // cập nhật lại danh sách tv khi có ng rời/tham gia phòng
   useEffect(() => {
     if (!conversationName || !activeKey || conversationType !== 1) return;
 
@@ -408,6 +427,7 @@ export const useChat = () => {
         return;
       }
 
+      // Nếu event rời phòng không kèm danh sách thành viên mới thì gọi lại lịch sử/thông tin phòng trang 1
       if (!pendingPage.current) {
         websocketService.send("GET_ROOM_CHAT_MES", {
           name: conversationName,
@@ -454,18 +474,22 @@ export const useChat = () => {
       page: nextPage,
       cancelled: false,
     };
+
     const sent = websocketService.send(historyEvent, {
       name: conversationName,
       page: nextPage,
     });
+
     if (!sent) {
       pendingPage.current = null;
       setHistoryError("Chưa kết nối được với máy chủ.");
       return;
     }
+
     dispatch(setLoadingOlder(true));
   };
 
+  // nếu có lỗi thì tải lại 
   const retryHistory = () => {
     if (page > 0) {
       loadOlderMessages();
@@ -474,6 +498,7 @@ export const useChat = () => {
     }
   };
 
+  // Đánh dẫu đã đọc tin nhắn
   const handleSelectConversation = (name: string) => {
     const targetObj = conversations.find((c) => c.name === name) ?? null;
     dispatch(setSelectedConversation(targetObj));
@@ -482,8 +507,11 @@ export const useChat = () => {
   };
 
   const currentRoomMembers =
-    activeKey && conversation?.type === 1 && roomMembers[activeKey] ? deduplicateRoomMembers(roomMembers[activeKey]) : undefined;
+    activeKey && conversation?.type === 1 && roomMembers[activeKey]
+      ? deduplicateRoomMembers(roomMembers[activeKey])
+      : undefined;
 
+  // Gửi tin nhắn văn bản hoặc kèm file đính kèm, cập nhật optimistic UI ngay lập tức
   const handleSendMessage = (
     text: string,
     attachments: ChatAttachment[] = [],
@@ -503,7 +531,6 @@ export const useChat = () => {
     }
 
     let content = text;
-
     if (attachments.length > 0) {
       content = JSON.stringify({
         text: text,

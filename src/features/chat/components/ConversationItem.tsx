@@ -28,10 +28,17 @@ export const ConversationItem: React.FC<ConversationItemProps> = ({ item, isSele
 
     const formatTime = (time: string) => {
         if (!time) return '';
-        const formattedString = time.replace(' ', 'T');
-        const date = new Date(formattedString);
-        if (isNaN(date.getTime())) return time;
-        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+        const isoLike = time.trim().replace(' ', 'T');
+        const normalized = /(Z|[+-]\d{2}:?\d{2})$/i.test(isoLike)
+            ? isoLike
+            : `${isoLike}Z`;
+
+        const date = new Date(normalized);
+        if (Number.isNaN(date.getTime())) return '';
+
+        const hh = String(date.getHours()).padStart(2, '0'); // lấy time theo máy
+        const mm = String(date.getMinutes()).padStart(2, '0');
+        return `${hh}:${mm}`;
     };
 
     return (

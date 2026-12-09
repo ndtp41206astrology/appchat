@@ -184,6 +184,8 @@ export const useUserList = () => {
       if (cancelled || !currentInFlight || currentInFlight.event !== eventName) {
         return;
       }
+      const resName = !Array.isArray(res.data) ? (res.data as { name?: string })?.name : undefined;
+      if (resName && resName.toLowerCase() !== currentInFlight.name.toLowerCase()) return;
 
       const activeTarget = currentInFlight;
       window.clearTimeout(activeTarget.timeoutId);

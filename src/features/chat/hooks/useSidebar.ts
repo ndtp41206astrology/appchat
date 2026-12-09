@@ -46,6 +46,7 @@ export const useSidebar = () => {
     const settingsRef = useRef<HTMLDivElement>(null);
     const {activeTab, searchKeyword, conversations, isLoading} = useAppSelector((state) => state.contact);
     const {activeConversationId} = useAppSelector((state) => state.chat);
+    
     const currentUserName = useAppSelector((state) => state.auth.user?.username || '');
     const currentUserDisplayName = currentUserName.trim() || t('sidebar.settings');
     const currentUserInitials = useMemo(() => {
