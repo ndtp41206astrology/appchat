@@ -2,6 +2,9 @@ import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "../../../store/ index";
 import {
   appendMessage,
+  hydrateMessageMetadata,
+  setMessageMetadata,
+  setReplyTarget,
   prependMessages,
   selectConversation,
   setLoading,
@@ -18,6 +21,8 @@ import type {
   ChatAttachment,
   ChatMessage,
   IncomingChatNotification,
+  RoomMember,
+  MessageReference,
 } from "../types/chat";
 import { websocketService } from "../../../services/websocket/websocket";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -26,6 +31,12 @@ import { normalizeIncomingMessage } from "../utils/normalizeIncomingMessage.ts";
 import { BLOCK_CMD, isControlMessage } from "../utils/blockControl";
 import { isConversationMutedMock } from "../services/mockConversationMuteApi";
 import {encodeEmoji} from "../utils/emojiMessage.ts";
+
+import {
+  persistMessageMetadata,
+  persistReplyTarget,
+  readMessageMetadataStore,
+} from "../services/mockMessageMetadataStore";
 
 const EMPTY_MESSAGES: ChatMessage[] = [];
 
@@ -42,6 +53,8 @@ export const useChat = () => {
   const {
     activeConversationId,
     messagesByConversation,
+    replyTargetsByConversation,
+    messageMetadataByConversation,
     isLoading,
     isLoadingOlder,
     page,
@@ -61,9 +74,30 @@ export const useChat = () => {
     ? `${conversation.type}-${conversation.name}`
     : null;
 
-  const messages = activeKey
+  const storedMessages = activeKey
     ? (messagesByConversation[activeKey] ?? EMPTY_MESSAGES)
     : EMPTY_MESSAGES;
+
+  const replyTarget = activeKey ? replyTargetsByConversation[activeKey] ?? null : null;
+  const metadata = activeKey ? messageMetadataByConversation[activeKey] : undefined;
+  const messages = useMemo(() => {
+    if (!metadata) return storedMessages;
+    return storedMessages.map((message) => {
+      const saved = metadata[message.clientId ?? String(message.id)];
+      return saved ? { ...message, ...saved } : message;
+    });
+  }, [storedMessages, metadata]);
+
+  useEffect(() => {
+    dispatch(hydrateMessageMetadata(readMessageMetadataStore()));
+  }, [dispatch]);
+
+  const saveReply = useCallback((key: string, message: ChatMessage) => {
+    if (!message.replyTo || !message.clientId) return;
+    const metadata = { replyTo: message.replyTo };
+    dispatch(setMessageMetadata({ key, messageId: message.clientId, metadata }));
+    persistMessageMetadata(key, message.clientId, metadata);
+  }, [dispatch]);
 
   const isBlockedConversation =
     conversation?.type === 0 &&
@@ -77,11 +111,10 @@ export const useChat = () => {
     [messages, isBlockedConversation, currentUsername],
   );
 
-  const messagesByConversationRef = useRef(messagesByConversation);
-  messagesByConversationRef.current = messagesByConversation;
-
   const blockedUsersRef = useRef(blockedUsers);
   blockedUsersRef.current = blockedUsers;
+
+  const [roomMembers, setRoomMembers] = useState<Record<string, RoomMember[]>>({});
 
   const conversationName = conversation?.name;
   const conversationType = conversation?.type;
@@ -103,6 +136,7 @@ export const useChat = () => {
 
   useEffect(() => {
     setHistoryError("");
+
     const loadFirstPage = () => {
       console.log(
         "Tải lịch sử:",
@@ -134,7 +168,15 @@ export const useChat = () => {
     };
 
     const handleHistoryResponse = (
-      res: WsResponsePayload<ChatMessage[] | { chatData: ChatMessage[] }>,
+      res: WsResponsePayload<
+        | ChatMessage[]
+        | {
+            chatData?: ChatMessage[];
+            chatMess?: ChatMessage[];
+            user?: RoomMember[];
+            userList?: RoomMember[];
+          }
+      >,
     ) => {
       const request = pendingPage.current;
       if (!request || request.event !== res.event) return;
@@ -148,7 +190,7 @@ export const useChat = () => {
 
       const rawMessages = Array.isArray(res.data)
         ? res.data
-        : res.data?.chatData;
+        : (res.data?.chatData ?? res.data?.chatMess);
 
       if (res.status !== "success" || !Array.isArray(rawMessages)) {
         dispatch(setLoading(false));
@@ -157,12 +199,28 @@ export const useChat = () => {
         return;
       }
 
+      if (res.event === "GET_ROOM_CHAT_MES" && !Array.isArray(res.data)) {
+        const roomUsers = Array.isArray(res.data?.userList)
+          ? res.data.userList
+          : Array.isArray(res.data?.user)
+            ? res.data.user
+            : null;
+
+        if (roomUsers) {
+          setRoomMembers((prev) => ({
+            ...prev,
+            [request.key]: roomUsers,
+          }));
+        }
+      }
+
       const history: ChatMessage[] = [];
 
       for (const item of rawMessages) {
         const message = normalizeIncomingMessage(item);
 
         if (message) {
+          saveReply(request.key, message);
           history.push(message);
         }
       }
@@ -185,6 +243,22 @@ export const useChat = () => {
 
       if (request.page === 1) {
         dispatch(setMessages({ key: request.key, messages: visibleHistory }));
+
+        const lastMessage = [...visibleHistory].sort(
+          (a, b) => (Date.parse(b.createAt) || 0) - (Date.parse(a.createAt) || 0),
+        )[0];
+
+        if (lastMessage && conversationName) {
+          dispatch(
+            syncConversationActivity({
+              message: lastMessage,
+              currentUsername,
+              activeConversationName: activeConversationId,
+              fallbackKey: conversationName,
+            }),
+          );
+        }
+
       } else {
         dispatch(
           prependMessages({ key: request.key, messages: visibleHistory }),
@@ -208,7 +282,7 @@ export const useChat = () => {
       websocketService.off("GET_PEOPLE_CHAT_MES", handleHistoryResponse);
       websocketService.off("GET_ROOM_CHAT_MES", handleHistoryResponse);
     };
-  }, [activeKey, conversationName, conversationType, dispatch, retryCount]);
+  }, [activeKey, conversationName, conversationType, historyEvent, dispatch, retryCount, currentUsername, activeConversationId, saveReply]);
 
   useEffect(() => {
     if (!currentUsername) return;
@@ -261,8 +335,7 @@ export const useChat = () => {
       }
 
       const key = `${message.type}-${name}`;
-      const cachedMessages =
-        messagesByConversationRef.current[key] ?? EMPTY_MESSAGES;
+      saveReply(key, message);
 
       if (message.name !== currentUsername && !isConversationMutedMock(name)) {
         const attachmentPreview = message.attachments?.[0];
@@ -281,25 +354,7 @@ export const useChat = () => {
         });
       }
 
-      const echoesOptimisticMessage =
-        message.name === currentUsername &&
-        cachedMessages.some(
-          (localMessage) =>
-            typeof localMessage.id === "number" &&
-            localMessage.id < 0 &&
-            localMessage.name === message.name &&
-            localMessage.to === message.to &&
-            localMessage.mes === message.mes &&
-            Math.abs(
-              Date.parse(localMessage.createAt) - Date.parse(message.createAt),
-            ) < 60_000 &&
-            JSON.stringify(localMessage.attachments ?? []) ===
-              JSON.stringify(message.attachments ?? []),
-        );
-      if (!echoesOptimisticMessage) {
-        console.log("Nhận tin nhắn:", key, message);
-        dispatch(appendMessage({ key, message }));
-      }
+      dispatch(appendMessage({ key, message }));
       dispatch(
         syncConversationActivity({
           message,
@@ -312,7 +367,65 @@ export const useChat = () => {
 
     websocketService.on("SEND_CHAT", handleIncomingMessage);
     return () => websocketService.off("SEND_CHAT", handleIncomingMessage);
-  }, [activeConversationId, currentUsername, dispatch]);
+  }, [activeConversationId, currentUsername, dispatch, saveReply]);
+
+  useEffect(() => {
+    if (!conversationName || !activeKey || conversationType !== 1) return;
+
+    const syncRoomMembers = (
+      res: WsResponsePayload<{
+        name?: string;
+        user?: RoomMember[];
+        userList?: RoomMember[];
+      }>,
+      isLeaveEvent: boolean,
+    ) => {
+      if (res.status !== "success") return;
+
+      const roomName = res.data?.name;
+      if (roomName && roomName !== conversationName) return;
+
+      const members = Array.isArray(res.data?.userList)
+        ? res.data.userList
+        : Array.isArray(res.data?.user)
+          ? res.data.user
+          : null;
+
+      if (members && !isLeaveEvent) {
+        setRoomMembers((prev) => ({
+          ...prev,
+          [activeKey]: members,
+        }));
+        return;
+      }
+
+      setRetryCount((count) => count + 1);
+    };
+
+    const handleJoinRoom = (
+      res: WsResponsePayload<{
+        name?: string;
+        user?: RoomMember[];
+        userList?: RoomMember[];
+      }>,
+    ) => syncRoomMembers(res, false);
+
+    const handleOutRoom = (
+      res: WsResponsePayload<{
+        name?: string;
+        user?: RoomMember[];
+        userList?: RoomMember[];
+      }>,
+    ) => syncRoomMembers(res, true);
+
+    websocketService.on("JOIN_ROOM", handleJoinRoom);
+    websocketService.on("OUT_ROOM", handleOutRoom);
+
+    return () => {
+      websocketService.off("JOIN_ROOM", handleJoinRoom);
+      websocketService.off("OUT_ROOM", handleOutRoom);
+    };
+  }, [activeKey, conversationName, conversationType]);
 
   const loadOlderMessages = () => {
     if (!conversationName || !activeKey) return;
@@ -347,16 +460,39 @@ export const useChat = () => {
     }
   };
 
-  const handleSelectConversation = (name: string) => {
+  const handleSelectConversation = (name: string | null) => {
     const targetObj = conversations.find((c) => c.name === name) ?? null;
     dispatch(setSelectedConversation(targetObj));
     dispatch(selectConversation(name));
-    dispatch(markConversationRead(name));
+    if (name) dispatch(markConversationRead(name));
   };
+
+  const handleReply = useCallback((message: ChatMessage) => {
+    if (!activeKey) return;
+    const target: MessageReference = {
+      id: message.id,
+      name: message.name,
+      mes: message.mes,
+      ...(message.clientId ? { clientId: message.clientId } : {}),
+      ...(message.attachments?.length ? { attachments: message.attachments } : {}),
+    };
+    dispatch(setReplyTarget({ key: activeKey, target }));
+    persistReplyTarget(activeKey, target);
+  }, [activeKey, dispatch]);
+
+  const clearReply = useCallback(() => {
+    if (!activeKey) return;
+    dispatch(setReplyTarget({ key: activeKey, target: null }));
+    persistReplyTarget(activeKey, null);
+  }, [activeKey, dispatch]);
+
+  const currentRoomMembers =
+    activeKey && conversation?.type === 1 ? roomMembers[activeKey] : undefined;
 
   const handleSendMessage = (
     text: string,
     attachments: ChatAttachment[] = [],
+    selectedReply?: MessageReference | null,
   ) => {
     if (!conversation || !activeKey) return false;
     setSendError("");
@@ -372,14 +508,16 @@ export const useChat = () => {
       }
     }
 
+    const activeReply = selectedReply === undefined ? replyTarget : selectedReply;
+    const clientId = activeReply ? crypto.randomUUID() : undefined;
     const encodedText = encodeEmoji(text);
-
     let content = encodedText;
 
-    if (attachments.length > 0) {
+    if (attachments.length > 0 || activeReply) {
       content = JSON.stringify({
-        text: encodedText,
-        attachments,
+        encodedText,
+        ...(attachments.length ? { attachments } : {}),
+        ...(activeReply ? { replyTo: activeReply, clientId } : {}),
       });
     }
 
@@ -398,9 +536,14 @@ export const useChat = () => {
       createAt: new Date().toISOString(),
       type: conversation.type,
       ...(attachments.length ? { attachments } : {}),
+      ...(activeReply && clientId ? { replyTo: activeReply, clientId } : {}),
     };
 
     dispatch(appendMessage({ key: activeKey, message }));
+    if (activeReply) {
+      saveReply(activeKey, message);
+      clearReply();
+    }
     dispatch(
       syncConversationActivity({
         message,
@@ -428,6 +571,9 @@ export const useChat = () => {
     conversation,
     conversationIndex,
     handleSelectConversation,
+    replyTarget,
+    handleReply,
+    clearReply,
     handleSendMessage,
     loadOlderMessages,
     historyError,
@@ -435,5 +581,6 @@ export const useChat = () => {
     sendError,
     incomingNotification,
     dismissIncomingNotification,
+    roomMembers: currentRoomMembers,
   };
 };

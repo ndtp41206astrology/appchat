@@ -1,4 +1,4 @@
-import { PanelRight, Users } from "lucide-react";
+import { ArrowLeft, PanelRight, Users } from "lucide-react";
 import type { ChatHeaderProps } from "../types/chat";
 import { getStatusText } from "../../chat/utils/statusText";
 import { useTranslation } from "react-i18next";
@@ -6,14 +6,17 @@ import { useTranslation } from "react-i18next";
 export const ChatHeader = ({
   name,
   type,
+  roomMembers,
   isInfoOpen = false,
   onToggle,
+  onBack,
   presence = "idle",
 }: ChatHeaderProps) => {
   const { t } = useTranslation();
   const isGroup = type === 1;
   const isOnline = presence === "online";
-  const statusText = getStatusText(type, presence, t);
+  const memberCount = isGroup ? roomMembers?.length : undefined;
+  const statusText = getStatusText(type, presence, t, memberCount);
 
   const initials = name
     .trim()
@@ -26,6 +29,16 @@ export const ChatHeader = ({
   return (
     <header className="flex min-h-[68px] min-w-0 shrink-0 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--card-bg,var(--bg))] px-4 py-2.5 sm:px-6">
       <div className="flex min-w-0 items-center gap-3">
+        {onBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label={t("chat.back_to_conversations")}
+            className="grid size-10 shrink-0 place-items-center rounded-xl text-[var(--text)] transition hover:bg-[var(--bg)] hover:text-[var(--text-h)] md:hidden"
+          >
+            <ArrowLeft size={19} aria-hidden="true" />
+          </button>
+        )}
         <span
           aria-hidden="true"
           className="grid size-11 shrink-0 place-items-center rounded-full bg-[var(--accent)] text-xl font-bold text-[var(--bg)]"

@@ -20,6 +20,25 @@ export interface ChatAttachment {
   size?: number;
 }
 
+export interface MessageReference {
+  id: number | string;
+  clientId?: string;
+  name: string;
+  mes: string;
+  attachments?: ChatAttachment[];
+}
+
+export interface MessageMetadata {
+  replyTo?: MessageReference;
+  forwardedFrom?: {
+    messageId?: number | string;
+    senderName: string;
+    conversationName: string;
+    conversationType?: 0 | 1;
+  };
+  reactions?: Array<{ emoji: string; usernames: string[] }>;
+}
+
 export interface ChatMessage {
   id: number | string;
   name: string;
@@ -28,6 +47,10 @@ export interface ChatMessage {
   createAt: string;
   type: 0 | 1;
   attachments?: ChatAttachment[];
+  clientId?: string;
+  replyTo?: MessageReference;
+  forwardedFrom?: MessageMetadata["forwardedFrom"];
+  reactions?: MessageMetadata["reactions"];
 }
 
 export interface MessageBubbleProps {
@@ -48,6 +71,10 @@ export interface MessageListProps {
   historyError: string;
   retryHistory: () => void;
   searchQuery?: string;
+  onReply?: (message: ChatMessage) => void;
+  onForward?: (message: ChatMessage) => void;
+  onToggleReaction?: (message: ChatMessage, emoji: string) => void;
+  onJumpToMessage?: (messageId: ChatMessage["id"]) => void;
 }
 
 export interface ChatHeaderProps {
@@ -57,6 +84,7 @@ export interface ChatHeaderProps {
   roomMembers?: RoomMember[];
   isInfoOpen?: boolean;
   onToggle?: () => void;
+  onBack?: () => void;
   presence?: OnlineStatus;
 }
 
@@ -64,7 +92,10 @@ export interface MessageComposerProps {
   onSendMessage: (
     text: string,
     attachments?: ChatAttachment[],
+    replyTo?: MessageReference | null,
   ) => boolean | void;
+  replyTarget?: MessageReference | null;
+  onCancelReply?: () => void;
 }
 
 export interface ChatSidebarProps {
@@ -129,6 +160,7 @@ export interface ChatInfoSidebarProps {
   onUnblockUser?: (username: string) => Promise<boolean>;
   onSearchClick?: () => void;
   onPreviewImage?: (item: ChatSharedItem) => void;
+  onLeaveRoom?: (targetId: string) => void;
 }
 export interface ChatInfoSearchProps {
   messages: ChatMessage[];
