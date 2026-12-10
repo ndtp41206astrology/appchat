@@ -1,4 +1,5 @@
 import type { ChatAttachment, ChatMessage, MessageReference } from "../types/chat.ts";
+import {decodeEmoji} from "./emojiMessage.ts";
 
 const normalizeReplyReference = (value: unknown): MessageReference | undefined => {
     if (!value || typeof value !== "object") return undefined;
@@ -92,7 +93,7 @@ export const normalizeIncomingMessage = (
         id,
         name: raw.name,
         to: raw.to,
-        mes: mes,
+        mes: decodeEmoji(mes),
         createAt,
         type,
         attachments,

@@ -30,6 +30,7 @@ import type { WsResponsePayload } from "../../../services/websocket/types.ts";
 import { normalizeIncomingMessage } from "../utils/normalizeIncomingMessage.ts";
 import { BLOCK_CMD, isControlMessage } from "../utils/blockControl";
 import { isConversationMutedMock } from "../services/mockConversationMuteApi";
+import {encodeEmoji} from "../utils/emojiMessage.ts";
 
 import {
   persistMessageMetadata,
@@ -509,11 +510,12 @@ export const useChat = () => {
 
     const activeReply = selectedReply === undefined ? replyTarget : selectedReply;
     const clientId = activeReply ? crypto.randomUUID() : undefined;
-    let content = text;
+    const encodedText = encodeEmoji(text);
+    let content = encodedText;
 
     if (attachments.length > 0 || activeReply) {
       content = JSON.stringify({
-        text,
+        encodedText,
         ...(attachments.length ? { attachments } : {}),
         ...(activeReply ? { replyTo: activeReply, clientId } : {}),
       });

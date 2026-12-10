@@ -1,9 +1,10 @@
-import { type ChangeEvent, type FormEvent, useRef, useState } from "react";
+import {type ChangeEvent, type FormEvent, useEffect, useRef, useState} from "react";
 import { useTranslation } from "react-i18next";
 import type { MessageComposerProps } from "../types/chat";
 import { useMessageAttachments } from "./useMessageAttachments";
 import { encodeStickerMessage } from "../utils/stickerMessage";
 import type { StickerItem } from "../../../services/stickers";
+import type {EmojiClickData} from "emoji-picker-react";
 
 export const useMessageComposer = (
   onSendMessage: MessageComposerProps["onSendMessage"],
@@ -14,6 +15,8 @@ export const useMessageComposer = (
   const [draft, setDraft] = useState("");
   const [sendError, setSendError] = useState("");
   const [isStickerOpen, setIsStickerOpen] = useState(false);
+  const [isEmojiOpen, setIsEmojiOpen] = useState(false);
+
   const imageInputRef = useRef<HTMLInputElement>(null);
   const documentInputRef = useRef<HTMLInputElement>(null);
   const {
@@ -33,6 +36,11 @@ export const useMessageComposer = (
     setIsStickerOpen(false);
     documentInputRef.current?.click();
   };
+  
+  const toggleStickerPicker = () => {
+    setIsEmojiOpen(false);
+    setIsStickerOpen((prev)=>!prev);
+  };
 
   const toggleStickerPicker = () => setIsStickerOpen((prev) => !prev);
   const closeStickerPicker = () => setIsStickerOpen(false);
@@ -51,6 +59,35 @@ export const useMessageComposer = (
     setDraft(event.currentTarget.value);
     setSendError("");
   };
+  useEffect(() => {
+    if (!isEmojiOpen) return;
+
+    const handleClickOutside = (event: PointerEvent) => {
+      const target = event.target;
+
+      if (target instanceof Element && target.closest("[data-emoji-picker]")) {
+        return;
+      }
+
+      setIsEmojiOpen(false);
+    };
+
+    document.addEventListener("pointerdown", handleClickOutside);
+
+    return () => {
+      document.removeEventListener("pointerdown", handleClickOutside);
+    };
+  }, [isEmojiOpen]);
+
+  const toggleEmojiPicker = () => {
+    setIsStickerOpen(false);
+    setIsEmojiOpen((prev) => !prev);
+  };
+
+  const handleSelectEmoji = ({ emoji }: EmojiClickData) => {
+    setDraft((prev) => prev + emoji);
+    setSendError("");
+  };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -65,10 +102,31 @@ export const useMessageComposer = (
   };
 
   return {
-    t, draft, sendError, selectionError, images, documents, replyTarget, onCancelReply,
-    isStickerOpen, imageInputRef, documentInputRef, cannotSend, openImagePicker,
-    openDocumentPicker, toggleStickerPicker, closeStickerPicker, handleSelectSticker,
-    handleDraftChange, handleSubmit, handleImagesSelected, handleDocumentsSelected,
-    removeImage, removeDocument,
-  };
+  t,
+  draft,
+  sendError,
+  selectionError,
+  images,
+  documents,
+  replyTarget,
+  onCancelReply,
+  isStickerOpen,
+  isEmojiOpen,
+  imageInputRef,
+  documentInputRef,
+  cannotSend,
+  openImagePicker,
+  openDocumentPicker,
+  toggleStickerPicker,
+  closeStickerPicker,
+  handleSelectSticker,
+  toggleEmojiPicker,
+  handleSelectEmoji,
+  handleDraftChange,
+  handleSubmit,
+  handleImagesSelected,
+  handleDocumentsSelected,
+  removeImage,
+  removeDocument,
+};
 };

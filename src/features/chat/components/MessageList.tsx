@@ -1,4 +1,4 @@
-import { MessageBubble } from "./MessageBubble";
+import { MessageBubbleContainer as MessageBubble } from "./MessageBubbleContainer";
 import { useMessageScroll } from "../hooks/useMessageScroll";
 import type { MessageListProps } from "../types/chat";
 import { useTranslation } from "react-i18next";
@@ -42,7 +42,6 @@ export const MessageList: React.FC<MessageListProps> = ({
     }
   };
 
-  console.log("Tin nhắn hiển thị:", conversationId, messages);
   return (
     <div
       className="message-area"

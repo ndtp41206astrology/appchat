@@ -57,6 +57,7 @@ export interface MessageBubbleProps {
   message: ChatMessage;
   currentUsername: string;
   conversationType: 0 | 1;
+  searchQuery?: string;
 }
 
 export interface MessageListProps {
