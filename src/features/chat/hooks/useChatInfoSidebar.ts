@@ -1,3 +1,4 @@
+import { normalizeIncomingMessage } from './../utils/normalizeIncomingMessage';
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ChatMessage, ChatSharedItem } from "../types/chat";
 import { useLeaveRoom } from "./useLeaveRoom";
@@ -6,7 +7,8 @@ import {
   setConversationMutedMock,
 } from "../services/mockConversationMuteApi";
 import { useBlockedUsers } from "./useBlockedUsers";
-
+import { useAppDispatch, useAppSelector } from "../../../store/hooks.ts";
+import { setCustomConversationName } from "../../../store/slices/contactSlice.ts";
 export type ViewAllMode = "media" | "files" | null;
 
 const MAX_MEDIA_PREVIEW = 6;
@@ -45,6 +47,7 @@ export interface UseChatInfoSidebarParams {
   onSearchQueryChange?: (query: string) => void;
   onLeaveRoom?: (roomName: string) => void;
   onCloseSidebar?: () => void;
+  existingNames?: string[];
 }
 
 export const useChatInfoSidebar = ({
@@ -60,6 +63,7 @@ export const useChatInfoSidebar = ({
   onSearchQueryChange,
   onLeaveRoom,
   onCloseSidebar,
+  existingNames,
 }: UseChatInfoSidebarParams = {}) => {
   const [isInfoOpen, setIsInfoOpen] = useState(false);
   const [viewAllMode, setViewAllMode] = useState<ViewAllMode>(null);
@@ -71,7 +75,18 @@ export const useChatInfoSidebar = ({
   const [internalQuery, setInternalQuery] = useState("");
 
   const conversationKey = targetId ?? name;
+  const customNames = useAppSelector((state) => state.contact.customNames);
+  const conversations = useAppSelector((state)=>state.contact.conversations);
+  const displayName = useMemo(() => {
+    const custom = customNames[conversationKey]?.trim();
+    return custom || name;
+  }, [customNames, conversationKey, name]);
   const isDirectChat = type === 0;
+
+  const dispatch = useAppDispatch();
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [draftName, setDraftName] = useState("");
+  const [nameError, setNameError] = useState<string | null>(null);
 
   const leaveRoom = useLeaveRoom({
     roomName: name || undefined,
@@ -97,10 +112,68 @@ export const useChatInfoSidebar = ({
     setIsSearchOpen(false);
     setIsSearchView(false);
     setSearchQuery("");
+    setIsEditingName(false);
+    setDraftName("");
+    setNameError(null);
     if (!onSearchQueryChange) {
       setInternalQuery("");
     }
   }, [targetId, onSearchQueryChange]);
+
+  const startEditName = useCallback(() => {
+    setDraftName(displayName);
+    setNameError(null);
+    setIsEditingName(true);
+  }, [displayName]);
+
+  const cancelEditName = useCallback(() => {
+    setIsEditingName(false);
+    setDraftName("");
+    setNameError(null);
+  }, []);
+
+  const saveEditName = useCallback(() => {
+    const trimmed = draftName.trim();
+    if (trimmed) {
+      const normalizeNext = trimmed.toLowerCase()
+      const originalLower = name.trim().toLowerCase();
+      const currentCustomLower = (customNames[conversationKey]?? "").trim().toLowerCase();
+    
+      const takenNames = new Set<string>([
+        ...(existingNames ?? []).map((item) => item.trim()),
+        ...Object.values(customNames).map((item) => item.trim().toLowerCase()).filter(Boolean),
+      ]);
+      if (originalLower && originalLower !== normalizeNext){
+        takenNames.delete(originalLower);
+      }
+      if(currentCustomLower && currentCustomLower !== trimmed){
+        takenNames.delete(currentCustomLower);
+      }
+
+      if (
+      normalizeNext !== displayName.trim().toLowerCase() &&
+      takenNames.has(normalizeNext)
+    ) {
+      setNameError("Tên này đã trùng với một cuộc trò chuyện khác");
+      return;
+      }
+    }
+
+    if (!conversationKey) {
+      setIsEditingName(false);
+      setNameError(null);
+      return;
+    }
+
+    dispatch(
+      setCustomConversationName({
+        key: conversationKey,
+        customName: trimmed,
+      }),
+    );
+    setNameError(null);
+    setIsEditingName(false);
+  }, [conversationKey, customNames, dispatch, displayName, draftName, existingNames]);
 
   const parsedAttachments = useMemo(() => {
     const media: ChatSharedItem[] = [];
@@ -256,5 +329,14 @@ export const useChatInfoSidebar = ({
     handleOpenSearch,
     handleCloseSearch,
     ...leaveRoom,
+    isEditingName,
+    draftName,
+    setDraftName,
+    nameError,
+    setNameError,
+    startEditName,
+    cancelEditName,
+    saveEditName,
+    displayName,
   };
 };

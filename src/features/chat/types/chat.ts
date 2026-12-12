@@ -57,6 +57,12 @@ export interface MessageBubbleProps {
   message: ChatMessage;
   currentUsername: string;
   conversationType: 0 | 1;
+  searchQuery?: string;
+  onReply?: (message: ChatMessage) => void;
+  onForward?: (message: ChatMessage) => void;
+  onToggleReaction?: (message: ChatMessage, emoji: string) => void;
+  onJumpToMessage?: (messageId: ChatMessage["id"]) => void;
+  replyTargetExists?: boolean;
 }
 
 export interface MessageListProps {
@@ -160,6 +166,7 @@ export interface ChatInfoSidebarProps {
   onSearchClick?: () => void;
   onPreviewImage?: (item: ChatSharedItem) => void;
   onLeaveRoom?: (targetId: string) => void;
+  existingNames?: string[];
 }
 export interface ChatInfoSearchProps {
   messages: ChatMessage[];

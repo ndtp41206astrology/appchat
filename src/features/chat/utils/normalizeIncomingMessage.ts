@@ -1,5 +1,27 @@
 import type { ChatAttachment, ChatMessage, MessageReference } from "../types/chat.ts";
+import {decodeEmoji} from "./emojiMessage.ts";
 
+const parseMessageContent = (mes: string) => {
+    if (!mes.trimStart().startsWith("{")) return;
+
+    try {
+        const content = JSON.parse(mes);
+        const text = content.text ?? content.encodedText;
+
+        if (
+            typeof text === "string" &&
+            (
+                Array.isArray(content.attachments) ||
+                content.replyTo ||
+                typeof content.clientId === "string"
+            )
+        ) {
+            return { ...content, text };
+        }
+    } catch {
+        return;
+    }
+};
 const normalizeReplyReference = (value: unknown): MessageReference | undefined => {
     if (!value || typeof value !== "object") return undefined;
     const reference = value as Record<string, unknown>;
@@ -11,7 +33,9 @@ const normalizeReplyReference = (value: unknown): MessageReference | undefined =
         id: reference.id as string | number,
         ...(typeof reference.clientId === "string" ? { clientId: reference.clientId } : {}),
         name: reference.name,
-        mes: reference.mes,
+        mes: decodeEmoji(
+            parseMessageContent(reference.mes)?.text ?? reference.mes
+        ),
         ...(Array.isArray(reference.attachments) ? { attachments: reference.attachments as ChatAttachment[] } : {}),
     };
 };
@@ -71,28 +95,26 @@ export const normalizeIncomingMessage = (
     let replyTo = normalizeReplyReference(raw.replyTo);
     let clientId = typeof raw.clientId === "string" ? raw.clientId : undefined;
 
-    if (mes.trim().startsWith("{")) {
-        try {
-            const content = JSON.parse(mes);
+    const content = parseMessageContent(mes);
 
-            if (typeof content?.text === "string" && (
-                Array.isArray(content?.attachments) ||
-                normalizeReplyReference(content?.replyTo) ||
-                typeof content?.clientId === "string"
-            )) {
-                mes = content.text;
-                attachments = Array.isArray(content.attachments) ? content.attachments : attachments;
-                replyTo = normalizeReplyReference(content.replyTo) ?? replyTo;
-                if (typeof content.clientId === "string") clientId = content.clientId;
-            }
-        } catch {
+    if (content) {
+        mes = content.text;
+
+        attachments = Array.isArray(content.attachments)
+            ? content.attachments
+            : attachments;
+
+        replyTo = normalizeReplyReference(content.replyTo) ?? replyTo;
+
+        if (typeof content.clientId === "string") {
+            clientId = content.clientId;
         }
     }
     return {
         id,
         name: raw.name,
         to: raw.to,
-        mes: mes,
+        mes: decodeEmoji(mes),
         createAt,
         type,
         attachments,

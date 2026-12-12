@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { BellRing, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { IncomingChatNotification } from "../hooks/useChat";
+import type {IncomingChatNotification} from "../types/chat.ts";
 
 interface IncomingMessageToastProps {
   notification: IncomingChatNotification | null;

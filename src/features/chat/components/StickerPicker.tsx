@@ -1,4 +1,5 @@
 import { Loader2, Search, Smile, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import type { StickerItem } from "../../../services/stickers";
 import { useStickerPicker } from "../hooks/useStickerPicker";
 
@@ -13,6 +14,7 @@ export const StickerPicker = ({
   onClose,
   onSelectSticker,
 }: StickerPickerProps) => {
+  const { t } = useTranslation();
   const {
     query,
     setQuery,
@@ -30,19 +32,21 @@ export const StickerPicker = ({
       ref={pickerRef}
       className="absolute bottom-full left-0 mb-2 w-80 sm:w-96 max-w-[calc(100vw-2rem)] rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] shadow-[var(--shadow)] p-3 z-40"
       role="dialog"
-      aria-label="Sticker Picker"
+      aria-label={t("sticker.dialog_label")}
     >
       {/* Header & Search */}
       <div className="flex items-center justify-between gap-2 mb-2.5">
         <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-h)]">
           <Smile size={15} className="text-[var(--accent)]" />
-          <span>{query.trim() ? "Kết quả sticker" : "Sticker phổ biến"}</span>
+          <span>
+            {query.trim() ? t("sticker.search_results") : t("sticker.popular")}
+          </span>
         </div>
         <button
           type="button"
           onClick={onClose}
           className="p-1 rounded-lg text-[var(--text)] hover:bg-[var(--bg)] hover:text-[var(--text-h)] transition-colors"
-          aria-label="Đóng Sticker Picker"
+          aria-label={t("sticker.close")}
         >
           <X size={15} />
         </button>
@@ -57,7 +61,7 @@ export const StickerPicker = ({
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Tìm sticker theo từ khóa..."
+          placeholder={t("sticker.search_placeholder")}
           className="w-full pl-8 pr-7 py-1.5 text-xs rounded-xl bg-[var(--bg)] text-[var(--text-h)] placeholder:text-[var(--text)] border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-border)]"
         />
         {query ? (
@@ -65,7 +69,7 @@ export const StickerPicker = ({
             type="button"
             onClick={() => setQuery("")}
             className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text)] hover:text-[var(--text-h)]"
-            aria-label="Xóa từ khóa"
+            aria-label={t("sticker.clear_search")}
           >
             <X size={13} />
           </button>
@@ -77,7 +81,7 @@ export const StickerPicker = ({
         {isLoading ? (
           <div className="h-full flex flex-col items-center justify-center gap-2 text-xs text-[var(--text)]">
             <Loader2 size={20} className="animate-spin text-[var(--accent)]" />
-            <span>Đang tải sticker...</span>
+            <span>{t("sticker.loading")}</span>
           </div>
         ) : error ? (
           <div className="h-full flex flex-col items-center justify-center gap-2 px-3 text-center">
@@ -87,12 +91,12 @@ export const StickerPicker = ({
               onClick={retryLoad}
               className="px-3 py-1 rounded-lg text-xs font-medium bg-[var(--accent)] text-white dark:text-slate-950 hover:opacity-90"
             >
-              Thử lại
+              {t("sticker.retry")}
             </button>
           </div>
         ) : stickers.length === 0 ? (
           <div className="h-full flex items-center justify-center text-xs text-[var(--text)]">
-            Không tìm thấy sticker phù hợp.
+            {t("sticker.no_results")}
           </div>
         ) : (
           <div className="grid grid-cols-3 gap-2">
@@ -117,8 +121,8 @@ export const StickerPicker = ({
       </div>
 
       <div className="mt-2 pt-1.5 border-t border-[var(--border)] flex items-center justify-between text-[10px] text-[var(--text)]">
-        <span>Powered by GIPHY</span>
-        <span>Bấm để gửi ngay</span>
+        <span>{t("sticker.powered_by", { provider: "GIPHY" })}</span>
+        <span>{t("sticker.click_to_send")}</span>
       </div>
     </div>
   );
