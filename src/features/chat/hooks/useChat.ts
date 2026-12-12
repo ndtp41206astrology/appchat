@@ -41,6 +41,7 @@ import {
   isReactionMessage,
   useMessageReactions,
 } from "./useMessageReactions.ts";
+import {isCallMessage} from "../utils/callSignal.ts";
 
 const EMPTY_MESSAGES: ChatMessage[] = [];
 
@@ -287,7 +288,11 @@ export const useChat = () => {
         }
       }
 
-      const visibleHistory = history.filter((m) => !isControlMessage(m.mes));
+      const visibleHistory = history.filter(
+          (m) =>
+              !isControlMessage(m.mes) &&
+              !isCallMessage(m.mes),
+      );
 
       if (request.page === 1) {
         dispatch(setMessages({ key: request.key, messages: visibleHistory }));
@@ -360,6 +365,8 @@ export const useChat = () => {
       if (res.status !== "success") return;
       const message = normalizeIncomingMessage(res.data);
       if (!message) return;
+
+      if (isCallMessage(message.mes)) return;
 
       if (isControlMessage(message.mes)) {
         if (

@@ -91,6 +91,8 @@ export interface ChatHeaderProps {
   onToggle?: () => void;
   onBack?: () => void;
   presence?: OnlineStatus;
+  onVideoCall?: () => void;
+  isOpeningCamera?: boolean;
 }
 
 export interface MessageComposerProps {

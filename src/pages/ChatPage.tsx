@@ -13,7 +13,9 @@ import { useTranslation } from "react-i18next";
 import { IncomingMessageToast } from "../features/chat/components/IncomingMessageToast";
 import { ForwardMessageModal } from "../features/chat/components/ForwardMessageModal";
 import { useMessageForwarding } from "../features/chat/hooks/useMessageForwarding";
-import { useMessageReactions } from "../features/chat/hooks/useMessageReactions";
+import {VideoCallModal} from "../features/chat/components/VideoCallModal.tsx";
+import {useVideoCall} from "../features/chat/hooks/useVideoCall.ts";
+import {IncomingCall} from "../features/chat/components/IncomingCall.tsx";
 
 export const ChatPage = () => {
   useUserList();
@@ -41,6 +43,20 @@ export const ChatPage = () => {
     dismissIncomingNotification,
     toggleReaction,
   } = useChat();
+
+  const {
+    localStream,
+    remoteStream,
+    callStatus,
+    callUsername,
+    callError,
+    mediaError,
+    isOpening,
+    startCall,
+    acceptCall,
+    rejectCall,
+    endCall,
+  } = useVideoCall();
 
   const memberCount =
     conversation?.type === 1 ? roomMembers?.length : undefined;
@@ -101,15 +117,25 @@ export const ChatPage = () => {
         {conversation ? (
           <>
             <ChatHeader
-              name={conversation.name}
-              type={conversation.type}
-              avatarIndex={conversationIndex}
-              roomMembers={roomMembers}
-              isInfoOpen={isInfoOpen}
-              onToggle={toggleInfo}
-              onBack={() => handleSelectConversation(null)}
-              presence={presence}
+                name={conversation.name}
+                type={conversation.type}
+                avatarIndex={conversationIndex}
+                roomMembers={roomMembers}
+                isInfoOpen={isInfoOpen}
+                onToggle={toggleInfo}
+                onBack={() => handleSelectConversation(null)}
+                presence={presence}
+                onVideoCall={() => startCall(conversation.name)}
+                isOpeningCamera={isOpening || callStatus !== "idle"}
             />
+            {(callError || mediaError) && (
+                <p
+                    role="alert"
+                    className="px-4 py-2 text-center text-sm text-red-500"
+                >
+                  {callError || mediaError}
+                </p>
+            )}
             <MessageList
               conversationId={conversation.name}
               messages={messages}
@@ -211,6 +237,26 @@ export const ChatPage = () => {
           </button>
         </div>
       )}
+      {callStatus === "incoming" && (
+          <IncomingCall
+              username={callUsername}
+              onAccept={acceptCall}
+              onReject={rejectCall}
+              isOpening={isOpening}
+          />
+      )}
+
+      {localStream &&
+          callStatus !== "incoming" &&
+          callStatus !== "idle" && (
+              <VideoCallModal
+                  localStream={localStream}
+                  remoteStream={remoteStream}
+                  username={callUsername}
+                  callStatus={callStatus}
+                  onEndCall={endCall}
+              />
+          )}
     </section>
   );
 };
