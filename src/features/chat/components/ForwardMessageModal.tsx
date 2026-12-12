@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Check, FileText, Image, Search, Send, UserRound, Users, X } from "lucide-react";
+import { Check, FileText, Image, Mic2, Search, Send, UserRound, Users, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { ChatMessage, Conversation } from "../types/chat";
 
@@ -16,9 +16,9 @@ interface ForwardMessageModalProps {
   message: ChatMessage | null;
   conversations: Conversation[];
   searchQuery: string;
-  selectedNames: string[];
+  selectedKeys: string[];
   onSearchChange: (query: string) => void;
-  onToggleRecipient: (name: string) => void;
+  onToggleRecipient: (conversation: Conversation) => void;
   onConfirm: () => boolean;
   onClose: () => void;
 }
@@ -27,7 +27,7 @@ export const ForwardMessageModal = ({
   message,
   conversations,
   searchQuery,
-  selectedNames,
+  selectedKeys,
   onSearchChange,
   onToggleRecipient,
   onConfirm,
@@ -80,7 +80,8 @@ export const ForwardMessageModal = ({
               <div key={`${attachment.url}-${index}`} className="mt-1 flex min-w-0 items-center gap-2 text-xs text-[var(--text)]">
                 {attachment.kind === "image" && isSafeCloudinaryUrl(attachment.url)
                   ? <img src={attachment.url} alt="" className="size-9 rounded-md object-cover" />
-                  : attachment.kind === "image" ? <Image size={14} /> : <FileText size={14} />}
+                  : attachment.kind === "image" ? <Image size={14} /> : attachment.kind === "audio" ? <Mic2 size={14} /> : <FileText size={14} />}
+                {attachment.kind === "audio" && isSafeCloudinaryUrl(attachment.url) && <audio controls preload="none" src={attachment.url} aria-label={t("chat.voice_message")} className="h-7 w-28" />}
                 <span className="truncate">{attachment.name}</span>
               </div>
             ))}
@@ -106,19 +107,19 @@ export const ForwardMessageModal = ({
           </label>
           <div className="mt-2 flex items-center justify-between text-xs text-[var(--text-subtle)]">
             <span>{t("chat.forward_conversations")}</span>
-            <span>{t("chat.forward_selected_count", { count: selectedNames.length })}</span>
+            <span>{t("chat.forward_selected_count", { count: selectedKeys.length })}</span>
           </div>
         </div>
 
         <ul className="min-h-24 flex-1 space-y-1 overflow-y-auto px-4 pb-3 sm:px-5" aria-label={t("chat.forward_conversations")}>
           {conversations.map((conversation) => {
-            const selected = selectedNames.includes(conversation.name);
+            const selected = selectedKeys.includes(`${conversation.type}-${conversation.name}`);
             return (
               <li key={`${conversation.type}-${conversation.name}`}>
                 <button
                   type="button"
                   aria-pressed={selected}
-                  onClick={() => onToggleRecipient(conversation.name)}
+                  onClick={() => onToggleRecipient(conversation)}
                   className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition ${selected ? "border-[var(--accent-border)] bg-[var(--accent-bg)]" : "border-transparent hover:bg-[var(--surface-muted)]"}`}
                 >
                   <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--accent-bg)] text-[var(--accent)]">
@@ -139,7 +140,7 @@ export const ForwardMessageModal = ({
           <button type="button" onClick={onClose} className="rounded-xl px-4 py-2 text-sm font-medium text-[var(--text)] transition hover:bg-[var(--surface-muted)]">{t("chat.forward_cancel")}</button>
           <button
             type="button"
-            disabled={!hasContent}
+            disabled={!hasContent || selectedKeys.length === 0}
             onClick={onConfirm}
             className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
           >

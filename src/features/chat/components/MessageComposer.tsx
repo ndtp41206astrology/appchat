@@ -2,7 +2,7 @@ import { useMessageComposer } from "../hooks/useMessageComposer.ts";
 import type { MessageComposerProps } from "../types/chat.ts";
 import { AttachmentPreview } from "./AttachmentPreview.tsx";
 import { StickerPicker } from "./StickerPicker.tsx";
-import { ImagePlus, Paperclip, Smile, Sticker, X } from "lucide-react";
+import { ImagePlus, Mic, Paperclip, Smile, Square, Sticker, Trash2, X } from "lucide-react";
 import EmojiPicker from "emoji-picker-react";
 
 export const MessageComposer = ({
@@ -17,6 +17,7 @@ export const MessageComposer = ({
     selectionError,
     images,
     documents,
+    voice,
     isStickerOpen,
     imageInputRef,
     documentInputRef,
@@ -75,6 +76,23 @@ export const MessageComposer = ({
         removeImage={removeImage}
         removeDocument={removeDocument}
       />
+      {(voice.recording || voice.uploading || voice.previewUrl || voice.error) && (
+        <div className="mx-3 mb-2 flex min-w-0 items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 sm:mx-7">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--accent-bg)] text-[var(--accent)]"><Mic size={17} aria-hidden="true" /></span>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold text-[var(--text-h)]">
+              {voice.recording ? `${t("chat.voice_recording")} · ${voice.duration}` : voice.uploading ? t("chat.voice_uploading") : voice.error || t("chat.voice_ready")}
+            </p>
+            {voice.previewUrl && !voice.error && <audio className="mt-1 h-8 w-full max-w-sm" controls src={voice.previewUrl} aria-label={t("chat.voice_preview")} />}
+            {voice.error && <p role="alert" className="mt-0.5 text-xs text-[var(--danger)]">{voice.error}</p>}
+          </div>
+          {voice.recording ? (
+            <button type="button" onClick={voice.stopRecording} aria-label={t("chat.voice_stop")} className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--danger)] text-white"><Square size={14} fill="currentColor" aria-hidden="true" /></button>
+          ) : (
+            <button type="button" onClick={voice.clearVoice} aria-label={t("chat.remove_voice")} disabled={voice.uploading} className="grid size-9 shrink-0 place-items-center rounded-full text-[var(--text-subtle)] transition hover:bg-[var(--card-bg)] hover:text-[var(--danger)] disabled:opacity-50"><Trash2 size={16} aria-hidden="true" /></button>
+          )}
+        </div>
+      )}
       <StickerPicker
         isOpen={isStickerOpen}
         onClose={closeStickerPicker}
@@ -142,6 +160,16 @@ export const MessageComposer = ({
           onClick={openDocumentPicker}
         >
           <Paperclip size={17} />
+        </button>
+        <button
+          type="button"
+          className="attach-button"
+          aria-label={t("chat.voice_record")}
+          title={t("chat.voice_record")}
+          disabled={voice.recording || voice.uploading || Boolean(voice.previewUrl)}
+          onClick={voice.startRecording}
+        >
+          <Mic size={18} />
         </button>
         <button
           type="button"

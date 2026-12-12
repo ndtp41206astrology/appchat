@@ -69,7 +69,9 @@ export const uploadToCloudinary = async (
   const uploadPreset =
     (resourceType === "raw"
       ? import.meta.env.VITE_CLOUDINARY_RAW_UPLOAD_PRESET?.trim()
-      : undefined) || import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET?.trim();
+      : resourceType === "video"
+        ? import.meta.env.VITE_CLOUDINARY_VIDEO_UPLOAD_PRESET?.trim()
+        : undefined) || import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET?.trim();
   if (!cloudName || !uploadPreset) {
     throw new Error("chat.cloudinary_not_configured");
   }
@@ -94,7 +96,7 @@ export const uploadToCloudinary = async (
   }
 
   return {
-    kind: resourceType === "image" ? "image" : "document",
+    kind: resourceType === "image" ? "image" : resourceType === "video" ? "audio" : "document",
     url: url.toString(),
     publicId: result.public_id,
     name: result.original_filename || file.name,

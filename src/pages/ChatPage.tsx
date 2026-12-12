@@ -80,7 +80,7 @@ export const ChatPage = () => {
     filteredConversations: forwardConversations,
     searchQuery: forwardSearchQuery,
     setSearchQuery: setForwardSearchQuery,
-    selectedConversationNames,
+    selectedConversationKeys,
     toggleRecipient,
     openForward,
     closeForward,
@@ -223,7 +223,7 @@ export const ChatPage = () => {
         message={messageToForward}
         conversations={forwardConversations}
         searchQuery={forwardSearchQuery}
-        selectedNames={selectedConversationNames}
+        selectedKeys={selectedConversationKeys}
         onSearchChange={setForwardSearchQuery}
         onToggleRecipient={toggleRecipient}
         onConfirm={confirmForward}

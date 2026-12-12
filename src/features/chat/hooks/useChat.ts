@@ -149,9 +149,6 @@ export const useChat = () => {
     [messages, isBlockedConversation, currentUsername],
   );
 
-  const blockedUsersRef = useRef(blockedUsers);
-  blockedUsersRef.current = blockedUsers;
-
   const [roomMembers, setRoomMembers] = useState<Record<string, RoomMember[]>>(
     {},
   );
@@ -169,7 +166,14 @@ export const useChat = () => {
     cancelled: boolean;
   } | null>(null);
 
-  const [historyError, setHistoryError] = useState("");
+  const [historyErrorState, setHistoryError] = useState<{
+    key: string;
+    message: string;
+  } | null>(null);
+  const historyError =
+    activeKey && historyErrorState?.key === activeKey
+      ? historyErrorState.message
+      : "";
   const [sendError, setSendError] = useState("");
 
   useEffect(() => {
@@ -187,8 +191,6 @@ export const useChat = () => {
   const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
-    setHistoryError("");
-
     const loadFirstPage = () => {
       if (!conversationName || !activeKey) return;
 
@@ -209,7 +211,7 @@ export const useChat = () => {
       if (!sent) {
         pendingPage.current = null;
         dispatch(setLoading(false));
-        setHistoryError("Chưa kết nối được với máy chủ.");
+        setHistoryError({ key: activeKey, message: "Chưa kết nối được với máy chủ." });
       }
     };
 
@@ -246,9 +248,12 @@ export const useChat = () => {
       if (res.status !== "success" || !Array.isArray(rawMessages)) {
         dispatch(setLoading(false));
         dispatch(setLoadingOlder(false));
-        setHistoryError("Không tải được lịch sử tin nhắn.");
+        setHistoryError({ key: request.key, message: "Không tải được lịch sử tin nhắn." });
         return;
       }
+      setHistoryError((current) =>
+        current?.key === request.key ? null : current,
+      );
       // cập nhật thành viên trong phòng chat
       if (res.event === "GET_ROOM_CHAT_MES" && !Array.isArray(res.data)) {
         const roomUsers = Array.isArray(res.data?.userList)
@@ -423,7 +428,7 @@ export const useChat = () => {
       if (
         message.type === 0 &&
         message.to === currentUsername &&
-        blockedUsersRef.current.some((u) => isSameUser(u, message.name))
+        blockedUsers.some((u) => isSameUser(u, message.name))
       ) {
         return;
       }
@@ -495,12 +500,15 @@ export const useChat = () => {
           message.mes.trim() ||
           (attachmentPreview?.kind === "image"
             ? "Đã gửi hình ảnh"
+            : attachmentPreview?.kind === "audio"
+              ? "Đã gửi tin nhắn thoại"
             : attachmentPreview
               ? `Đã gửi tài liệu: ${attachmentPreview.name}`
               : "Tin nhắn mới");
         setIncomingNotification({
           id: `${message.id}-${Date.now()}`,
           conversationName: name,
+          conversationType: message.type,
           senderName: message.name,
           preview,
         });
@@ -520,7 +528,7 @@ export const useChat = () => {
 
     websocketService.on("SEND_CHAT", handleIncomingMessage);
     return () => websocketService.off("SEND_CHAT", handleIncomingMessage);
-  }, [activeConversationId, currentUsername, dispatch, saveReply]);
+  }, [activeConversationId, blockedUsers, currentUsername, dispatch, saveReply]);
 
   // cập nhật lại danh sách tv khi có ng rời/tham gia phòng
   useEffect(() => {
@@ -591,7 +599,7 @@ export const useChat = () => {
       return;
 
     const nextPage = page + 1;
-    setHistoryError("");
+    setHistoryError(null);
 
     pendingPage.current = {
       event: historyEvent,
@@ -606,13 +614,14 @@ export const useChat = () => {
     });
     if (!sent) {
       pendingPage.current = null;
-      setHistoryError("Chưa kết nối được với máy chủ.");
+      setHistoryError({ key: activeKey, message: "Chưa kết nối được với máy chủ." });
       return;
     }
     dispatch(setLoadingOlder(true));
   };
 
   const retryHistory = () => {
+    setHistoryError(null);
     if (page > 0) {
       loadOlderMessages(true);
     } else {
@@ -621,6 +630,7 @@ export const useChat = () => {
   };
 
   const handleSelectConversation = (name: string | null) => {
+    setHistoryError(null);
     const targetObj = conversations.find((c) => c.name === name) ?? null;
     dispatch(setSelectedConversation(targetObj));
     dispatch(selectConversation(name));

@@ -11,6 +11,7 @@ import { useMessageAttachments } from "./useMessageAttachments";
 import { encodeStickerMessage } from "../utils/stickerMessage";
 import type { StickerItem } from "../../../services/stickers";
 import type { EmojiClickData } from "emoji-picker-react";
+import { useVoiceMessage } from "./useVoiceMessage.ts";
 
 export const useMessageComposer = (
   onSendMessage: MessageComposerProps["onSendMessage"],
@@ -25,7 +26,8 @@ export const useMessageComposer = (
 
   const imageInputRef = useRef<HTMLInputElement>(null);
   const documentInputRef = useRef<HTMLInputElement>(null);
-  const textareaRef = useRef<HTMLInputElement>(null);  const {
+  const textareaRef = useRef<HTMLInputElement>(null);
+  const {
     images,
     documents,
     selectionError,
@@ -38,12 +40,19 @@ export const useMessageComposer = (
     removeDocument,
     clearAttachments,
   } = useMessageAttachments();
+  const voice = useVoiceMessage();
+  const messageAttachments = voice.attachment
+    ? [...attachments, voice.attachment]
+    : attachments;
 
   const message = draft.trim();
   const cannotSend =
     hasPendingUploads ||
+    voice.recording ||
+    voice.uploading ||
+    Boolean(voice.error) ||
     hasUploadErrors ||
-    (!message && attachments.length === 0);
+    (!message && messageAttachments.length === 0);
 
   const openImagePicker = () => {
     setIsStickerOpen(false);
@@ -120,13 +129,14 @@ export const useMessageComposer = (
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (cannotSend) return;
-    if (onSendMessage(message, attachments, replyTarget) === false) {
+    if (onSendMessage(message, messageAttachments, replyTarget) === false) {
       setSendError(t("chat.message_send_failed"));
       return;
     }
     setDraft("");
     setSendError("");
     clearAttachments();
+    voice.clearVoice();
   };
 
   return {
@@ -136,6 +146,7 @@ export const useMessageComposer = (
     selectionError,
     images,
     documents,
+    voice,
     replyTarget,
     onCancelReply,
     isStickerOpen,
