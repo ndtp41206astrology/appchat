@@ -4,11 +4,17 @@ import { AttachmentPreview } from "./AttachmentPreview.tsx";
 import { StickerPicker } from "./StickerPicker.tsx";
 import { ImagePlus, Mic, Paperclip, Smile, Square, Sticker, Trash2, X } from "lucide-react";
 import EmojiPicker from "emoji-picker-react";
+import { splitTextByMentions } from "../../../utils/mention.ts";
 
 export const MessageComposer = ({
   onSendMessage,
   replyTarget,
   onCancelReply,
+  roomMembers,
+  currentUsername,
+  isBlockedByMe,
+  isBlockedByOther,
+  onUnblock
 }: MessageComposerProps) => {
   const {
     t,
@@ -39,7 +45,45 @@ export const MessageComposer = ({
     replyTarget: activeReplyTarget,
     onCancelReply: cancelReply,
     textareaRef,
-  } = useMessageComposer(onSendMessage, replyTarget, onCancelReply);
+    mentionCandidates,
+    selectedMentionIndex,
+    handleSelectMention,
+    handleComposerKeyDown,
+  } = useMessageComposer(onSendMessage, replyTarget, onCancelReply, roomMembers, currentUsername,);
+  if (isBlockedByMe) {
+    return (
+      <div className="composer-shell">
+        <div className="mx-3 my-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-4 py-3 text-sm sm:mx-7">
+          <span className="text-[var(--text)]">
+            {t("chat.you_blocked_user", {
+              defaultValue: "Bạn đã chặn người này.",
+            })}
+          </span>
+          {onUnblock && (
+            <button
+              type="button"
+              onClick={onUnblock}
+              className="rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:opacity-90"
+            >
+              {t("chat.unblock_action", { defaultValue: "Bỏ chặn" })}
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (isBlockedByOther) {
+    return (
+      <div className="composer-shell">
+        <div className="mx-3 my-2 flex items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-4 py-3 text-center text-sm text-[var(--text-subtle)] sm:mx-7">
+          {t("chat.blocked_by_user_notice", {
+            defaultValue: "Bạn không thể nhắn tin cho người dùng này.",
+          })}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="composer-shell relative">
       {activeReplyTarget && (
@@ -182,14 +226,70 @@ export const MessageComposer = ({
           <Sticker size={18} />
         </button>
         <div className="relative min-w-0 flex-1">
+          {mentionCandidates.length > 0 && (
+            <ul
+              role="listbox"
+              aria-label={t("chat.mention_members", { defaultValue: "Nhắc đến thành viên" })}
+              style={{
+                backgroundColor: "var(--card-bg)",
+                borderColor: "var(--border)",
+              }}
+              className="absolute bottom-full left-0 z-50 mb-2 max-h-48 w-64 overflow-y-auto rounded-xl border p-1 shadow-lg"
+            >
+              {mentionCandidates.map((member, index) => (
+                <li key={member.id ?? member.name}>
+                  <button
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      handleSelectMention(member.name);
+                    }}
+                    className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition ${
+                      index === selectedMentionIndex
+                        ? "bg-[var(--accent-bg)] font-semibold text-[var(--accent)]"
+                        : "text-[var(--text-h)] hover:bg-[var(--surface-muted)]"
+                    }`}
+                  >
+                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[var(--accent-bg)] text-[10px] font-semibold text-[var(--accent)]">
+                      {member.name.slice(-2).toUpperCase()}
+                    </span>
+                    <span className="truncate">@{member.name}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          
           <input
-            className="w-full pr-11!"
+            className="w-full pr-11! pr-11! text-transparent! caret-[var(--text-h)] selection:bg-sky-500/30"
             ref={textareaRef}
             value={draft}
             onChange={handleDraftChange}
+            onKeyDown={handleComposerKeyDown}
             placeholder={t("chat.message_placeholder")}
             aria-label={t("chat.message_label")}
           />
+
+          {draft && (
+            <div
+              aria-hidden="true"
+              style={{ color: "var(--text-h)" }}
+              className="pointer-events-none absolute inset-y-0 right-11 left-0 flex items-center overflow-hidden px-[15px] text-[12px] whitespace-pre select-none"
+            >
+              {splitTextByMentions(
+                draft,
+                roomMembers?.map((m) => m.name),
+              ).map((seg, idx) =>
+                seg.isMention ? (
+                  <span key={idx} className="font-normal text-sky-400">
+                    {seg.text}
+                  </span>
+                ) : (
+                  <span key={idx}>{seg.text}</span>
+                ),
+              )}
+            </div>
+          )}
 
           <button
             type="button"

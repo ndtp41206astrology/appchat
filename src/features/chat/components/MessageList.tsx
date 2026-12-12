@@ -19,6 +19,7 @@ export const MessageList: React.FC<MessageListProps> = ({
   onForward,
   onToggleReaction,
   onJumpToMessage,
+                                                          onCallBack,
 }) => {
   const { t } = useTranslation();
   const stackRef = useRef<HTMLDivElement>(null);
@@ -100,6 +101,7 @@ export const MessageList: React.FC<MessageListProps> = ({
                         (onJumpToMessage ?? jumpToMessage)(target.id);
                       }
                     }}
+                    onCallBack={onCallBack}
                 />
             );
           })}

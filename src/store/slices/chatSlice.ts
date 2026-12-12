@@ -37,7 +37,11 @@ const initialState: ChatState = {
     currentUsername: "duythuc",
 };
 
-type HistoryPayload = { key: string; messages: ChatMessage[] };
+type HistoryPayload = {
+    key: string;
+    messages: ChatMessage[];
+    rawCount?: number;
+};
 type MetadataPayload = {
     messagesByConversation: ChatState["messageMetadataByConversation"];
     replyTargetsByConversation: ChatState["replyTargetsByConversation"];
@@ -139,7 +143,8 @@ export const chatSlice = createSlice({
             state.isLoading = false;
             state.isLoadingOlder = false;
             state.page = 1;
-            state.hasMore = messages.length >= state.pageSize;
+            const rawCount = action.payload.rawCount ?? messages.length;
+            state.hasMore = rawCount >= state.pageSize;
         },
         appendMessage(state, action: PayloadAction<{ key: string; message: ChatMessage }>) {
             const { key, message } = action.payload;
@@ -153,7 +158,8 @@ export const chatSlice = createSlice({
             );
             state.page += 1;
             state.isLoadingOlder = false;
-            state.hasMore = messages.length >= state.pageSize;
+            const rawCount = action.payload.rawCount ?? messages.length;
+            state.hasMore = rawCount >= state.pageSize;
         },
         setLoading(state, action: PayloadAction<boolean>) {
             state.isLoading = action.payload;
