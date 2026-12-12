@@ -3,7 +3,10 @@ import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "../../../store/ index";
 import { appendMessage } from "../../../store/slices/chatSlice";
 import { syncConversationActivity } from "../../../store/slices/contactSlice";
-import type { ChatMessage } from "../types/chat";
+import type { ChatMessage, Conversation } from "../types/chat";
+
+const conversationKey = (conversation: Conversation) =>
+  `${conversation.type}-${conversation.name}`;
 
 export const useMessageForwarding = () => {
   const dispatch = useDispatch<AppDispatch>();
@@ -13,7 +16,7 @@ export const useMessageForwarding = () => {
   const currentUsername = useSelector((state: RootState) => state.auth.user?.username || "");
   const [messageToForward, setMessageToForward] = useState<ChatMessage | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedConversationNames, setSelectedConversationNames] = useState<string[]>([]);
+  const [selectedConversationKeys, setSelectedConversationKeys] = useState<string[]>([]);
   const [toast, setToast] = useState<{ type: "success" | "error"; count?: number } | null>(null);
 
   const sourceConversation = conversations.find((item) => item.name === activeConversationId) ?? null;
@@ -36,20 +39,21 @@ export const useMessageForwarding = () => {
   const openForward = useCallback((message: ChatMessage) => {
     setMessageToForward(message);
     setSearchQuery("");
-    setSelectedConversationNames([]);
+    setSelectedConversationKeys([]);
     setToast(null);
   }, []);
 
   const closeForward = useCallback(() => {
     setMessageToForward(null);
-    setSelectedConversationNames([]);
+    setSelectedConversationKeys([]);
     setSearchQuery("");
   }, []);
 
-  const toggleRecipient = useCallback((name: string) => {
-    setSelectedConversationNames((current) => current.includes(name)
-      ? current.filter((item) => item !== name)
-      : [...current, name]);
+  const toggleRecipient = useCallback((conversation: Conversation) => {
+    const key = conversationKey(conversation);
+    setSelectedConversationKeys((current) => current.includes(key)
+      ? current.filter((item) => item !== key)
+      : [...current, key]);
   }, []);
 
   const confirmForward = useCallback(() => {
@@ -60,14 +64,14 @@ export const useMessageForwarding = () => {
       setToast({ type: "error" });
       return false;
     }
-    if (selectedConversationNames.length === 0) {
+    if (selectedConversationKeys.length === 0) {
       setToast({ type: "error" });
       return false;
     }
 
-    const recipients = conversations.filter((item) => selectedConversationNames.includes(item.name) &&
+    const recipients = conversations.filter((item) => selectedConversationKeys.includes(conversationKey(item)) &&
       !(item.type === 0 && blockedUsers.some((username) => username.localeCompare(item.name, undefined, { sensitivity: "accent" }) === 0)));
-    if (recipients.length !== selectedConversationNames.length) {
+    if (recipients.length !== selectedConversationKeys.length) {
       setToast({ type: "error" });
       return false;
     }
@@ -105,14 +109,14 @@ export const useMessageForwarding = () => {
     setToast({ type: "success", count: recipients.length });
     closeForward();
     return true;
-  }, [activeConversationId, blockedUsers, closeForward, conversations, currentUsername, dispatch, messageToForward, selectedConversationNames, sourceConversation]);
+  }, [activeConversationId, blockedUsers, closeForward, conversations, currentUsername, dispatch, messageToForward, selectedConversationKeys, sourceConversation]);
 
   return {
     messageToForward,
     filteredConversations,
     searchQuery,
     setSearchQuery,
-    selectedConversationNames,
+    selectedConversationKeys,
     toggleRecipient,
     openForward,
     closeForward,

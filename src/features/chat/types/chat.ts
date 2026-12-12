@@ -12,7 +12,7 @@ export interface Conversation {
 export type TabType = "all" | "personal" | "group";
 
 export interface ChatAttachment {
-  kind: "image" | "document";
+  kind: "image" | "document" | "audio";
   url: string;
   name: string;
   format: string;
@@ -63,6 +63,7 @@ export interface MessageBubbleProps {
   onToggleReaction?: (message: ChatMessage, emoji: string) => void;
   onJumpToMessage?: (messageId: ChatMessage["id"]) => void;
   replyTargetExists?: boolean;
+  onCallBack?: () => void;
 }
 
 export interface MessageListProps {
@@ -80,6 +81,7 @@ export interface MessageListProps {
   onForward?: (message: ChatMessage) => void;
   onToggleReaction?: (message: ChatMessage, emoji: string) => void;
   onJumpToMessage?: (messageId: ChatMessage["id"]) => void;
+  onCallBack?: () => void;
 }
 
 export interface ChatHeaderProps {
@@ -91,6 +93,8 @@ export interface ChatHeaderProps {
   onToggle?: () => void;
   onBack?: () => void;
   presence?: OnlineStatus;
+  onVideoCall?: () => void;
+  isOpeningCamera?: boolean;
 }
 
 export interface MessageComposerProps {
@@ -199,6 +203,7 @@ export interface PendingCheck {
 export interface IncomingChatNotification {
   id: string;
   conversationName: string;
+  conversationType: 0 | 1;
   senderName: string;
   preview: string;
 }

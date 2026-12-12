@@ -11,6 +11,8 @@ import {
 import type { MessageBubbleViewProps } from "../hooks/useMessageBubble";
 import EmojiPicker from "emoji-picker-react";
 import { splitTextByMentions } from "../../../utils/mention";
+import {parseCallHistory} from "../utils/callHistory.ts";
+import {CallHistoryMessage} from "./CallHistoryMessage.tsx";
 
 const SYSTEM_PREFIX = "[SYSTEM]";
 const quickReactions = [
@@ -57,12 +59,48 @@ export const MessageBubble = ({
   setExpandedReactionEmoji,
   onJumpToMessage,
   replyTargetExists,
+  onCallBack,
 }: MessageBubbleViewProps) => {
   const messageId = `chat-message-${encodeURIComponent(String(message.id))}`;
+  const callHistory = parseCallHistory(message.mes);
   const handleReaction = (data: { emoji: string }) => {
     onToggleReaction?.(message, data.emoji);
     setIsEmojiPickerOpen(false);
   };
+  if (
+      callHistory &&
+      message.type === 0 &&
+      callHistory.caller === message.name &&
+      callHistory.receiver === message.to
+  ) {
+    return (
+        <article
+            id={messageId}
+            className={`message-row ${
+                isMine ? "message-row-mine" : ""
+            }`}
+        >
+          <div
+              className={`message-content ${
+                  isMine ? "message-content-mine" : ""
+              }`}
+          >
+            <CallHistoryMessage
+                history={callHistory}
+                isMine={isMine}
+                onCallBack={onCallBack}
+            />
+
+            <time
+                className="message-time"
+                dateTime={message.createAt}
+            >
+              {time}
+            </time>
+          </div>
+        </article>
+    );
+  }
 
   if (message.mes?.startsWith(SYSTEM_PREFIX)) {
     return (
@@ -81,7 +119,7 @@ export const MessageBubble = ({
       className={`message-row group relative ${isMine ? "message-row-mine" : ""}`}
     >
       <div
-        className={`message-content w-fit ${isMine ? "message-content-mine" : ""}`}
+        className={`message-content relative w-fit ${isMine ? "message-content-mine" : ""}`}
       >
         {showSender && <span className="message-sender">{message.name}</span>}
 
@@ -213,6 +251,15 @@ export const MessageBubble = ({
                   );
                 }
 
+                if (attachment.kind === "audio") {
+                  return (
+                    <div key={key} className="flex min-w-0 max-w-full items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-2">
+                      <span className="shrink-0 text-xs font-medium text-[var(--text-h)]">{t("chat.voice_message")}</span>
+                      <audio controls preload="metadata" src={attachment.url} className="h-9 min-w-0 max-w-full" aria-label={t("chat.voice_message")} />
+                    </div>
+                  );
+                }
+
                 return (
                   <a
                     key={key}
@@ -321,10 +368,10 @@ export const MessageBubble = ({
           {time}
         </time>
         {(onReply || onForward || onToggleReaction) && (
-          <div
-            className={`absolute -top-2 z-10 ${isMine ? "left-0" : "right-0"}`}
-          >
-            <button
+          <div className={`absolute top-1/2 z-30 flex -translate-y-1/2 items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--card-bg)] p-1 text-[var(--text)] shadow-md opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 ${isMine ? "right-full mr-2" : "left-full ml-2"}`}>
+            {onReply && <button type="button" onClick={() => onReply(message)} aria-label={t("chat.reply_action")} title={t("chat.reply_action")} className="grid size-8 place-items-center rounded-full transition hover:bg-[var(--accent-bg)] hover:text-[var(--accent)]"><Reply size={16} aria-hidden="true" /></button>}
+            {onForward && <button type="button" onClick={() => onForward(message)} aria-label={t("chat.forward_action")} title={t("chat.forward_action")} className="grid size-8 place-items-center rounded-full transition hover:bg-[var(--accent-bg)] hover:text-[var(--accent)]"><Forward size={16} aria-hidden="true" /></button>}
+            {onToggleReaction && <button
               type="button"
               onClick={() => {
                 setIsEmojiPickerOpen(false);
@@ -332,40 +379,14 @@ export const MessageBubble = ({
               }}
               aria-label={t("chat.message_actions")}
               aria-expanded={isMenuOpen}
-              className="grid size-8 place-items-center rounded-full border border-[var(--border)] bg-[var(--card-bg)] text-[var(--text)] shadow-sm transition hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] md:opacity-0 md:group-hover:opacity-100 md:focus:opacity-100"
+              className="grid size-8 place-items-center rounded-full transition hover:bg-[var(--accent-bg)] hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
             >
               <MoreHorizontal size={17} aria-hidden="true" />
-            </button>
+            </button>}
             {isMenuOpen && (
               <div
-                className={`absolute top-9 z-20 min-w-36 rounded-xl border border-[var(--border)] bg-[var(--card-bg)] p-1.5 text-[var(--text-h)] shadow-lg ${isMine ? "left-0" : "right-0"}`}
+                className="absolute left-1/2 top-full z-40 mt-2 min-w-36 -translate-x-1/2 rounded-xl border border-[var(--border)] bg-[var(--card-bg)] p-1.5 text-[var(--text-h)] shadow-lg"
               >
-                {onReply && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onReply(message);
-                      setIsMenuOpen(false);
-                    }}
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs transition hover:bg-[var(--accent-bg)] hover:text-[var(--accent)]"
-                  >
-                    <Reply size={14} aria-hidden="true" />
-                    {t("chat.reply_action")}
-                  </button>
-                )}
-                {onForward && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onForward(message);
-                      setIsMenuOpen(false);
-                    }}
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs transition hover:bg-[var(--accent-bg)] hover:text-[var(--accent)]"
-                  >
-                    <Forward size={14} aria-hidden="true" />
-                    {t("chat.forward_action")}
-                  </button>
-                )}
                 {onToggleReaction && (
                   <button
                     type="button"
@@ -382,12 +403,7 @@ export const MessageBubble = ({
               </div>
             )}
             {isEmojiPickerOpen && onToggleReaction && (
-              <div
-                className={`absolute bottom-full z-50 mb-2 w-max
-            max-w-[90vw] rounded-2xl shadow-lg ${
-              isMine ? "right-0" : "left-0"
-            }`}
-              >
+              <div className="absolute bottom-full left-1/2 z-50 mb-2 w-max max-w-[90vw] -translate-x-1/2 rounded-2xl shadow-lg">
                 <EmojiPicker
                   reactionsDefaultOpen
                   allowExpandReactions

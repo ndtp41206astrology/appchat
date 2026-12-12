@@ -1,7 +1,7 @@
-export type CloudinaryResourceType = "image" | "raw";
+export type CloudinaryResourceType = "image" | "raw" | "video";
 
 export interface CloudinaryAttachment {
-  kind: "image" | "document";
+  kind: "image" | "document" | "audio";
   url: string;
   publicId: string;
   name: string;

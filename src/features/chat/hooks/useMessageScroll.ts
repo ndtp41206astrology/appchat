@@ -63,21 +63,37 @@ export const useMessageScroll = (
     messages.length,
     sortedMessages,
   ]);
-  useEffect (()=>{
+  useEffect(() => {
     const viewport = viewportRef.current;
     const content = contentRef?.current;
-    if (!viewport|| !content || typeof ResizeObserver==="undefined") return;
-    
+
+    if (!viewport || isLoading || isLoadingOlder) return;
+
+    // Tải thêm nếu chưa đủ chiều cao khung chat
+    if (viewport.scrollHeight <= viewport.clientHeight) {
+      loadOlderMessages();
+    }
+
+    if (!content || typeof ResizeObserver === "undefined") return;
+
     const observer = new ResizeObserver(() => {
-      if (nearBottom.current && !isLoadingOlder) {
+      if (nearBottom.current) {
         viewport.scrollTop = viewport.scrollHeight;
         previousHeight.current = viewport.scrollHeight;
       }
     });
 
     observer.observe(content);
+
     return () => observer.disconnect();
-  }, [contentRef,conversationId, isLoading, isLoadingOlder, sortedMessages]);
+  }, [
+    contentRef,
+    conversationId,
+    isLoading,
+    isLoadingOlder,
+    sortedMessages,
+    loadOlderMessages,
+  ]);
   const handleScroll = () => {
     const viewport = viewportRef.current;
     if (!viewport) return;

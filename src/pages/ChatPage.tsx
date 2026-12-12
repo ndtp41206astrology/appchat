@@ -13,6 +13,9 @@ import { useTranslation } from "react-i18next";
 import { IncomingMessageToast } from "../features/chat/components/IncomingMessageToast";
 import { ForwardMessageModal } from "../features/chat/components/ForwardMessageModal";
 import { useMessageForwarding } from "../features/chat/hooks/useMessageForwarding";
+import {VideoCallModal} from "../features/chat/components/VideoCallModal.tsx";
+import {useVideoCall} from "../features/chat/hooks/useVideoCall.ts";
+import {IncomingCall} from "../features/chat/components/IncomingCall.tsx";
 
 export const ChatPage = () => {
   useUserList();
@@ -40,7 +43,30 @@ export const ChatPage = () => {
     dismissIncomingNotification,
     toggleReaction,
     isBlockedByOther,
+    saveCallHistory
   } = useChat();
+
+  const {
+    localStream,
+    remoteStream,
+    callStatus,
+    callUsername,
+    callError,
+    mediaError,
+    isOpening,
+    isMicOn,
+    isCameraOn,
+    isSpeakerOn,
+    isRemoteCameraOn,
+    duration,
+    startCall,
+    acceptCall,
+    rejectCall,
+    endCall,
+    toggleMic,
+    toggleCamera,
+    toggleSpeaker,
+  } = useVideoCall(saveCallHistory);
 
   const memberCount =
     conversation?.type === 1 ? roomMembers?.length : undefined;
@@ -55,7 +81,7 @@ export const ChatPage = () => {
     filteredConversations: forwardConversations,
     searchQuery: forwardSearchQuery,
     setSearchQuery: setForwardSearchQuery,
-    selectedConversationNames,
+    selectedConversationKeys,
     toggleRecipient,
     openForward,
     closeForward,
@@ -101,15 +127,25 @@ export const ChatPage = () => {
         {conversation ? (
           <>
             <ChatHeader
-              name={conversation.name}
-              type={conversation.type}
-              avatarIndex={conversationIndex}
-              roomMembers={roomMembers}
-              isInfoOpen={isInfoOpen}
-              onToggle={toggleInfo}
-              onBack={() => handleSelectConversation(null)}
-              presence={presence}
+                name={conversation.name}
+                type={conversation.type}
+                avatarIndex={conversationIndex}
+                roomMembers={roomMembers}
+                isInfoOpen={isInfoOpen}
+                onToggle={toggleInfo}
+                onBack={() => handleSelectConversation(null)}
+                presence={presence}
+                onVideoCall={() => startCall(conversation.name)}
+                isOpeningCamera={isOpening || callStatus !== "idle"}
             />
+            {(callError || mediaError) && (
+                <p
+                    role="alert"
+                    className="px-4 py-2 text-center text-sm text-red-500"
+                >
+                  {callError || mediaError}
+                </p>
+            )}
             <MessageList
               conversationId={conversation.name}
               messages={messages}
@@ -124,6 +160,11 @@ export const ChatPage = () => {
               onReply={handleReply}
               onForward={openForward}
               onToggleReaction={toggleReaction}
+              onCallBack={
+                conversation.type === 0
+                    ? () => startCall(conversation.name)
+                    : undefined
+              }
             />
             {sendError && (
               <p role="alert">
@@ -131,6 +172,7 @@ export const ChatPage = () => {
               </p>
             )}
             <MessageComposer
+              key={`${conversation.type}-${conversation.name}`}
               onSendMessage={handleSendMessage}
               replyTarget={replyTarget}
               onCancelReply={clearReply}
@@ -188,7 +230,7 @@ export const ChatPage = () => {
         message={messageToForward}
         conversations={forwardConversations}
         searchQuery={forwardSearchQuery}
-        selectedNames={selectedConversationNames}
+        selectedKeys={selectedConversationKeys}
         onSearchChange={setForwardSearchQuery}
         onToggleRecipient={toggleRecipient}
         onConfirm={confirmForward}
@@ -217,6 +259,37 @@ export const ChatPage = () => {
           </button>
         </div>
       )}
+      {callStatus === "incoming" && (
+          <IncomingCall
+              username={callUsername}
+              onAccept={acceptCall}
+              onReject={rejectCall}
+              isOpening={isOpening}
+          />
+      )}
+
+      {localStream &&
+          callStatus !== "incoming" &&
+          callStatus !== "idle" && (
+              <VideoCallModal
+                  localStream={localStream}
+                  remoteStream={remoteStream}
+                  username={callUsername}
+                  currentUsername={currentUsername}
+                  callStatus={callStatus}
+                  duration={duration}
+
+                  isMicOn={isMicOn}
+                  isCameraOn={isCameraOn}
+                  isSpeakerOn={isSpeakerOn}
+                  isRemoteCameraOn={isRemoteCameraOn}
+
+                  onToggleMic={toggleMic}
+                  onToggleCamera={toggleCamera}
+                  onToggleSpeaker={toggleSpeaker}
+                  onEndCall={endCall}
+              />
+          )}
     </section>
   );
 };
