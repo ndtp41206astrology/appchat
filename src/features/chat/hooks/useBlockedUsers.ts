@@ -58,14 +58,21 @@ export const useBlockedUsers = () => {
       );
       if (result.success) {
         dispatch(setBlockedUsers(result.data));
-        websocketService.send("SEND_CHAT", {
+
+        const sent = websocketService.send("SEND_CHAT", {
           type: "people",
           to: username.trim(),
           mes: BLOCK_CMD,
         });
+
+        if (!sent) {
+          setError("block_sync_error");
+          return false;
+        }
       } else {
         setError(result.error);
       }
+
       return result.success;
     },
     [currentUsername, dispatch, knownUsernames],
@@ -77,11 +84,15 @@ export const useBlockedUsers = () => {
       const result = await unblockUserMock(username, currentUsername);
       if (result.success) {
         dispatch(setBlockedUsers(result.data));
-        websocketService.send("SEND_CHAT", {
+        const sent = websocketService.send("SEND_CHAT", {
           type: "people",
           to: username.trim(),
           mes: UNBLOCK_CMD,
         });
+        if (!sent) {
+          setError("block_sync_error");
+          return false;
+        }
       } else {
         setError(result.error);
       }

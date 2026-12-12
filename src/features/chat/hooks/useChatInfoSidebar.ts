@@ -1,4 +1,3 @@
-import { normalizeIncomingMessage } from './../utils/normalizeIncomingMessage';
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ChatMessage, ChatSharedItem } from "../types/chat";
 import { useLeaveRoom } from "./useLeaveRoom";
@@ -76,7 +75,6 @@ export const useChatInfoSidebar = ({
 
   const conversationKey = targetId ?? name;
   const customNames = useAppSelector((state) => state.contact.customNames);
-  const conversations = useAppSelector((state)=>state.contact.conversations);
   const displayName = useMemo(() => {
     const custom = customNames[conversationKey]?.trim();
     return custom || name;

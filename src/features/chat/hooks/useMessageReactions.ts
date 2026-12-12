@@ -1,62 +1,125 @@
-import { useCallback, useMemo, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import type { AppDispatch, RootState } from "../../../store/ index";
-import { setMessageMetadata } from "../../../store/slices/chatSlice";
-import { persistMessageMetadata } from "../services/mockMessageMetadataStore";
+import { useMemo } from "react";
 import type { ChatMessage } from "../types/chat";
 
-export const useMessageReactions = () => {
-  const dispatch = useDispatch<AppDispatch>();
-  const conversations = useSelector((state: RootState) => state.contact.conversations);
-  const activeConversationId = useSelector((state: RootState) => state.chat.activeConversationId);
-  const messageMetadataByConversation = useSelector((state: RootState) => state.chat.messageMetadataByConversation);
-  const currentUsername = useSelector((state: RootState) => state.auth.user?.username || "");
-  const [storageError, setStorageError] = useState(false);
+const PREFIX = "__appchat_reaction__:";
 
-  const conversation = conversations.find((item) => item.name === activeConversationId);
-  const conversationKey = useMemo(
-    () => conversation ? `${conversation.type}-${conversation.name}` : null,
-    [conversation],
-  );
+interface ReactionData {
+  messageId: string;
+  emoji: string | null;
+  revision: number;
+  eventId: string;
+}
 
-  const toggleReaction = useCallback((message: ChatMessage, emoji: string) => {
-    if (!conversationKey || !currentUsername || !emoji.trim()) return false;
+export const isReactionMessage = (text: string) => {
+  return text.startsWith(PREFIX);
+};
 
-    const messageId = message.clientId ?? String(message.id);
-    const savedReactions = messageMetadataByConversation[conversationKey]?.[messageId]?.reactions;
-    const existing = (savedReactions ?? message.reactions ?? [])
-      .filter((reaction) => typeof reaction?.emoji === "string" && reaction.emoji.trim().length > 0 &&
-        Array.isArray(reaction.usernames) && reaction.usernames.every((username) => typeof username === "string"))
-      .map((reaction) => ({
-        emoji: reaction.emoji,
-        usernames: [...new Set(reaction.usernames.map((username) => username.trim()).filter(Boolean))],
-      }))
-      .filter((reaction) => reaction.usernames.length > 0);
-    const alreadySelected = existing.some((reaction) =>
-      reaction.emoji === emoji && reaction.usernames.includes(currentUsername),
-    );
-    const next = existing
-      .map((reaction) => ({
-        emoji: reaction.emoji,
-        usernames: reaction.usernames.filter((username) => username !== currentUsername),
-      }))
-      .filter((reaction) => reaction.usernames.length > 0);
+const parseReaction = (text: string): ReactionData | null => {
+  if (!isReactionMessage(text)) return null;
 
-    if (!alreadySelected) {
-      const target = next.find((reaction) => reaction.emoji === emoji);
-      if (target) target.usernames.push(currentUsername);
-      else next.push({ emoji, usernames: [currentUsername] });
+  try {
+    const data = JSON.parse(text.slice(PREFIX.length));
+
+    if (!data || !data.messageId) return null;
+    if (typeof data.emoji !== "string" && data.emoji !== null) return null;
+    if (!Number.isSafeInteger(data.revision) || data.revision < 1) return null;
+    if (typeof data.eventId !== "string") return null;
+
+    return {
+      ...data,
+      messageId: String(data.messageId),
+    };
+  } catch {
+    return null;
+  }
+};
+
+export const useMessageReactions = (
+  messages: ChatMessage[],
+  currentUsername: string,
+  onSendMessage: (text: string) => boolean,
+) => {
+  const { visibleMessages, reactionMap } = useMemo(() => {
+    const reactionMap = new Map<string, Map<string, ReactionData>>();
+
+    const normalMessages: ChatMessage[] = [];
+
+    for (const message of messages) {
+      const reaction = parseReaction(message.mes);
+
+      if (!reaction) {
+        normalMessages.push(message);
+        continue;
+      }
+
+      const users =
+        reactionMap.get(reaction.messageId) ?? new Map<string, ReactionData>();
+
+      const previous = users.get(message.name);
+
+      if (
+        !previous ||
+        reaction.revision > previous.revision ||
+        (reaction.revision === previous.revision &&
+          reaction.eventId > previous.eventId)
+      ) {
+        users.set(message.name, reaction);
+      }
+
+      reactionMap.set(reaction.messageId, users);
     }
 
-    dispatch(setMessageMetadata({
-      key: conversationKey,
-      messageId,
-      metadata: { reactions: next },
-    }));
-    const persisted = persistMessageMetadata(conversationKey, messageId, { reactions: next });
-    setStorageError(!persisted);
-    return true;
-  }, [conversationKey, currentUsername, dispatch, messageMetadataByConversation]);
+    const visibleMessages = normalMessages.map((message) => {
+      const messageId = message.clientId ?? String(message.id);
+      const users = reactionMap.get(messageId);
 
-  return { toggleReaction, storageError };
+      const reactions: NonNullable<ChatMessage["reactions"]> = [];
+
+      users?.forEach((reaction, username) => {
+        if (!reaction.emoji) return;
+
+        const existing = reactions.find(
+          (item) => item.emoji === reaction.emoji,
+        );
+
+        if (existing) {
+          existing.usernames.push(username);
+        } else {
+          reactions.push({
+            emoji: reaction.emoji,
+            usernames: [username],
+          });
+        }
+      });
+
+      return {
+        ...message,
+        reactions,
+      };
+    });
+
+    return { visibleMessages, reactionMap };
+  }, [messages]);
+
+  const toggleReaction = (message: ChatMessage, emoji: string) => {
+    if (!currentUsername || !emoji) return false;
+
+    const messageId = message.clientId ?? String(message.id);
+
+    const previous = reactionMap.get(messageId)?.get(currentUsername);
+
+    const reaction: ReactionData = {
+      messageId,
+      emoji: previous?.emoji === emoji ? null : emoji,
+      revision: (previous?.revision ?? 0) + 1,
+      eventId: crypto.randomUUID(),
+    };
+
+    return onSendMessage(PREFIX + JSON.stringify(reaction));
+  };
+
+  return {
+    visibleMessages,
+    toggleReaction,
+  };
 };

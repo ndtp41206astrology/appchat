@@ -8,9 +8,10 @@ import {
 } from "../../../store/slices/contactSlice";
 import { useSelector } from "react-redux";
 import type { RootState } from "../../../store/ index";
-import { normalizeIncomingMessage } from "../../chat/utils/normalizeIncomingMessage";
-import { isControlMessage } from "../../chat/utils/blockControl";
-import type { ChatMessage } from "../../chat/types/chat";
+import { normalizeIncomingMessage } from "../utils/normalizeIncomingMessage.ts";
+import { isControlMessage } from "../utils/blockControl.ts";
+import type { ChatMessage } from "../types/chat.ts";
+import { isReactionMessage } from "./useMessageReactions.ts";
 
 export const useUserList = () => {
   const dispatch = useAppDispatch();
@@ -48,7 +49,8 @@ export const useUserList = () => {
     const handleUserListResponse = (response: any) => {
       console.log("dữ liệu GET_USER_LIST:", response);
       dispatch(setIsLoading(false));
-      if (response.status !== "success" || !Array.isArray(response.data)) return;
+      if (response.status !== "success" || !Array.isArray(response.data))
+        return;
       if (response.data.length === 0) return;
 
       let items: RootState["contact"]["conversations"] = response.data;
@@ -56,7 +58,8 @@ export const useUserList = () => {
       let savedUnread: Record<string, number> = {};
       let savedLastMessages: Record<string, string> = {};
 
-      const shouldRestoreUnread = storageKey && restoredKey.current !== storageKey;
+      const shouldRestoreUnread =
+        storageKey && restoredKey.current !== storageKey;
 
       if (shouldRestoreUnread) {
         try {
@@ -70,7 +73,8 @@ export const useUserList = () => {
       if (lastMessageStorageKey) {
         try {
           savedLastMessages =
-            JSON.parse(localStorage.getItem(lastMessageStorageKey) ?? "{}") ?? {};
+            JSON.parse(localStorage.getItem(lastMessageStorageKey) ?? "{}") ??
+            {};
         } catch {
           savedLastMessages = {};
         }
@@ -83,7 +87,9 @@ export const useUserList = () => {
           unreadCount: shouldRestoreUnread
             ? (savedUnread[key] ?? item.unreadCount)
             : item.unreadCount,
-          lastMessage: item.lastMessage || savedLastMessages[key] || undefined,
+          lastMessage: item.lastMessage?.includes("__appchat_reaction__:")
+            ? savedLastMessages[key]
+            : item.lastMessage || savedLastMessages[key] || undefined,
         };
       });
 
@@ -181,11 +187,21 @@ export const useUserList = () => {
       },
       eventName: "GET_PEOPLE_CHAT_MES" | "GET_ROOM_CHAT_MES",
     ) => {
-      if (cancelled || !currentInFlight || currentInFlight.event !== eventName) {
+      if (
+        cancelled ||
+        !currentInFlight ||
+        currentInFlight.event !== eventName
+      ) {
         return;
       }
-      const resName = !Array.isArray(res.data) ? (res.data as { name?: string })?.name : undefined;
-      if (resName && resName.toLowerCase() !== currentInFlight.name.toLowerCase()) return;
+      const resName = !Array.isArray(res.data)
+        ? (res.data as { name?: string })?.name
+        : undefined;
+      if (
+        resName &&
+        resName.toLowerCase() !== currentInFlight.name.toLowerCase()
+      )
+        return;
 
       const activeTarget = currentInFlight;
       window.clearTimeout(activeTarget.timeoutId);
@@ -200,7 +216,11 @@ export const useUserList = () => {
           const visibleHistory = rawMessages
             .map((m) => normalizeIncomingMessage(m))
             .filter(
-              (m): m is ChatMessage => m !== null && !isControlMessage(m.mes),            );
+              (m): m is ChatMessage =>
+                m !== null &&
+                !isControlMessage(m.mes) &&
+                !isReactionMessage(m.mes),
+            );
 
           if (visibleHistory.length > 0) {
             const latestMessage = [...visibleHistory].sort(
@@ -229,7 +249,8 @@ export const useUserList = () => {
 
     const onPeople = (res: any) =>
       handlePrefetchHistory(res, "GET_PEOPLE_CHAT_MES");
-    const onRoom = (res: any) => handlePrefetchHistory(res, "GET_ROOM_CHAT_MES");
+    const onRoom = (res: any) =>
+      handlePrefetchHistory(res, "GET_ROOM_CHAT_MES");
 
     websocketService.on("GET_PEOPLE_CHAT_MES", onPeople);
     websocketService.on("GET_ROOM_CHAT_MES", onRoom);

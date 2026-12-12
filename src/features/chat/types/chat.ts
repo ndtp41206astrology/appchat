@@ -12,7 +12,7 @@ export interface Conversation {
 export type TabType = "all" | "personal" | "group";
 
 export interface ChatAttachment {
-  kind: "image" | "document";
+  kind: "image" | "document" | "audio";
   url: string;
   name: string;
   format: string;
@@ -193,6 +193,7 @@ export interface PendingCheck {
 export interface IncomingChatNotification {
   id: string;
   conversationName: string;
+  conversationType: 0 | 1;
   senderName: string;
   preview: string;
 }
