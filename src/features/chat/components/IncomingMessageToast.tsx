@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { BellRing, X } from "lucide-react";
+import { BellRing, UserRound, Users, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type {IncomingChatNotification} from "../types/chat.ts";
 
@@ -38,12 +38,15 @@ export const IncomingMessageToast = ({
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-xs font-semibold text-[var(--text-h)]">
-          {t("chat.notification_from", { name: notification.senderName })}
+          {t(notification.conversationType === 1 ? "chat.notification_group_from" : "chat.notification_personal_from", { name: notification.senderName })}
         </p>
         <p className="mt-1 line-clamp-2 break-words text-xs">
           {notification.preview}
         </p>
-        <p className="mt-1 truncate text-[10px] text-[var(--text)]/70">
+        <p className="mt-1 flex items-center gap-1 truncate text-[10px] text-[var(--text)]/70">
+          {notification.conversationType === 1 ? <Users size={12} aria-hidden="true" /> : <UserRound size={12} aria-hidden="true" />}
+          <span>{t(notification.conversationType === 1 ? "chat.notification_group_label" : "chat.notification_personal_label")}</span>
+          <span aria-hidden="true">·</span>
           {notification.conversationName}
         </p>
       </div>

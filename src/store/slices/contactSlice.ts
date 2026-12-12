@@ -120,7 +120,9 @@ const getMessagePreview = (message: ChatMessage): string => {
   if (firstAttachment) {
     return firstAttachment.kind === "image"
       ? "[Hình ảnh]"
-      : `[Tài liệu] ${firstAttachment.name}`;
+      : firstAttachment.kind === "audio"
+        ? "[Tin nhắn thoại]"
+        : `[Tài liệu] ${firstAttachment.name}`;
   }
   return "";
 };

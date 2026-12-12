@@ -410,12 +410,15 @@ export const useChat = () => {
           message.mes.trim() ||
           (attachmentPreview?.kind === "image"
             ? "Đã gửi hình ảnh"
+            : attachmentPreview?.kind === "audio"
+              ? "Đã gửi tin nhắn thoại"
             : attachmentPreview
               ? `Đã gửi tài liệu: ${attachmentPreview.name}`
               : "Tin nhắn mới");
         setIncomingNotification({
           id: `${message.id}-${Date.now()}`,
           conversationName: name,
+          conversationType: message.type,
           senderName: message.name,
           preview,
         });
