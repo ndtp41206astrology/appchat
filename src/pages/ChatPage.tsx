@@ -134,6 +134,8 @@ export const ChatPage = () => {
               onSendMessage={handleSendMessage}
               replyTarget={replyTarget}
               onCancelReply={clearReply}
+              roomMembers={conversation.type === 1 ? roomMembers:undefined}
+              currentUsername={currentUsername}
             />
           </>
         ) : (
@@ -162,6 +164,7 @@ export const ChatPage = () => {
             type: conversation.type,
             avatarIndex: conversationIndex,
             memberCount,
+            members: conversation.type === 1 ? roomMembers: undefined,
             statusText: getStatusText(
               conversation.type,
               presence,

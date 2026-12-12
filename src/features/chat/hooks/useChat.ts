@@ -1,3 +1,4 @@
+import { isConversationMutedMock } from './../services/mockConversationMuteApi';
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "../../../store/ index";
 import {
@@ -29,18 +30,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { WsResponsePayload } from "../../../services/websocket/types.ts";
 import { normalizeIncomingMessage } from "../utils/normalizeIncomingMessage.ts";
 import { BLOCK_CMD, isControlMessage } from "../utils/blockControl";
-import { isConversationMutedMock } from "../services/mockConversationMuteApi";
 import { encodeEmoji } from "../utils/emojiMessage.ts";
 
-import {
-  persistMessageMetadata,
-  persistReplyTarget,
-  readMessageMetadataStore,
-} from "../services/mockMessageMetadataStore";
-import {
-  isReactionMessage,
-  useMessageReactions,
-} from "./useMessageReactions.ts";
+import {persistMessageMetadata,persistReplyTarget,readMessageMetadataStore } from "../services/mockMessageMetadataStore";
+import {isReactionMessage,useMessageReactions,} from "./useMessageReactions.ts";
+import { isUserMentioned } from "../../../utils/mention.ts";
 
 const EMPTY_MESSAGES: ChatMessage[] = [];
 
@@ -214,7 +208,6 @@ export const useChat = () => {
       const request = pendingPage.current;
       if (!request || request.event !== res.event) return;
 
-      // Khi đổi chat, phản hồi cũ vẫn phải giải phóng yêu cầu đang chờ.
       const responseName = Array.isArray(res.data) ? undefined : res.data?.name;
       if (responseName && !isSameUser(responseName, request.name)) return;
 
@@ -403,8 +396,11 @@ export const useChat = () => {
       }
 
       saveReply(key, message);
+      
+      const isMuted = isConversationMutedMock(name);
+      const mentionedMe = isUserMentioned(message.mes, currentUsername,message.type===1,);
 
-      if (message.name !== currentUsername && !isConversationMutedMock(name)) {
+      if (message.name !== currentUsername && (!isMuted|| mentionedMe)) {
         const attachmentPreview = message.attachments?.[0];
         const preview =
           message.mes.trim() ||
@@ -416,7 +412,7 @@ export const useChat = () => {
         setIncomingNotification({
           id: `${message.id}-${Date.now()}`,
           conversationName: name,
-          senderName: message.name,
+          senderName: mentionedMe ? `${message.name} (đã nhắc đến bạn)`:message.name,
           preview,
         });
       }

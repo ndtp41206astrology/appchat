@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import type { MessageBubbleViewProps } from "../hooks/useMessageBubble";
 import EmojiPicker from "emoji-picker-react";
+import { splitTextByMentions } from "../../../utils/mention";
 
 const SYSTEM_PREFIX = "[SYSTEM]";
 const quickReactions = [
@@ -29,6 +30,7 @@ export const MessageBubble = ({
   t,
   message,
   isMine,
+  conversationType,
   showSender,
   time,
   textParts,
@@ -145,17 +147,32 @@ export const MessageBubble = ({
           )
         ) : message.mes ? (
           <p className="message-bubble">
-            {textParts.map((part, index) =>
-              part.highlight ? (
+            {textParts.map((part, index) => {
+              if (part.highlight ) {
+                return (
                 <mark className="message-highlight" key={index}>
                   {part.text}
                 </mark>
-              ) : (
-                part.text
-              ),
-            )}
-          </p>
-        ) : null}
+              );
+            }
+            if (conversationType === 1) {
+        return splitTextByMentions(part.text).map((seg, segIdx) =>
+          seg.isMention ? (
+            <span
+              key={`${index}-${segIdx}`}
+              className="font-semibold text-sky-600 dark:text-sky-400"
+            >
+              {seg.text}
+            </span>
+          ) : (
+            <span key={`${index}-${segIdx}`}>{seg.text}</span>
+          ),
+        );
+      }
+      return part.text;
+    })}
+    </p>
+        ):null}
 
         {attachments.length > 0 && (
           <div className="message-attachments">

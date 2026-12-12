@@ -4,6 +4,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type KeyboardEvent,
 } from "react";
 import { useTranslation } from "react-i18next";
 import type { MessageComposerProps } from "../types/chat";
@@ -16,13 +17,17 @@ export const useMessageComposer = (
   onSendMessage: MessageComposerProps["onSendMessage"],
   replyTarget: MessageComposerProps["replyTarget"],
   onCancelReply: MessageComposerProps["onCancelReply"],
+  roomMembers?: MessageComposerProps ["roomMembers"],
+  currentUsername?: string,
 ) => {
   const { t } = useTranslation();
   const [draft, setDraft] = useState("");
   const [sendError, setSendError] = useState("");
   const [isStickerOpen, setIsStickerOpen] = useState(false);
   const [isEmojiOpen, setIsEmojiOpen] = useState(false);
-
+  const [mentionQuery, setMentionQuery] = useState<string | null>(null);
+  const [mentionStartIndex, setMentionStartIndex] = useState<number>(-1);
+  const [selectedMentionIndex, setSelectedMentionIndex] = useState(0);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const documentInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLInputElement>(null);  const {
@@ -45,6 +50,29 @@ export const useMessageComposer = (
     hasUploadErrors ||
     (!message && attachments.length === 0);
 
+  const mentionCandidates = mentionQuery !==null && roomMembers && roomMembers.length > 0 ? roomMembers.filter((m)=>{
+    if(currentUsername&& m.name.toLowerCase() === currentUsername.toLowerCase()) {
+      return false;
+    }
+    return m.name.toLowerCase().includes(mentionQuery.toLowerCase());
+  }) :[];
+  const updateMentionState = (value:string, cursorPos:number) =>{
+    if(!roomMembers|| roomMembers.length === 0) {
+      setMentionQuery(null);
+      setMentionStartIndex (-1);
+      return;
+    }
+    const beforeCursor = value.slice(0,cursorPos);
+    const match = beforeCursor.match(/(?:^|\s)@([^\s@]*)$/);
+    if(match) {
+      setMentionQuery(match[1]);
+      setMentionStartIndex(beforeCursor.lastIndexOf("@"));
+      setSelectedMentionIndex(0);
+    } else {
+      setMentionQuery(null);
+      setMentionStartIndex(-1);
+    }
+  }
   const openImagePicker = () => {
     setIsStickerOpen(false);
     imageInputRef.current?.click();
@@ -76,8 +104,49 @@ export const useMessageComposer = (
   };
 
   const handleDraftChange = (event: ChangeEvent<HTMLInputElement>) => {
-    setDraft(event.currentTarget.value);
+    const val = event.currentTarget.value;
+    const cursor = event.currentTarget.selectionStart ?? val.length;
+    setDraft(val);
     setSendError("");
+    updateMentionState(val,cursor);
+  };
+  const handleSelectMention = (memberName :string) => {
+    if(mentionStartIndex < 0) return;
+      const cursor = textareaRef.current?.selectionStart ?? draft.length;
+      const before = draft.slice(0, mentionStartIndex);
+      const after = draft.slice(cursor);
+      const inserted = `@${memberName}`;
+      const nextDraft =`${before}${inserted}${after}`;
+
+      setDraft(nextDraft);
+      setMentionQuery(null);
+      setMentionStartIndex(-1);
+
+      requestAnimationFrame(()=>{
+        const el=textareaRef.current;
+        if(el) {
+          el.focus();
+          const nextPos = before.length + inserted.length;
+          el.setSelectionRange(nextPos,nextPos);
+        }
+      });
+  };
+  const handleComposerKeyDown = (event: KeyboardEvent<HTMLInputElement>)=>{
+    if(mentionCandidates.length===0) return;
+    if(event.key === "ArrowDown") {
+      event.preventDefault();
+      setSelectedMentionIndex ((prev)=>(prev+1)% mentionCandidates.length);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setSelectedMentionIndex((prev)=> (prev-1 + mentionCandidates.length)%mentionCandidates.length,);
+    } else if (event.key === "Enter" || event.key === "Tab") {
+      event.preventDefault();
+      const chosen = mentionCandidates[selectedMentionIndex];
+      if(chosen) handleSelectMention (chosen.name);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      setMentionQuery(null);
+    }
   };
   useEffect(() => {
     if (!isEmojiOpen) return;
@@ -125,6 +194,8 @@ export const useMessageComposer = (
     setDraft("");
     setSendError("");
     clearAttachments();
+    setMentionQuery(null);
+    setMentionStartIndex(-1);
   };
 
   return {
@@ -155,5 +226,9 @@ export const useMessageComposer = (
     removeImage,
     removeDocument,
     textareaRef,
+    mentionCandidates,
+    selectedMentionIndex,
+    handleSelectMention,
+    handleComposerKeyDown,
   };
 };
