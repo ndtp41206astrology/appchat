@@ -13,7 +13,6 @@ import { useTranslation } from "react-i18next";
 import { IncomingMessageToast } from "../features/chat/components/IncomingMessageToast";
 import { ForwardMessageModal } from "../features/chat/components/ForwardMessageModal";
 import { useMessageForwarding } from "../features/chat/hooks/useMessageForwarding";
-import { useMessageReactions } from "../features/chat/hooks/useMessageReactions";
 
 export const ChatPage = () => {
   useUserList();
@@ -55,7 +54,7 @@ export const ChatPage = () => {
     filteredConversations: forwardConversations,
     searchQuery: forwardSearchQuery,
     setSearchQuery: setForwardSearchQuery,
-    selectedConversationNames,
+    selectedConversationKeys,
     toggleRecipient,
     openForward,
     closeForward,
@@ -182,7 +181,7 @@ export const ChatPage = () => {
         message={messageToForward}
         conversations={forwardConversations}
         searchQuery={forwardSearchQuery}
-        selectedNames={selectedConversationNames}
+        selectedKeys={selectedConversationKeys}
         onSearchChange={setForwardSearchQuery}
         onToggleRecipient={toggleRecipient}
         onConfirm={confirmForward}
