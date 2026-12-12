@@ -48,7 +48,9 @@
     "theme_light": "Light",
     "theme_dark": "Dark",
     "language": "Language",
-    "logout": "Log Out"
+    "logout": "Log Out",
+    "join_room": "Join Room"
+
   },
 
   "chat": {
@@ -132,7 +134,40 @@
     "block_error_already_blocked": "This user is already blocked.",
     "block_error_not_blocked": "This user is not currently blocked.",
     "block_error_storage_unavailable": "Could not save the block status on this device.",
-    "blocked_by_error": "You can't send messages to this user."
+    "blocked_by_error": "You can't send messages to this user.",
+    "join_room": "Join room",
+    "info_title": "Conversation Information",
+    "close_info": "Close conversation info",
+    "nickname_placeholder": "Enter nickname...",
+    "room_name_placeholder": "Enter group name...",
+    "save_name": "Save name",
+    "set_nickname": "Set nickname",
+    "rename_room": "Rename group",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "mute_room": "Mute room",
+    "unmute_room": "Unmute room",
+    "search": "Search",
+    "search_in_chat": "Search in conversation",
+    "search_in_room": "Search in room",
+    "search_messages_title": "Search messages",
+    "search_messages_hint": "Search messages.",
+    "back_to_info": "Back to conversation info",
+    "leave_room": "Leave",
+    "leave_room_title": "Leave chat room",
+    "leave_room_confirm": "Are you sure you want to leave room \"{{name}}\"?",
+    "leaving_room": "Leaving...",
+    "shared_media": "Shared Media",
+    "no_shared_media": "No images shared yet.",
+    "shared_files": "Shared Files",
+    "no_shared_files": "No files shared yet.",
+    "view_all": "View All ({{count}})",
+    "all_media": "All Media ({{count}})",
+    "all_files": "All Files ({{count}})",
+    "back": "Back",
+    "preview_sticker": "[Sticker]",
+    "public_room_fallback": "Public chat room", 
+    "direct_chat_fallback": "Direct conversation"
   },
   "create_room": {
     "title": "Create New Room",
@@ -142,6 +177,33 @@
     "submit": "Create Room",
     "creating": "Creating...",
     "name_required": "Please enter a room name.",
-    "connection_error": "Unable to connect to server. Please try again."
+    "connection_error": "Unable to connect to server. Please try again.",
+    "description": "Enter a room name to create and automatically join the room."
+  },
+  "common": {
+  "save": "Save",
+  "cancel": "Cancel"
+  },
+  "join_room": {
+  "title": "Join chat room",
+  "description": "Enter an existing room name on the system to join.",
+  "name_placeholder": "e.g. ABC...",
+  "cancel": "Cancel",
+  "submit": "Join",
+  "joining": "Joining..."
+  },
+  "sticker": {
+  "dialog_label": "Sticker Picker",
+  "search_results": "Sticker results",
+  "popular": "Popular stickers",
+  "close": "Close Sticker Picker",
+  "search_placeholder": "Search stickers by keyword...",
+  "clear_search": "Clear search",
+  "loading": "Loading stickers...",
+  "retry": "Retry",
+  "no_results": "No matching stickers found.",
+  "powered_by": "Powered by {{provider}}",
+  "click_to_send": "Click to send",
+  "load_error": "Failed to load stickers."
   }
 }

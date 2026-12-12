@@ -121,7 +121,6 @@ export const useUserList = () => {
     };
   }, [dispatch, storageKey, lastMessageStorageKey]);
 
-  // Prefetch tin nhắn mới nhất cho các hội thoại chưa có lastMessage (gửi giãn cách nhẹ)
   useEffect(() => {
     if (!currentUsername || conversations.length === 0) return;
 
@@ -185,6 +184,8 @@ export const useUserList = () => {
       if (cancelled || !currentInFlight || currentInFlight.event !== eventName) {
         return;
       }
+      const resName = !Array.isArray(res.data) ? (res.data as { name?: string })?.name : undefined;
+      if (resName && resName.toLowerCase() !== currentInFlight.name.toLowerCase()) return;
 
       const activeTarget = currentInFlight;
       window.clearTimeout(activeTarget.timeoutId);

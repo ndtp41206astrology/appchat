@@ -21,7 +21,7 @@
     "password_mismatch": "Mật khẩu không khớp",
     "dont_have_account": "Bạn chưa có tài khoản?",
     "register_failed": "Đăng ký thất bại. Vui lòng thử lại.",
-    "login_failed": "Đăng nhập thất bại. Vui lòng kiểm tra thông",
+    "login_failed": "Đăng nhập thất bại. Vui lòng kiểm tra thông tin.",
     "register_success": "Đăng ký thành công. Bạn có thể đăng nhập ngay bây giờ.",
     "register_failed_connection": "Đăng ký thất bại do sự cố kết nối. Vui lòng thử lại sau.",
     "login_failed_connection": "Đăng nhập thất bại do sự cố kết nối. Vui lòng thử lại sau.",
@@ -113,7 +113,39 @@
     "block_error_already_blocked": "Người dùng này đã bị chặn.",
     "block_error_not_blocked": "Người dùng này hiện không bị chặn.",
     "block_error_storage_unavailable": "Không thể lưu trạng thái chặn trên thiết bị này.",
-    "blocked_by_error": "Bạn không thể gửi tin nhắn cho người dùng này."
+    "blocked_by_error": "Bạn không thể gửi tin nhắn cho người dùng này.",
+    "join_room": "Vào phòng",
+    "create_room": "Tạo phòng",
+    "info_title": "Thông tin cuộc trò chuyện",
+    "close_info": "Đóng thông tin cuộc trò chuyện",
+    "nickname_placeholder": "Nhập biệt danh...",
+    "room_name_placeholder": "Nhập tên nhóm...",
+    "save_name": "Lưu tên",
+    "set_nickname": "Đặt biệt danh",
+    "rename_room": "Đổi tên nhóm",
+    "mute": "Tắt thông báo",
+    "unmute": "Bật thông báo",
+    "mute_room": "Tắt thông báo phòng",
+    "unmute_room": "Bật thông báo phòng",
+    "search": "Tìm kiếm",
+    "search_in_chat": "Tìm kiếm trong cuộc trò chuyện",
+    "search_in_room": "Tìm kiếm trong phòng chat",
+    "leave_room": "Rời phòng",
+    "leave_room_title": "Rời phòng chat",
+    "leave_room_confirm": "Bạn có chắc chắn muốn rời khỏi phòng \"{{name}}\" không?",
+    "leaving_room": "Đang rời...",
+    "shared_media": "Ảnh đã chia sẻ",
+    "no_shared_media": "Chưa có hình ảnh nào được chia sẻ.",
+    "shared_files": "Tài liệu đã chia sẻ",
+    "no_shared_files": "Chưa có tài liệu nào được chia sẻ.",
+    "view_all": "Xem tất cả ({{count}})",
+    "all_media": "Tất cả ảnh ({{count}})",
+    "all_files": "Tất cả tài liệu ({{count}})",
+    "back": "Quay lại",
+    "search_messages_title": "Tìm kiếm cuộc trò chuyện",
+    "search_messages_hint": "Tìm kiếm tin nhắn.",
+    "back_to_info": "Quay lại thông tin cuộc trò chuyện",
+    "preview_sticker": "[Sticker]"
   },
   "create_room": {
     "title": "Tạo phòng chat mới",
@@ -123,7 +155,8 @@
     "submit": "Tạo phòng",
     "creating": "Đang tạo...",
     "name_required": "Vui lòng nhập tên phòng.",
-    "connection_error": "Không thể kết nối máy chủ. Vui lòng thử lại."
+    "connection_error": "Không thể kết nối máy chủ. Vui lòng thử lại.",
+    "description": "Nhập tên phòng để tạo và tự động tham gia phòng."
   },
   "sidebar": {
     "title": "Tin nhắn",
@@ -141,6 +174,36 @@
     "theme_light": "Sáng",
     "theme_dark": "Tối",
     "language": "Ngôn ngữ",
-    "logout": "Đăng xuất"
+    "logout": "Đăng xuất",
+    "public_room_fallback": "Phòng chat công khai", 
+    "direct_chat_fallback": "Hội thoại cá nhân"
+  },
+  "common": {
+    "save": "Lưu",
+    "cancel": "Hủy"
+  },
+  
+  "join_room": {
+  "join_room": "Vào phòng",
+  "title": "Tham gia phòng chat",
+  "description": "Nhập tên phòng đã tồn tại trên hệ thống để tham gia.",
+  "name_placeholder": "Ví dụ: ABC...",
+  "cancel": "Hủy",
+  "submit": "Tham gia",
+  "joining": "Đang tham gia..."
+  },
+  "sticker": {
+  "dialog_label": "Bảng chọn sticker",
+  "search_results": "Kết quả sticker",
+  "popular": "Sticker phổ biến",
+  "close": "Đóng bảng sticker",
+  "search_placeholder": "Tìm sticker theo từ khóa...",
+  "clear_search": "Xóa từ khóa",
+  "loading": "Đang tải sticker...",
+  "retry": "Thử lại",
+  "no_results": "Không tìm thấy sticker phù hợp.",
+  "powered_by": "Hỗ trợ bởi {{provider}}",
+  "click_to_send": "Bấm để gửi ngay",
+  "load_error": "Không tải được danh sách sticker."
   }
 }

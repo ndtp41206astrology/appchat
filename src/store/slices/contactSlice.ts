@@ -15,6 +15,28 @@ interface ContactState {
   isLoading: boolean;
   blockedUsers: string[];
   blockedBy: string[];
+  customNames: Record<string, string>;
+}
+const CUSTOM_NAMES_STORAGE_KEY = "appchat_custom_conversation_name_v1";
+const loadCustomNames = (): Record<string, string> => {
+  if(typeof window === "undefined") return{};
+  try {
+    const raw = window.localStorage.getItem(CUSTOM_NAMES_STORAGE_KEY);
+    if(!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed: {};
+
+  } catch {
+    return{};
+  }
+};
+
+const saveCustomNames = (names: Record<string, string>) => {
+  if (typeof window === "undefined") return;
+  try{
+    window.localStorage.setItem(CUSTOM_NAMES_STORAGE_KEY, JSON.stringify(names));
+
+  } catch {}
 }
 
 const initialState: ContactState = {
@@ -25,6 +47,7 @@ const initialState: ContactState = {
   isLoading: false,
   blockedUsers: [],
   blockedBy: [],
+  customNames: loadCustomNames(),
 };
 
 export interface SyncConversationActivityPayload {
@@ -35,9 +58,22 @@ export interface SyncConversationActivityPayload {
   silent?:boolean;
 }
 
-const parseActionTime = (value?: string): number => {
-  if (!value) return 0;
-  const ts = new Date(value.replace(" ", "T")).getTime();
+const parseActionTime = (value?: string | number): number => {
+  if (value === undefined || value === null || value === "") return 0;
+  if (typeof value === "number") return Number.isFinite(value) ? value : 0;
+
+  const trimmed = value.trim();
+  if (/^\d+$/.test(trimmed)) {
+    const num = Number(trimmed);
+    return Number.isFinite(num) ? num : 0;
+  }
+
+  const isoLike = trimmed.replace(" ", "T"); //đồng bộ với bên userlist, k bị lệch múi giờ
+  const normalized = /(Z|[+-]\d{2}:?\d{2})$/i.test(isoLike)
+    ? isoLike
+    : `${isoLike}Z`;
+
+  const ts = new Date(normalized).getTime();
   return Number.isNaN(ts) ? 0 : ts;
 };
 
@@ -169,8 +205,9 @@ export const contactSlice = createSlice({
       const isOpened =
         activeConversationName === targetName ||
         state.selectedConversation?.name === targetName;
-
-      const nextTime = message.createAt || new Date().toISOString();
+      
+      const nowIso = new Date ().toISOString();
+      const nextTime = message.createAt || nowIso;
       const nextPreview = getMessagePreview(message);
       const idx = state.conversations.findIndex((c) => c.name === targetName);
 
@@ -192,15 +229,17 @@ export const contactSlice = createSlice({
       const current = state.conversations[idx];
       const currentTs = parseActionTime(current.actionTime);
       const nextTs = parseActionTime(nextTime);
-      const isNewerOrEqual =
-        nextTs === 0 || currentTs === 0 || nextTs >= currentTs;
-
+      let effectiveActionTime = current.actionTime;
+        if (nextTs > 0 && (nextTs >= currentTs || currentTs === 0)) {
+          effectiveActionTime = nextTime;
+        } else if (!current.actionTime) {
+          effectiveActionTime = nextTime || nowIso;
+        }
       state.conversations[idx] = {
         ...current,
         type: message.type ?? current.type,
-        actionTime: isNewerOrEqual ? nextTime : current.actionTime,
-        lastMessage: nextPreview
-          ? isNewerOrEqual || !current.lastMessage ? nextPreview : current.lastMessage : current.lastMessage,
+        actionTime: effectiveActionTime,
+        lastMessage: nextPreview || current.lastMessage,
         unreadCount: isMine || isOpened ? 0 : (current.unreadCount ?? 0) + 1,
       };
 
@@ -238,6 +277,21 @@ export const contactSlice = createSlice({
     setBlockedUsers: (state, action: PayloadAction<string[]>) => {
       state.blockedUsers = action.payload;
     },
+    setCustomConversationName: (
+      state,
+      action: PayloadAction<{ key: string; customName: string }>,
+    ) => {
+      const key = action.payload.key.trim();
+      if (!key) return;
+      const trimmed = action.payload.customName.trim();
+
+      if (trimmed) {
+        state.customNames[key] = trimmed;
+      } else {
+        delete state.customNames[key];
+      }
+      saveCustomNames(state.customNames);
+    },
     setBlockedBy: (
       state,
       action: PayloadAction<{ username: string; blocked: boolean }>,
@@ -249,6 +303,7 @@ export const contactSlice = createSlice({
       );
       state.blockedBy = blocked ? [...rest, username] : rest;
     },
+    
   },
   extraReducers: (builder) => {
     builder.addCase(logoutSuccess, () => initialState);
@@ -266,6 +321,7 @@ export const {
   setIsLoading,
   setBlockedUsers,
   setBlockedBy,
+  setCustomConversationName,
 } = contactSlice.actions;
 
 export default contactSlice.reducer;
