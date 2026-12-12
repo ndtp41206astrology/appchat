@@ -69,7 +69,6 @@ export const useChat = () => {
   const { conversations, blockedUsers, blockedBy } = useSelector(
     (state: RootState) => state.contact,
   );
-
   const {
     activeConversationId,
     messagesByConversation,
@@ -111,6 +110,7 @@ export const useChat = () => {
       return saved ? { ...message, ...saved } : message;
     });
   }, [storedMessages, metadata]);
+    const isBlockedByOther = conversation?.type === 0 && blockedBy.some((u)=>isSameUser(u, conversation.name));
 
   useEffect(() => {
     dispatch(hydrateMessageMetadata(readMessageMetadataStore()));
@@ -664,5 +664,6 @@ export const useChat = () => {
     incomingNotification,
     dismissIncomingNotification,
     roomMembers: currentRoomMembers,
+    isBlockedByOther
   };
 };

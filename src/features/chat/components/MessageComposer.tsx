@@ -12,6 +12,9 @@ export const MessageComposer = ({
   onCancelReply,
   roomMembers,
   currentUsername,
+  isBlockedByMe,
+  isBlockedByOther,
+  onUnblock
 }: MessageComposerProps) => {
   const {
     t,
@@ -46,6 +49,40 @@ export const MessageComposer = ({
     handleSelectMention,
     handleComposerKeyDown,
   } = useMessageComposer(onSendMessage, replyTarget, onCancelReply, roomMembers, currentUsername,);
+  if (isBlockedByMe) {
+    return (
+      <div className="composer-shell">
+        <div className="mx-3 my-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-4 py-3 text-sm sm:mx-7">
+          <span className="text-[var(--text)]">
+            {t("chat.you_blocked_user", {
+              defaultValue: "Bạn đã chặn người này.",
+            })}
+          </span>
+          {onUnblock && (
+            <button
+              type="button"
+              onClick={onUnblock}
+              className="rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:opacity-90"
+            >
+              {t("chat.unblock_action", { defaultValue: "Bỏ chặn" })}
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (isBlockedByOther) {
+    return (
+      <div className="composer-shell">
+        <div className="mx-3 my-2 flex items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-4 py-3 text-center text-sm text-[var(--text-subtle)] sm:mx-7">
+          {t("chat.blocked_by_user_notice", {
+            defaultValue: "Bạn không thể nhắn tin cho người dùng này.",
+          })}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="composer-shell relative">
       {activeReplyTarget && (

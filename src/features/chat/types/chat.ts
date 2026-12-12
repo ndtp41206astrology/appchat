@@ -103,6 +103,9 @@ export interface MessageComposerProps {
   onCancelReply?: () => void;
   roomMembers?: RoomMember[];
   currentUsername?: string;
+  isBlockedByMe?: boolean;
+  isBlockedByOther?: boolean;
+  onUnblock?: () => void;
 }
 
 export interface ChatSidebarProps {

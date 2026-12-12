@@ -13,7 +13,6 @@ import { useTranslation } from "react-i18next";
 import { IncomingMessageToast } from "../features/chat/components/IncomingMessageToast";
 import { ForwardMessageModal } from "../features/chat/components/ForwardMessageModal";
 import { useMessageForwarding } from "../features/chat/hooks/useMessageForwarding";
-import { useMessageReactions } from "../features/chat/hooks/useMessageReactions";
 
 export const ChatPage = () => {
   useUserList();
@@ -40,6 +39,7 @@ export const ChatPage = () => {
     incomingNotification,
     dismissIncomingNotification,
     toggleReaction,
+    isBlockedByOther,
   } = useChat();
 
   const memberCount =
@@ -136,6 +136,9 @@ export const ChatPage = () => {
               onCancelReply={clearReply}
               roomMembers={conversation.type === 1 ? roomMembers:undefined}
               currentUsername={currentUsername}
+              isBlockedByMe = {conversation.type===0 && isBlocked}
+              isBlockedByOther= {isBlockedByOther}
+              onUnblock = {() => handleUnblockUser(conversation.name)}
             />
           </>
         ) : (
