@@ -88,6 +88,8 @@ export const useMessageComposer = (
     setDraft(event.currentTarget.value);
     setSendError("");
   };
+
+
   useEffect(() => {
     if (!isEmojiOpen) return;
 

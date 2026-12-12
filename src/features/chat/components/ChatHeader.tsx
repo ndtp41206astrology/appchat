@@ -1,6 +1,6 @@
-import { ArrowLeft, PanelRight, Users } from "lucide-react";
+import {ArrowLeft, PanelRight, Users, Video} from "lucide-react";
 import type { ChatHeaderProps } from "../types/chat";
-import { getStatusText } from "../../chat/utils/statusText";
+import { getStatusText } from "../utils/statusText.ts";
 import { useTranslation } from "react-i18next";
 
 export const ChatHeader = ({
@@ -10,6 +10,8 @@ export const ChatHeader = ({
   isInfoOpen = false,
   onToggle,
   onBack,
+  onVideoCall,
+  isOpeningCamera,
   presence = "idle",
 }: ChatHeaderProps) => {
   const { t } = useTranslation();
@@ -67,19 +69,39 @@ export const ChatHeader = ({
         </div>
       </div>
 
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={isInfoOpen}
-        aria-label="Thông tin cuộc trò chuyện"
-        className={`inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-2 rounded-xl border px-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:px-3 ${
-          isInfoOpen
-            ? "border-[var(--accent-border)] bg-[var(--accent-bg)] text-[var(--accent)]"
-            : "border-transparent text-[var(--text)] hover:border-[var(--border)] hover:bg-[var(--bg)] hover:text-[var(--text-h)]"
-        }`}
-      >
-        <PanelRight size={18} aria-hidden="true" />
-      </button>
+      <div className="flex items-center gap-2">
+        {!isGroup && (
+            <button
+                type="button"
+                onClick={onVideoCall}
+                disabled={isOpeningCamera}
+                title="Gọi video"
+                aria-label="Gọi video"
+                className="grid size-10 place-items-center
+                rounded-xl text-[var(--accent)]
+                transition-colors
+                hover:bg-[var(--accent-bg)]
+                disabled:opacity-50"
+            >
+              <Video size={22} />
+            </button>
+        )}
+
+        <button
+            type="button"
+            onClick={onToggle}
+            aria-expanded={isInfoOpen}
+            aria-label="Thông tin cuộc trò chuyện"
+            className={`grid size-10 place-items-center
+            rounded-xl transition-colors ${
+                isInfoOpen
+                    ? "bg-[var(--accent-bg)] text-[var(--accent)]"
+                    : "text-[var(--text)] hover:bg-[var(--bg)]"
+            }`}
+        >
+          <PanelRight size={18} />
+        </button>
+      </div>
     </header>
   );
 };

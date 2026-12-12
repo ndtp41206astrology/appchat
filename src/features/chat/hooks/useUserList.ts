@@ -12,6 +12,8 @@ import { normalizeIncomingMessage } from "../utils/normalizeIncomingMessage.ts";
 import { isControlMessage } from "../utils/blockControl.ts";
 import type { ChatMessage } from "../types/chat.ts";
 import { isReactionMessage } from "./useMessageReactions.ts";
+import {isCallMessage} from "../utils/callSignal.ts";
+import {getCallHistoryText, parseCallHistory} from "../utils/callHistory.ts";
 
 export const useUserList = () => {
   const dispatch = useAppDispatch();
@@ -87,9 +89,11 @@ export const useUserList = () => {
           unreadCount: shouldRestoreUnread
             ? (savedUnread[key] ?? item.unreadCount)
             : item.unreadCount,
-          lastMessage: item.lastMessage?.includes("__appchat_reaction__:")
-            ? savedLastMessages[key]
-            : item.lastMessage || savedLastMessages[key] || undefined,
+          lastMessage:
+            item.lastMessage?.includes("__appchat_reaction__:") ||
+            item.lastMessage?.startsWith("__appchat_call__:")
+                ? savedLastMessages[key]
+                : item.lastMessage || savedLastMessages[key] || undefined,
         };
       });
 
@@ -112,7 +116,18 @@ export const useUserList = () => {
     websocketService.on("GET_USER_LIST", handleUserListResponse);
     websocketService.on("CREATE_ROOM", handleRefreshUserList);
     websocketService.on("JOIN_ROOM", handleRefreshUserList);
-    websocketService.on("SEND_CHAT", handleRefreshUserList);
+
+    const handleChatRefresh = (response: {
+      status: string;
+      data?: unknown;
+    }) => {
+      const message = normalizeIncomingMessage(response.data);
+
+      if (message && isCallMessage(message.mes)) return;
+
+      handleRefreshUserList(response);
+    };
+    websocketService.on("SEND_CHAT", handleChatRefresh);
 
     const sent = websocketService.send("GET_USER_LIST");
     dispatch(setIsLoading(sent));
@@ -216,10 +231,11 @@ export const useUserList = () => {
           const visibleHistory = rawMessages
             .map((m) => normalizeIncomingMessage(m))
             .filter(
-              (m): m is ChatMessage =>
-                m !== null &&
-                !isControlMessage(m.mes) &&
-                !isReactionMessage(m.mes),
+                (m): m is ChatMessage =>
+                    m !== null &&
+                    !isControlMessage(m.mes) &&
+                    !isReactionMessage(m.mes) &&
+                    !isCallMessage(m.mes),
             );
 
           if (visibleHistory.length > 0) {
@@ -230,9 +246,20 @@ export const useUserList = () => {
             )[0];
 
             if (latestMessage) {
+              const callHistory = parseCallHistory(latestMessage.mes);
+
+              const preview = callHistory
+                  ? getCallHistoryText(
+                      callHistory,
+                      latestMessage.name === currentUsername,
+                  )
+                  : latestMessage.mes;
               dispatch(
                 syncConversationActivity({
-                  message: latestMessage,
+                  message: {
+                    ...latestMessage,
+                    mes: preview,
+                  },
                   currentUsername,
                   activeConversationName: activeConversationId,
                   fallbackKey: activeTarget.name,
