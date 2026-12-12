@@ -39,9 +39,11 @@ export const ChatPage = () => {
     roomMembers,
     incomingNotification,
     dismissIncomingNotification,
+    toggleReaction,
   } = useChat();
 
-  const memberCount = conversation?.type === 1 ? roomMembers?.length : undefined;
+  const memberCount =
+    conversation?.type === 1 ? roomMembers?.length : undefined;
 
   const { status: presence } = useUserOnlineStatus(
     conversation?.name,
@@ -61,7 +63,6 @@ export const ChatPage = () => {
     toast: forwardToast,
     dismissToast: dismissForwardToast,
   } = useMessageForwarding();
-  const { toggleReaction, storageError: reactionStorageError } = useMessageReactions();
 
   const {
     isInfoOpen,
@@ -88,10 +89,15 @@ export const ChatPage = () => {
   });
 
   return (
-    <section className="chat-workspace relative flex h-dvh min-h-0 w-full overflow-hidden bg-[var(--bg)] text-[var(--text)]" aria-label="Không gian trò chuyện">
+    <section
+      className="chat-workspace relative flex h-dvh min-h-0 w-full overflow-hidden bg-[var(--bg)] text-[var(--text)]"
+      aria-label="Không gian trò chuyện"
+    >
       <Sidebar />
 
-      <section className={`${conversation ? "flex" : "hidden md:flex"} chat-panel min-w-0 flex-1 flex-col bg-[var(--card-bg)]`}>
+      <section
+        className={`${conversation ? "flex" : "hidden md:flex"} chat-panel min-w-0 flex-1 flex-col bg-[var(--card-bg)]`}
+      >
         {conversation ? (
           <>
             <ChatHeader
@@ -119,12 +125,11 @@ export const ChatPage = () => {
               onForward={openForward}
               onToggleReaction={toggleReaction}
             />
-            {reactionStorageError && (
-              <p role="status" className="px-4 pb-2 text-xs text-[var(--danger)] sm:px-6">
-                {t("chat.reaction_storage_error")}
+            {sendError && (
+              <p role="alert">
+                {sendError.startsWith("chat.") ? t(sendError) : sendError}
               </p>
             )}
-            {sendError && <p role="alert">{sendError.startsWith("chat.") ? t(sendError) : sendError}</p>}
             <MessageComposer
               onSendMessage={handleSendMessage}
               replyTarget={replyTarget}
@@ -157,7 +162,12 @@ export const ChatPage = () => {
             type: conversation.type,
             avatarIndex: conversationIndex,
             memberCount,
-            statusText: getStatusText(conversation.type, presence, t,memberCount),
+            statusText: getStatusText(
+              conversation.type,
+              presence,
+              t,
+              memberCount,
+            ),
             isMuted,
             isBlocked,
             isOnline: conversation.type === 0 && presence === "online",
@@ -179,9 +189,24 @@ export const ChatPage = () => {
         onClose={closeForward}
       />
       {forwardToast && (
-        <div role={forwardToast.type === "error" ? "alert" : "status"} className={`fixed bottom-4 left-1/2 z-[90] flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-xl border px-4 py-3 text-sm shadow-lg ${forwardToast.type === "success" ? "border-emerald-500/30 bg-[var(--card-bg)] text-[var(--text-h)]" : "border-rose-500/30 bg-[var(--card-bg)] text-[var(--danger)]"}`}>
-          <span>{t(forwardToast.type === "success" ? "chat.forward_success" : "chat.forward_failed", { count: forwardToast.count ?? 0 })}</span>
-          <button type="button" onClick={dismissForwardToast} aria-label={t("chat.dismiss_notification")} className="rounded-md p-1 text-[var(--text-subtle)] hover:bg-[var(--surface-muted)]">
+        <div
+          role={forwardToast.type === "error" ? "alert" : "status"}
+          className={`fixed bottom-4 left-1/2 z-[90] flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-xl border px-4 py-3 text-sm shadow-lg ${forwardToast.type === "success" ? "border-emerald-500/30 bg-[var(--card-bg)] text-[var(--text-h)]" : "border-rose-500/30 bg-[var(--card-bg)] text-[var(--danger)]"}`}
+        >
+          <span>
+            {t(
+              forwardToast.type === "success"
+                ? "chat.forward_success"
+                : "chat.forward_failed",
+              { count: forwardToast.count ?? 0 },
+            )}
+          </span>
+          <button
+            type="button"
+            onClick={dismissForwardToast}
+            aria-label={t("chat.dismiss_notification")}
+            className="rounded-md p-1 text-[var(--text-subtle)] hover:bg-[var(--surface-muted)]"
+          >
             ×
           </button>
         </div>

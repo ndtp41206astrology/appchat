@@ -5,6 +5,7 @@ import type {
     MessageMetadata,
     MessageReference,
 } from "../../features/chat/types/chat";
+import {logoutSuccess} from "./authSlice.ts";
 
 interface ChatState {
     activeConversationId: string | null;
@@ -185,6 +186,9 @@ export const chatSlice = createSlice({
             const entries = (state.messageMetadataByConversation[key] ??= {});
             entries[messageId] = { ...entries[messageId], ...metadata };
         },
+    },
+    extraReducers: (builder) => {
+        builder.addCase(logoutSuccess, () => initialState);
     },
 });
 
