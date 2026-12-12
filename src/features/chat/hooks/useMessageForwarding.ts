@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "../../../store/ index";
 import { appendMessage } from "../../../store/slices/chatSlice";
 import { syncConversationActivity } from "../../../store/slices/contactSlice";
-import type { ChatMessage, Conversation } from "../types/chat";
+import type { ChatMessage } from "../types/chat";
 
 export const useMessageForwarding = () => {
   const dispatch = useDispatch<AppDispatch>();

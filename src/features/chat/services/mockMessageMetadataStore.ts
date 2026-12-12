@@ -25,8 +25,8 @@ const normalizeReference = (value: unknown): MessageReference | undefined => {
 const normalizeMetadata = (value: unknown): MessageMetadata | undefined => {
   if (!isRecord(value)) return undefined;
   const replyTo = normalizeReference(value.replyTo);
-  const forwardedFrom = isRecord(value.forwardedFrom) &&
-    typeof value.forwardedFrom.senderName === "string" &&
+  const forwardedFrom: MessageMetadata["forwardedFrom"] = isRecord(value.forwardedFrom) &&
+      typeof value.forwardedFrom.senderName === "string" &&
     typeof value.forwardedFrom.conversationName === "string"
     ? {
         senderName: value.forwardedFrom.senderName,
@@ -50,7 +50,7 @@ const normalizeMetadata = (value: unknown): MessageMetadata | undefined => {
         }))
         .filter((reaction) => reaction.usernames.length > 0)
     : undefined;
-  const metadata = {
+  const metadata: MessageMetadata = {
     ...(replyTo ? { replyTo } : {}),
     ...(forwardedFrom ? { forwardedFrom } : {}),
     ...(reactions ? { reactions } : {}),
