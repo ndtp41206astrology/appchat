@@ -69,6 +69,7 @@ export const useVoiceMessage = () => {
         if (event.data.size > 0) chunks.push(event.data);
       };
       recorder.onerror = () => {
+        uploadRun.current += 1;
         stopStream();
         setRecording(false);
         setError(t("chat.voice_record_failed"));
