@@ -13,6 +13,7 @@ import { isControlMessage } from "../utils/blockControl.ts";
 import type { ChatMessage } from "../types/chat.ts";
 import { isReactionMessage } from "./useMessageReactions.ts";
 import {isCallMessage} from "../utils/callSignal.ts";
+import {getCallHistoryText, parseCallHistory} from "../utils/callHistory.ts";
 
 export const useUserList = () => {
   const dispatch = useAppDispatch();
@@ -245,9 +246,20 @@ export const useUserList = () => {
             )[0];
 
             if (latestMessage) {
+              const callHistory = parseCallHistory(latestMessage.mes);
+
+              const preview = callHistory
+                  ? getCallHistoryText(
+                      callHistory,
+                      latestMessage.name === currentUsername,
+                  )
+                  : latestMessage.mes;
               dispatch(
                 syncConversationActivity({
-                  message: latestMessage,
+                  message: {
+                    ...latestMessage,
+                    mes: preview,
+                  },
                   currentUsername,
                   activeConversationName: activeConversationId,
                   fallbackKey: activeTarget.name,

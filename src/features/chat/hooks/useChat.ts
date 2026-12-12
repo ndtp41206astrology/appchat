@@ -42,6 +42,8 @@ import {
   useMessageReactions,
 } from "./useMessageReactions.ts";
 import {isCallMessage} from "../utils/callSignal.ts";
+import type {CallHistory} from "../types/call.ts";
+import {createCallHistory, getCallHistoryText, parseCallHistory} from "../utils/callHistory.ts";
 
 const EMPTY_MESSAGES: ChatMessage[] = [];
 
@@ -169,6 +171,17 @@ export const useChat = () => {
 
   const [historyError, setHistoryError] = useState("");
   const [sendError, setSendError] = useState("");
+
+  useEffect(() => {
+    if (!sendError) return;
+
+    const timer = window.setTimeout(() => {
+      setSendError("");
+    }, 3000);
+
+    return () => window.clearTimeout(timer);
+  }, [sendError]);
+
   const [incomingNotification, setIncomingNotification] =
     useState<IncomingChatNotification | null>(null);
   const [retryCount, setRetryCount] = useState(0);
@@ -295,7 +308,13 @@ export const useChat = () => {
       );
 
       if (request.page === 1) {
-        dispatch(setMessages({ key: request.key, messages: visibleHistory }));
+        dispatch(
+            setMessages({
+              key: request.key,
+              messages: visibleHistory,
+              rawCount: rawMessages.length,
+            }),
+        );
 
         // tìm tin nhắn mới nhất cua mỗi conversation
         const lastMessage = visibleHistory
@@ -306,18 +325,34 @@ export const useChat = () => {
           )[0];
 
         if (lastMessage && conversationName) {
+          const history = parseCallHistory(lastMessage.mes);
+
+          const preview = history
+              ? getCallHistoryText(
+                  history,
+                  lastMessage.name === currentUsername,
+              )
+              : lastMessage.mes;
+
           dispatch(
-            syncConversationActivity({
-              message: lastMessage,
-              currentUsername,
-              activeConversationName: activeConversationId,
-              fallbackKey: conversationName,
-            }),
+              syncConversationActivity({
+                message: {
+                  ...lastMessage,
+                  mes: preview,
+                },
+                currentUsername,
+                activeConversationName: activeConversationId,
+                fallbackKey: conversationName,
+              }),
           );
         }
       } else {
         dispatch(
-          prependMessages({ key: request.key, messages: visibleHistory }),
+            prependMessages({
+              key: request.key,
+              messages: visibleHistory,
+              rawCount: rawMessages.length,
+            }),
         );
       }
     };
@@ -355,6 +390,7 @@ export const useChat = () => {
 
     const handleIncomingMessage = (res: WsResponsePayload<unknown>) => {
       if (res.status === "error") {
+        console.error("Lỗi SEND_CHAT:", res);
         setSendError(
           res.mes === "You are not in this room!"
             ? "Bạn chưa tham gia nhóm này."
@@ -406,6 +442,48 @@ export const useChat = () => {
 
       if (isReactionMessage(message.mes)) {
         dispatch(appendMessage({ key, message }));
+        return;
+      }
+
+      const callHistory = parseCallHistory(message.mes);
+
+      if (
+          callHistory &&
+          message.type === 0 &&
+          callHistory.caller === message.name &&
+          callHistory.receiver === message.to
+      ) {
+        const isMine = message.name === currentUsername;
+
+        const preview = getCallHistoryText(callHistory, isMine);
+
+        dispatch(appendMessage({ key, message }));
+
+        dispatch(
+            syncConversationActivity({
+              message: {
+                ...message,
+                mes: preview,
+              },
+              currentUsername,
+              activeConversationName: activeConversationId,
+              fallbackKey: name,
+            }),
+        );
+
+        if (
+            !isMine &&
+            !isConversationMutedMock(name) &&
+            ["missed", "cancelled", "busy"].includes(callHistory.status)
+        ) {
+          setIncomingNotification({
+            id: callHistory.callId,
+            conversationName: name,
+            senderName: message.name,
+            preview,
+          });
+        }
+
         return;
       }
 
@@ -504,9 +582,13 @@ export const useChat = () => {
     };
   }, [activeKey, conversationName, conversationType]);
 
-  const loadOlderMessages = () => {
+  const loadOlderMessages = (retry = false) => {
     if (!conversationName || !activeKey) return;
-    if (page < 1 || !hasMore || pendingPage.current !== null) return;
+
+    if (historyError && !retry) return;
+
+    if (page < 1 || !hasMore || pendingPage.current !== null)
+      return;
 
     const nextPage = page + 1;
     setHistoryError("");
@@ -532,7 +614,7 @@ export const useChat = () => {
 
   const retryHistory = () => {
     if (page > 0) {
-      loadOlderMessages();
+      loadOlderMessages(true);
     } else {
       setRetryCount((count) => count + 1);
     }
@@ -627,6 +709,15 @@ export const useChat = () => {
     if (isReactionMessage(text)) {
       return true;
     }
+
+    requestAnimationFrame(() => {
+      const messageArea = document.querySelector(".message-area");
+
+      messageArea?.scrollTo({
+        top: messageArea.scrollHeight,
+        behavior: "smooth",
+      });
+    });
     if (activeReply) {
       saveReply(activeKey, message);
       clearReply();
@@ -647,6 +738,61 @@ export const useChat = () => {
     useMessageReactions(visibleMessages, currentUsername, (text) =>
       handleSendMessage(text, [], null),
     );
+
+  const saveCallHistory = useCallback(
+      (history: CallHistory) => {
+        if (!currentUsername || history.caller !== currentUsername) {
+          return false;
+        }
+
+        const text = createCallHistory(history);
+        const clientId = `call-${history.callId}`;
+        const key = `0-${history.receiver}`;
+
+        const content = JSON.stringify({
+          text,
+          clientId,
+        });
+
+        const sent = websocketService.send("SEND_CHAT", {
+          type: "people",
+          to: history.receiver,
+          mes: content,
+        });
+
+        if (!sent) {
+          setSendError("Không thể lưu lịch sử cuộc gọi.");
+          return false;
+        }
+
+        const message: ChatMessage = {
+          id: -Date.now(),
+          clientId,
+          name: currentUsername,
+          to: history.receiver,
+          mes: text,
+          createAt: new Date().toISOString(),
+          type: 0,
+        };
+
+        dispatch(appendMessage({ key, message }));
+
+        dispatch(
+            syncConversationActivity({
+              message: {
+                ...message,
+                mes: getCallHistoryText(history, true),
+              },
+              currentUsername,
+              activeConversationName: activeConversationId,
+              fallbackKey: history.receiver,
+            }),
+        );
+
+        return true;
+      },
+      [currentUsername, activeConversationId, dispatch],
+  );
 
   const dismissIncomingNotification = useCallback(
     () => setIncomingNotification(null),
@@ -675,5 +821,6 @@ export const useChat = () => {
     incomingNotification,
     dismissIncomingNotification,
     roomMembers: currentRoomMembers,
+    saveCallHistory,
   };
 };

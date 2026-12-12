@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import type { RootState } from "../../../store/ index";
-import type { CallSession, CallStatus } from "../types/call";
+import type {CallHistory, CallHistoryStatus, CallSession, CallStatus} from "../types/call";
 import type { WsResponsePayload } from "../../../services/websocket/types";
 import { websocketService } from "../../../services/websocket/websocket";
 import { normalizeIncomingMessage } from "../utils/normalizeIncomingMessage";
 import {parseCallSignal, readParts, sendCallSignal} from "../utils/callSignal";
 import { useMediaStream } from "./useMediaStream";
 
-export const useVideoCall = () => {
+export const useVideoCall = (
+    saveCallHistory: (history: CallHistory) => boolean,
+) => {
     const [callStatus, setCallStatus] = useState<CallStatus>("idle");
     const [callUsername, setCallUsername] = useState("");
     const [callError, setCallError] = useState("");
@@ -23,6 +25,16 @@ export const useVideoCall = () => {
 
     const [remoteStream, setRemoteStream] =
         useState<MediaStream | null>(null);
+
+    const [isMicOn, setIsMicOn] = useState(true);
+    const [isCameraOn, setIsCameraOn] = useState(true);
+    const [isSpeakerOn, setIsSpeakerOn] = useState(true);
+    const [isRemoteCameraOn, setIsRemoteCameraOn] = useState(true);
+
+    const callStartTime = useRef<number | null>(null);
+    const isCaller = useRef(false);
+
+    const [duration, setDuration] = useState(0);
 
     const currentUsername = useSelector(
         (state: RootState) => state.auth.user?.username || "",
@@ -45,30 +57,64 @@ export const useVideoCall = () => {
         setCallStatus(status);
     }, []);
 
-    const resetCall = useCallback(() => {
-        const peer = peerRef.current;
+    const resetCall = useCallback(
+        (reason: CallHistoryStatus = "failed") => {
+            const call = callRef.current;
 
-        peerRef.current = null;
+            // Lưu lịch sử trước khi xóa trạng thái
+            if (
+                call &&
+                isCaller.current &&
+                statusRef.current !== "idle"
+            ) {
+                const connected = callStartTime.current !== null;
 
-        if (peer) {
-            peer.onicecandidate = null;
-            peer.ontrack = null;
-            peer.onconnectionstatechange = null;
+                const history: CallHistory = {
+                    callId: call.callId,
+                    callType: "video",
+                    status: connected ? "completed" : reason,
+                    duration: getCallDuration(),
+                    caller: currentUsername,
+                    receiver: call.username,
+                };
 
-            peer.close();
-        }
+                isCaller.current = false;
 
-        pendingCandidates.current = [];
-        signalParts.current.clear();
+                saveCallHistory(history);
+            }
 
-        setRemoteStream(null);
-        stopMedia();
+            const peer = peerRef.current;
 
-        callRef.current = null;
+            peerRef.current = null;
 
-        setCallUsername("");
-        updateStatus("idle");
-    }, [stopMedia, updateStatus]);
+            if (peer) {
+                peer.onicecandidate = null;
+                peer.ontrack = null;
+                peer.onconnectionstatechange = null;
+                peer.close();
+            }
+
+            pendingCandidates.current = [];
+            signalParts.current.clear();
+
+            setRemoteStream(null);
+            stopMedia();
+
+            setIsMicOn(true);
+            setIsCameraOn(true);
+            setIsSpeakerOn(true);
+            setIsRemoteCameraOn(true);
+            setDuration(0);
+
+            callRef.current = null;
+            callStartTime.current = null;
+            isCaller.current = false;
+
+            setCallUsername("");
+            updateStatus("idle");
+        },
+        [stopMedia, updateStatus, currentUsername, saveCallHistory],
+    );
 
     // Thiết lập WebRTC
     const createPeerConnection = useCallback(
@@ -136,6 +182,10 @@ export const useVideoCall = () => {
                 if (peerRef.current !== peer) return;
 
                 if (peer.connectionState === "connected") {
+                    if (callStartTime.current === null) {
+                        callStartTime.current = Date.now();
+                    }
+
                     updateStatus("connected");
                 }
 
@@ -195,6 +245,8 @@ export const useVideoCall = () => {
 
         callRef.current = { callId, username };
 
+        isCaller.current = true;
+
         const stream = await startMedia();
 
         if (callRef.current?.callId !== callId) return;
@@ -216,12 +268,12 @@ export const useVideoCall = () => {
         }
 
         const sent = sendCallSignal(username, callId, "invite");
-
         if (!sent) {
             setCallError("Không thể kết nối đến máy chủ.");
             resetCall();
             return;
         }
+
 
         setCallUsername(username);
         updateStatus("calling");
@@ -284,12 +336,60 @@ export const useVideoCall = () => {
 
         if (!call) return;
 
-        const action =
-            statusRef.current === "calling" ? "cancel" : "end";
+        const isCalling = statusRef.current === "calling";
 
-        sendCallSignal(call.username, call.callId, action);
+        const action = isCalling ? "cancel" : "end";
 
-        resetCall();
+        sendCallSignal(
+            call.username,
+            call.callId,
+            action,
+        );
+
+        resetCall(isCalling ? "cancelled" : "failed");
+    };
+
+    // bật tắt mic
+    const toggleMic = () => {
+        if (!localStream) return;
+
+        const enabled = !isMicOn;
+
+        localStream.getAudioTracks().forEach((track) => {
+            track.enabled = enabled;
+        });
+
+        setIsMicOn(enabled);
+    };
+
+    // bật tắt camera
+    const toggleCamera = () => {
+        const call = callRef.current;
+
+        if (!localStream || !call) return;
+
+        const enabled = !isCameraOn;
+
+        localStream.getVideoTracks().forEach((track) => {
+            track.enabled = enabled;
+        });
+
+        setIsCameraOn(enabled);
+
+        const sent = sendCallSignal(
+            call.username,
+            call.callId,
+            enabled ? "camera_on" : "camera_off",
+        );
+
+        if (!sent) {
+            setCallError("Không thể đồng bộ trạng thái camera.");
+        }
+    };
+
+    // bật tắt loa
+    const toggleSpeaker = () => {
+        setIsSpeakerOn((previous) => !previous);
     };
 
     // Nhận tín hiệu WebSocket
@@ -347,6 +447,7 @@ export const useVideoCall = () => {
                     username: message.name,
                 };
 
+                isCaller.current = false;
                 setCallError("");
                 setCallUsername(message.name);
                 updateStatus("incoming");
@@ -450,17 +551,33 @@ export const useVideoCall = () => {
 
                     case "reject":
                         setCallError("Người nhận đã từ chối cuộc gọi.");
-                        resetCall();
+                        resetCall("rejected");
                         break;
 
                     case "busy":
                         setCallError("Người nhận đang bận.");
-                        resetCall();
+                        resetCall("busy");
+                        break;
+
+                    case "camera_off":
+                        setIsRemoteCameraOn(false);
+                        break;
+
+                    case "camera_on":
+                        setIsRemoteCameraOn(true);
+                        break;
+
+                    case "media_error":
+                        setCallError("Đối phương không thể mở camera hoặc micro.");
+                        resetCall("failed");
                         break;
 
                     case "cancel":
+                        resetCall("cancelled");
+                        break;
+
                     case "end":
-                        resetCall();
+                        resetCall("failed");
                         break;
                 }
             } catch (error) {
@@ -491,19 +608,23 @@ export const useVideoCall = () => {
         const timer = window.setTimeout(() => {
             const call = callRef.current;
 
-            if (!call) return;
+            if (!call || statusRef.current !== callStatus) return;
 
             if (callStatus === "calling") {
-                sendCallSignal(call.username, call.callId, "cancel");
+                sendCallSignal(
+                    call.username,
+                    call.callId,
+                    "cancel",
+                );
+
                 setCallError("Không có người trả lời.");
             }
 
-            resetCall();
+            resetCall("missed");
         }, 30000);
 
         return () => window.clearTimeout(timer);
     }, [callStatus, resetCall]);
-
     // Thời gian chờ kết nối
     useEffect(() => {
         if (callStatus !== "connecting") return;
@@ -536,6 +657,45 @@ export const useVideoCall = () => {
         };
     }, []);
 
+    // đếm ngược thời gian cuộc gọi
+    useEffect(() => {
+        if (callStatus !== "connected") return;
+
+        const timer = window.setInterval(() => {
+            setDuration(getCallDuration());
+        }, 1000);
+
+        return () => window.clearInterval(timer);
+    }, [callStatus]);
+
+    // định dạng thời gian
+    const formatDuration = (seconds: number) => {
+        const hours = Math.floor(seconds / 3600);
+        const minutes = Math.floor((seconds % 3600) / 60);
+        const remaining = seconds % 60;
+
+        const hh = String(hours).padStart(2, "0");
+        const mm = String(minutes).padStart(2, "0");
+        const ss = String(remaining).padStart(2, "0");
+
+        if (hours > 0) {
+            return `${hh}:${mm}:${ss}`;
+        }
+
+        return `${mm}:${ss}`;
+    };
+
+    const getCallDuration = () => {
+        if (callStartTime.current === null) return 0;
+
+        return Math.max(
+            0,
+            Math.floor(
+                (Date.now() - callStartTime.current) / 1000,
+            ),
+        );
+    };
+
     return {
         localStream,
         remoteStream,
@@ -544,9 +704,17 @@ export const useVideoCall = () => {
         callError,
         mediaError,
         isOpening,
+        isMicOn,
+        isCameraOn,
+        isSpeakerOn,
+        isRemoteCameraOn,
+        duration: formatDuration(duration),
         startCall,
         acceptCall,
         rejectCall,
         endCall,
+        toggleMic,
+        toggleCamera,
+        toggleSpeaker,
     };
 };

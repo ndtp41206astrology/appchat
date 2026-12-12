@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import type { MessageBubbleViewProps } from "../hooks/useMessageBubble";
 import EmojiPicker from "emoji-picker-react";
+import {parseCallHistory} from "../utils/callHistory.ts";
+import {CallHistoryMessage} from "./CallHistoryMessage.tsx";
 
 const SYSTEM_PREFIX = "[SYSTEM]";
 const quickReactions = [
@@ -55,12 +57,48 @@ export const MessageBubble = ({
   setExpandedReactionEmoji,
   onJumpToMessage,
   replyTargetExists,
+  onCallBack,
 }: MessageBubbleViewProps) => {
   const messageId = `chat-message-${encodeURIComponent(String(message.id))}`;
+  const callHistory = parseCallHistory(message.mes);
   const handleReaction = (data: { emoji: string }) => {
     onToggleReaction?.(message, data.emoji);
     setIsEmojiPickerOpen(false);
   };
+  if (
+      callHistory &&
+      message.type === 0 &&
+      callHistory.caller === message.name &&
+      callHistory.receiver === message.to
+  ) {
+    return (
+        <article
+            id={messageId}
+            className={`message-row ${
+                isMine ? "message-row-mine" : ""
+            }`}
+        >
+          <div
+              className={`message-content ${
+                  isMine ? "message-content-mine" : ""
+              }`}
+          >
+            <CallHistoryMessage
+                history={callHistory}
+                isMine={isMine}
+                onCallBack={onCallBack}
+            />
+
+            <time
+                className="message-time"
+                dateTime={message.createAt}
+            >
+              {time}
+            </time>
+          </div>
+        </article>
+    );
+  }
 
   if (message.mes?.startsWith(SYSTEM_PREFIX)) {
     return (

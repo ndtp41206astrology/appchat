@@ -83,6 +83,7 @@ export const useMessageBubble = ({
   onToggleReaction,
   onJumpToMessage,
   replyTargetExists = false,
+  onCallBack,
 }: MessageBubbleProps) => {
   const { t } = useTranslation();
   const [expandedImage, setExpandedImage] = useState<ChatAttachment | null>(
@@ -158,6 +159,7 @@ export const useMessageBubble = ({
     setExpandedReactionEmoji,
     onJumpToMessage,
     replyTargetExists,
+    onCallBack,
   };
 };
 

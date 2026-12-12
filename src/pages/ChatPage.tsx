@@ -42,6 +42,7 @@ export const ChatPage = () => {
     incomingNotification,
     dismissIncomingNotification,
     toggleReaction,
+    saveCallHistory
   } = useChat();
 
   const {
@@ -52,11 +53,19 @@ export const ChatPage = () => {
     callError,
     mediaError,
     isOpening,
+    isMicOn,
+    isCameraOn,
+    isSpeakerOn,
+    isRemoteCameraOn,
+    duration,
     startCall,
     acceptCall,
     rejectCall,
     endCall,
-  } = useVideoCall();
+    toggleMic,
+    toggleCamera,
+    toggleSpeaker,
+  } = useVideoCall(saveCallHistory);
 
   const memberCount =
     conversation?.type === 1 ? roomMembers?.length : undefined;
@@ -150,6 +159,11 @@ export const ChatPage = () => {
               onReply={handleReply}
               onForward={openForward}
               onToggleReaction={toggleReaction}
+              onCallBack={
+                conversation.type === 0
+                    ? () => startCall(conversation.name)
+                    : undefined
+              }
             />
             {sendError && (
               <p role="alert">
@@ -157,6 +171,7 @@ export const ChatPage = () => {
               </p>
             )}
             <MessageComposer
+              key={`${conversation.type}-${conversation.name}`}
               onSendMessage={handleSendMessage}
               replyTarget={replyTarget}
               onCancelReply={clearReply}
@@ -253,7 +268,18 @@ export const ChatPage = () => {
                   localStream={localStream}
                   remoteStream={remoteStream}
                   username={callUsername}
+                  currentUsername={currentUsername}
                   callStatus={callStatus}
+                  duration={duration}
+
+                  isMicOn={isMicOn}
+                  isCameraOn={isCameraOn}
+                  isSpeakerOn={isSpeakerOn}
+                  isRemoteCameraOn={isRemoteCameraOn}
+
+                  onToggleMic={toggleMic}
+                  onToggleCamera={toggleCamera}
+                  onToggleSpeaker={toggleSpeaker}
                   onEndCall={endCall}
               />
           )}

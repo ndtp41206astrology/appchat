@@ -13,13 +13,23 @@ export const useMediaStream = () => {
     const stopMedia = useCallback(() => {
         requestRef.current++;
 
-        streamRef.current?.getTracks().forEach((track) => {
-            track.stop();
-        });
+        if (streamRef.current) {
+            streamRef.current.getTracks().forEach((track) => {
+                track.stop();
+
+                console.log(
+                    "Đã dừng thiết bị:",
+                    track.kind,
+                    track.readyState,
+                );
+            });
+        }
 
         streamRef.current = null;
+
         setLocalStream(null);
         setIsOpening(false);
+        setMediaError("");
     }, []);
 
     const startMedia = async () => {

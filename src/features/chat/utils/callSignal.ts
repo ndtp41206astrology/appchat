@@ -156,6 +156,8 @@ export const parseCallSignal = (
             "offer",
             "answer",
             "ice",
+            "camera_on",
+            "camera_off",
         ];
 
         if (!actions.includes(data.action)) return null;
