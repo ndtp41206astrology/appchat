@@ -105,6 +105,11 @@ export interface MessageComposerProps {
   ) => boolean | void;
   replyTarget?: MessageReference | null;
   onCancelReply?: () => void;
+  roomMembers?: RoomMember[];
+  currentUsername?: string;
+  isBlockedByMe?: boolean;
+  isBlockedByOther?: boolean;
+  onUnblock?: () => void;
 }
 
 export interface ChatSidebarProps {
@@ -151,6 +156,7 @@ export interface ChatInfoTarget {
   isMuted?: boolean;
   isBlocked?: boolean;
   isOnline?: boolean;
+  members?: RoomMember[];
 }
 export interface ChatInfoSidebarProps {
   isOpen: boolean;

@@ -42,6 +42,7 @@ export const ChatPage = () => {
     incomingNotification,
     dismissIncomingNotification,
     toggleReaction,
+    isBlockedByOther,
     saveCallHistory
   } = useChat();
 
@@ -175,6 +176,11 @@ export const ChatPage = () => {
               onSendMessage={handleSendMessage}
               replyTarget={replyTarget}
               onCancelReply={clearReply}
+              roomMembers={conversation.type === 1 ? roomMembers:undefined}
+              currentUsername={currentUsername}
+              isBlockedByMe = {conversation.type===0 && isBlocked}
+              isBlockedByOther= {isBlockedByOther}
+              onUnblock = {() => handleUnblockUser(conversation.name)}
             />
           </>
         ) : (
@@ -203,6 +209,7 @@ export const ChatPage = () => {
             type: conversation.type,
             avatarIndex: conversationIndex,
             memberCount,
+            members: conversation.type === 1 ? roomMembers: undefined,
             statusText: getStatusText(
               conversation.type,
               presence,

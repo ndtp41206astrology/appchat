@@ -1,3 +1,4 @@
+import { isConversationMutedMock } from './../services/mockConversationMuteApi';
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "../../../store/ index";
 import {
@@ -29,9 +30,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { WsResponsePayload } from "../../../services/websocket/types.ts";
 import { normalizeIncomingMessage } from "../utils/normalizeIncomingMessage.ts";
 import { BLOCK_CMD, isControlMessage } from "../utils/blockControl";
-import { isConversationMutedMock } from "../services/mockConversationMuteApi";
 import { encodeEmoji } from "../utils/emojiMessage.ts";
 
+import {persistMessageMetadata,persistReplyTarget,readMessageMetadataStore } from "../services/mockMessageMetadataStore";
+import {isReactionMessage,useMessageReactions,} from "./useMessageReactions.ts";
+import { isUserMentioned } from "../../../utils/mention.ts";
 import {
   persistMessageMetadata,
   persistReplyTarget,
@@ -78,7 +81,6 @@ export const useChat = () => {
   const { conversations, blockedUsers, blockedBy } = useSelector(
     (state: RootState) => state.contact,
   );
-
   const {
     activeConversationId,
     messagesByConversation,
@@ -120,6 +122,7 @@ export const useChat = () => {
       return saved ? { ...message, ...saved } : message;
     });
   }, [storedMessages, metadata]);
+    const isBlockedByOther = conversation?.type === 0 && blockedBy.some((u)=>isSameUser(u, conversation.name));
 
   useEffect(() => {
     dispatch(hydrateMessageMetadata(readMessageMetadataStore()));
@@ -230,7 +233,6 @@ export const useChat = () => {
       const request = pendingPage.current;
       if (!request || request.event !== res.event) return;
 
-      // Khi đổi chat, phản hồi cũ vẫn phải giải phóng yêu cầu đang chờ.
       const responseName = Array.isArray(res.data) ? undefined : res.data?.name;
       if (responseName && !isSameUser(responseName, request.name)) return;
 
@@ -493,8 +495,11 @@ export const useChat = () => {
       }
 
       saveReply(key, message);
+      
+      const isMuted = isConversationMutedMock(name);
+      const mentionedMe = isUserMentioned(message.mes, currentUsername,message.type===1,);
 
-      if (message.name !== currentUsername && !isConversationMutedMock(name)) {
+      if (message.name !== currentUsername && (!isMuted|| mentionedMe)) {
         const attachmentPreview = message.attachments?.[0];
         const preview =
           message.mes.trim() ||
@@ -508,6 +513,7 @@ export const useChat = () => {
         setIncomingNotification({
           id: `${message.id}-${Date.now()}`,
           conversationName: name,
+          senderName: mentionedMe ? `${message.name} (đã nhắc đến bạn)`:message.name,
           conversationType: message.type,
           senderName: message.name,
           preview,
@@ -831,6 +837,7 @@ export const useChat = () => {
     incomingNotification,
     dismissIncomingNotification,
     roomMembers: currentRoomMembers,
+    isBlockedByOther
     saveCallHistory,
   };
 };

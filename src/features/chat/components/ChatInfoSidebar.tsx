@@ -394,7 +394,60 @@ export const ChatInfoSidebar = ({
                   {t(`chat.block_error_${blockError}`)}
                 </p>
               )}
+              {!isDirectChat && (
+                <div
+                  style={{ borderColor: "var(--border)" }}
+                  className="border-b px-4 py-3.5"
+                >
+                  <div className="mb-2.5 flex items-center justify-between">
+                    <h4
+                      style={{ color: "var(--text-h)" }}
+                      className="text-xs font-semibold tracking-wide uppercase"
+                    >
+                      {t("chat.group_members", {
+                        count: target.members?.length ?? target.memberCount ?? 0,
+                        defaultValue: `Thành viên (${target.members?.length ?? target.memberCount ?? 0})`,
+                      })}
+                    </h4>
+                  </div>
 
+                  {target.members && target.members.length > 0 ? (
+                    <ul className="max-h-52 space-y-1.5 overflow-y-auto pr-1">
+                      {target.members.map((member, idx) => {
+                        const memberInitials =
+                          member.name
+                            .trim()
+                            .split(/\s+/)
+                            .map((p) => p[0])
+                            .slice(-2)
+                            .join("")
+                            .toUpperCase() || "?";
+
+                        return (
+                          <li
+                            key={member.id ?? `${member.name}-${idx}`}
+                            className="flex items-center gap-2.5 rounded-lg px-1.5 py-1 transition hover:bg-black/5 dark:hover:bg-white/5"
+                          >
+                            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--accent-bg)] text-xs font-semibold text-[var(--accent)] select-none">
+                              {memberInitials}
+                            </span>
+                            <span
+                              style={{ color: "var(--text-h)" }}
+                              className="truncate text-sm font-medium"
+                            >
+                              {member.name}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : (
+                    <p className="text-xs opacity-70">
+                      {t("chat.no_members", { defaultValue: "Chưa có danh sách thành viên" })}
+                    </p>
+                  )}
+                </div>
+              )}
               <ChatSharedItems
                 key={target.id}
                 mediaItems={mediaItems}

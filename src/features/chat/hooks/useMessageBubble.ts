@@ -133,6 +133,7 @@ export const useMessageBubble = ({
     t,
     message,
     isMine,
+    conversationType,
     showSender: conversationType === 1 && !isMine,
     time: formatTime(message.createAt),
     textParts: getTextParts(message.mes, searchQuery),
