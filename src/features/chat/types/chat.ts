@@ -58,6 +58,11 @@ export interface MessageBubbleProps {
   currentUsername: string;
   conversationType: 0 | 1;
   searchQuery?: string;
+  onReply?: (message: ChatMessage) => void;
+  onForward?: (message: ChatMessage) => void;
+  onToggleReaction?: (message: ChatMessage, emoji: string) => void;
+  onJumpToMessage?: (messageId: ChatMessage["id"]) => void;
+  replyTargetExists?: boolean;
 }
 
 export interface MessageListProps {

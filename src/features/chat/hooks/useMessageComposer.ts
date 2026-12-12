@@ -1,10 +1,16 @@
-import {type ChangeEvent, type FormEvent, useEffect, useRef, useState} from "react";
+import {
+  type ChangeEvent,
+  type FormEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import type { MessageComposerProps } from "../types/chat";
 import { useMessageAttachments } from "./useMessageAttachments";
 import { encodeStickerMessage } from "../utils/stickerMessage";
 import type { StickerItem } from "../../../services/stickers";
-import type {EmojiClickData} from "emoji-picker-react";
+import type { EmojiClickData } from "emoji-picker-react";
 
 export const useMessageComposer = (
   onSendMessage: MessageComposerProps["onSendMessage"],
@@ -19,13 +25,25 @@ export const useMessageComposer = (
 
   const imageInputRef = useRef<HTMLInputElement>(null);
   const documentInputRef = useRef<HTMLInputElement>(null);
-  const {
-    images, documents, selectionError, attachments, hasPendingUploads, hasUploadErrors,
-    handleImagesSelected, handleDocumentsSelected, removeImage, removeDocument, clearAttachments,
+  const textareaRef = useRef<HTMLInputElement>(null);  const {
+    images,
+    documents,
+    selectionError,
+    attachments,
+    hasPendingUploads,
+    hasUploadErrors,
+    handleImagesSelected,
+    handleDocumentsSelected,
+    removeImage,
+    removeDocument,
+    clearAttachments,
   } = useMessageAttachments();
 
   const message = draft.trim();
-  const cannotSend = hasPendingUploads || hasUploadErrors || (!message && attachments.length === 0);
+  const cannotSend =
+    hasPendingUploads ||
+    hasUploadErrors ||
+    (!message && attachments.length === 0);
 
   const openImagePicker = () => {
     setIsStickerOpen(false);
@@ -36,17 +54,19 @@ export const useMessageComposer = (
     setIsStickerOpen(false);
     documentInputRef.current?.click();
   };
-  
+
   const toggleStickerPicker = () => {
     setIsEmojiOpen(false);
-    setIsStickerOpen((prev)=>!prev);
+    setIsStickerOpen((prev) => !prev);
   };
-
-  const toggleStickerPicker = () => setIsStickerOpen((prev) => !prev);
   const closeStickerPicker = () => setIsStickerOpen(false);
 
   const handleSelectSticker = (sticker: StickerItem) => {
-    const sent = onSendMessage(encodeStickerMessage(sticker.url), [], replyTarget);
+    const sent = onSendMessage(
+      encodeStickerMessage(sticker.url),
+      [],
+      replyTarget,
+    );
     if (sent === false) {
       setSendError(t("chat.message_send_failed"));
       return;
@@ -79,6 +99,12 @@ export const useMessageComposer = (
     };
   }, [isEmojiOpen]);
 
+  useEffect(() => {
+    if (replyTarget) {
+      textareaRef.current?.focus();
+    }
+  }, [replyTarget]);
+
   const toggleEmojiPicker = () => {
     setIsStickerOpen(false);
     setIsEmojiOpen((prev) => !prev);
@@ -102,31 +128,32 @@ export const useMessageComposer = (
   };
 
   return {
-  t,
-  draft,
-  sendError,
-  selectionError,
-  images,
-  documents,
-  replyTarget,
-  onCancelReply,
-  isStickerOpen,
-  isEmojiOpen,
-  imageInputRef,
-  documentInputRef,
-  cannotSend,
-  openImagePicker,
-  openDocumentPicker,
-  toggleStickerPicker,
-  closeStickerPicker,
-  handleSelectSticker,
-  toggleEmojiPicker,
-  handleSelectEmoji,
-  handleDraftChange,
-  handleSubmit,
-  handleImagesSelected,
-  handleDocumentsSelected,
-  removeImage,
-  removeDocument,
-};
+    t,
+    draft,
+    sendError,
+    selectionError,
+    images,
+    documents,
+    replyTarget,
+    onCancelReply,
+    isStickerOpen,
+    isEmojiOpen,
+    imageInputRef,
+    documentInputRef,
+    cannotSend,
+    openImagePicker,
+    openDocumentPicker,
+    toggleStickerPicker,
+    closeStickerPicker,
+    handleSelectSticker,
+    toggleEmojiPicker,
+    handleSelectEmoji,
+    handleDraftChange,
+    handleSubmit,
+    handleImagesSelected,
+    handleDocumentsSelected,
+    removeImage,
+    removeDocument,
+    textareaRef,
+  };
 };

@@ -41,6 +41,16 @@ export const MessageList: React.FC<MessageListProps> = ({
       target.scrollIntoView({ behavior: "smooth", block: "center" });
     }
   };
+  const findReplyTarget = (message: typeof messages[number]) => {
+    const reply = message.replyTo;
+    if (!reply) return;
+
+    return filteredMessages.find(
+        (item) =>
+            String(item.id) === String(reply.id) ||
+            (reply.clientId && item.clientId === reply.clientId)
+    );
+  };
 
   return (
     <div
@@ -71,20 +81,28 @@ export const MessageList: React.FC<MessageListProps> = ({
         </div>
       ) : filteredMessages.length ? (
         <div className="message-stack" ref={stackRef}>
-          {filteredMessages.map((message) => (
-            <MessageBubble
-              key={message.id}
-              message={message}
-              currentUsername={currentUsername}
-              conversationType={conversationType}
-              searchQuery={searchQuery}
-              onReply={onReply}
-              onForward={onForward}
-              onToggleReaction={onToggleReaction}
-              onJumpToMessage={onJumpToMessage ?? jumpToMessage}
-              replyTargetExists={filteredMessages.some((item) => String(item.id) === String(message.replyTo?.id))}
-            />
-          ))}
+          {filteredMessages.map((message) => {
+            const target = findReplyTarget(message);
+
+            return (
+                <MessageBubble
+                    key={message.id}
+                    message={message}
+                    currentUsername={currentUsername}
+                    conversationType={conversationType}
+                    searchQuery={searchQuery}
+                    onReply={onReply}
+                    onForward={onForward}
+                    onToggleReaction={onToggleReaction}
+                    replyTargetExists={!!target}
+                    onJumpToMessage={() => {
+                      if (target) {
+                        (onJumpToMessage ?? jumpToMessage)(target.id);
+                      }
+                    }}
+                />
+            );
+          })}
         </div>
       ) : searchQuery.trim() ? (
         <div className="message-search-empty" role="status">

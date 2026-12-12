@@ -7,10 +7,8 @@ import type {WsResponsePayload} from "./services/websocket/types.ts";
 import type {LoginSuccessData} from "./features/auth/types.ts";
 import {loginSuccess, logoutSuccess} from "./store/slices/authSlice.ts";
 import {store} from "./store/ index.ts";
-
 export const App = () => {
   const dispatch = useAppDispatch();
-
   useEffect(() => {
     websocketService.setSessionProvider(() => {
       const { user, reLoginCode } = store.getState().auth;
