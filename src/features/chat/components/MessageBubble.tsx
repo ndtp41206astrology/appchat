@@ -253,7 +253,23 @@ export const MessageBubble = ({
                     </div>
                   );
                 }
-
+                if (attachment.kind === "video") {
+                  return (
+                    <div
+                      key={key}
+                      className="w-fit max-w-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]"
+                    >
+                      <video
+                        controls
+                        preload="metadata"
+                        playsInline
+                        src={attachment.url}
+                        aria-label={attachment.name}
+                        className="block w-auto max-w-[min(100%,340px)] max-h-[260px] object-contain"
+                      />
+                    </div>
+                  );
+                }
                 return (
                   <a
                     key={key}

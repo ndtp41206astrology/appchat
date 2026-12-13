@@ -34,16 +34,18 @@ export const useMessageComposer = (
   const textareaRef = useRef<HTMLInputElement>(null);
   const {
     images,
+    videos,
     documents,
     selectionError,
     attachments,
     hasPendingUploads,
     hasUploadErrors,
-    handleImagesSelected,
+    handleMediaSelected,
     handleDocumentsSelected,
     removeImage,
     removeDocument,
     clearAttachments,
+    removeVideo,
   } = useMessageAttachments();
   const voice = useVoiceMessage();
   const messageAttachments = voice.attachment
@@ -216,6 +218,7 @@ export const useMessageComposer = (
     sendError,
     selectionError,
     images,
+    videos,
     documents,
     voice,
     replyTarget,
@@ -234,7 +237,7 @@ export const useMessageComposer = (
     handleSelectEmoji,
     handleDraftChange,
     handleSubmit,
-    handleImagesSelected,
+    handleMediaSelected,
     handleDocumentsSelected,
     removeImage,
     removeDocument,
@@ -243,5 +246,6 @@ export const useMessageComposer = (
     selectedMentionIndex,
     handleSelectMention,
     handleComposerKeyDown,
+    removeVideo
   };
 };
