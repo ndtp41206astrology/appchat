@@ -20,8 +20,8 @@ export type {
 export const ChatInfoSidebar = ({
   isOpen,
   target,
-  mediaItems = [],
-  fileItems = [],
+  mediaItems,
+  fileItems,
   messages = [],
   searchQuery: externalQuery,
   onSearchQueryChange,
@@ -60,6 +60,8 @@ export const ChatInfoSidebar = ({
     displayName,
     nameError,
     setNameError,
+    mediaItems: resolvedMediaItems,
+    fileItems: resolvedFileItems,
   } = useChatInfoSidebar({
     messages,
     targetId: target?.id,
@@ -450,8 +452,8 @@ export const ChatInfoSidebar = ({
               )}
               <ChatSharedItems
                 key={target.id}
-                mediaItems={mediaItems}
-                fileItems={fileItems}
+                mediaItems={resolvedMediaItems}
+                fileItems={resolvedFileItems}
                 onPreviewImage={onPreviewImage}
               />
             </div>

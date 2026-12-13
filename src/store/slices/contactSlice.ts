@@ -117,14 +117,39 @@ const getMessagePreview = (message: ChatMessage): string => {
   if (text) return text;
 
   const firstAttachment = message.attachments?.[0];
-  if (firstAttachment) {
-    return firstAttachment.kind === "image"
-      ? "[Hình ảnh]"
-      : firstAttachment.kind === "audio"
-        ? "[Tin nhắn thoại]"
-        : `[Tài liệu] ${firstAttachment.name}`;
+  if (!firstAttachment) return "";
+
+  const mime = firstAttachment.mimeType?.toLowerCase() ?? "";
+  const urlOrName = `${firstAttachment.url ?? ""} ${firstAttachment.name ?? ""}`;
+
+  const isImage =
+    firstAttachment.kind === "image" ||
+    mime.startsWith("image/") ||
+    /\.(png|jpe?g|gif|webp|bmp|svg)(\?|$|\s)/i.test(urlOrName);
+
+  if (isImage) {
+    return "[Hình ảnh]";
   }
-  return "";
+
+  const isAudio =
+    firstAttachment.kind === "audio" ||
+    mime.startsWith("audio/") ||
+    /\.(mp3|wav|aac|m4a|flac|opus|ogg)(\?|$|\s)/i.test(urlOrName);
+
+  if (isAudio) {
+    return "[Tin nhắn thoại]";
+  }
+
+  const isVideo =
+    firstAttachment.kind === "video" ||
+    mime.startsWith("video/") ||
+    /\.(mp4|webm|mov|m4v|mkv|avi)(\?|$|\s)/i.test(urlOrName);
+
+  if (isVideo) {
+    return `[VIDEO] ${firstAttachment.name || "Video"}`;
+  }
+
+  return `[Tài liệu] ${firstAttachment.name}`;
 };
 
 const resolveTargetConversationName = (

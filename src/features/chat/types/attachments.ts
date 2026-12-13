@@ -1,7 +1,7 @@
 export type CloudinaryResourceType = "image" | "raw" | "video";
 
 export interface CloudinaryAttachment {
-  kind: "image" | "document" | "audio";
+  kind: "image" | "document" | "audio" |"video";
   url: string;
   publicId: string;
   name: string;
@@ -28,6 +28,17 @@ export interface DocumentDraft {
   name: string;
   extension: string;
   size: number;
+  status: UploadStatus;
+  url?: string;
+  attachment?: CloudinaryAttachment;
+  error?: string;
+}
+export interface VideoDraft {
+  id: string;
+  name: string;
+  extension: string;
+  size: number;
+  previewUrl: string;
   status: UploadStatus;
   url?: string;
   attachment?: CloudinaryAttachment;
