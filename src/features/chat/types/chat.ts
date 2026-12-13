@@ -26,6 +26,7 @@ export interface MessageReference {
   name: string;
   mes: string;
   attachments?: ChatAttachment[];
+  isRecalled?: boolean;
 }
 
 export interface MessageMetadata {
@@ -51,6 +52,7 @@ export interface ChatMessage {
   replyTo?: MessageReference;
   forwardedFrom?: MessageMetadata["forwardedFrom"];
   reactions?: MessageMetadata["reactions"];
+  isRecalled?: boolean;
 }
 
 export interface MessageBubbleProps {
@@ -64,6 +66,8 @@ export interface MessageBubbleProps {
   onJumpToMessage?: (messageId: ChatMessage["id"]) => void;
   replyTargetExists?: boolean;
   onCallBack?: () => void;
+  onRecall?: (message: ChatMessage) => boolean;
+  isRecalled?: boolean;
 }
 
 export interface MessageListProps {
@@ -82,6 +86,7 @@ export interface MessageListProps {
   onToggleReaction?: (message: ChatMessage, emoji: string) => void;
   onJumpToMessage?: (messageId: ChatMessage["id"]) => void;
   onCallBack?: () => void;
+  onRecall?: (message: ChatMessage) => boolean;
 }
 
 export interface ChatHeaderProps {
@@ -110,6 +115,7 @@ export interface MessageComposerProps {
   isBlockedByMe?: boolean;
   isBlockedByOther?: boolean;
   onUnblock?: () => void;
+  isRecalled?: boolean;
 }
 
 export interface ChatSidebarProps {
@@ -206,4 +212,10 @@ export interface IncomingChatNotification {
   conversationType: 0 | 1;
   senderName: string;
   preview: string;
+}
+// thu hồi
+export interface RecallMessageModalProps {
+  onConfirm: () => void;
+  onCancel: () => void;
+  hasError: boolean;
 }
