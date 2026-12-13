@@ -32,8 +32,6 @@ import { normalizeIncomingMessage } from "../utils/normalizeIncomingMessage.ts";
 import { BLOCK_CMD, isControlMessage } from "../utils/blockControl";
 import { encodeEmoji } from "../utils/emojiMessage.ts";
 
-import {persistMessageMetadata,persistReplyTarget,readMessageMetadataStore } from "../services/mockMessageMetadataStore";
-import {isReactionMessage,useMessageReactions,} from "./useMessageReactions.ts";
 import { isUserMentioned } from "../../../utils/mention.ts";
 import {
   persistMessageMetadata,
@@ -486,6 +484,7 @@ export const useChat = () => {
           setIncomingNotification({
             id: callHistory.callId,
             conversationName: name,
+            conversationType: message.type,
             senderName: message.name,
             preview,
           });
@@ -513,9 +512,10 @@ export const useChat = () => {
         setIncomingNotification({
           id: `${message.id}-${Date.now()}`,
           conversationName: name,
-          senderName: mentionedMe ? `${message.name} (đã nhắc đến bạn)`:message.name,
           conversationType: message.type,
-          senderName: message.name,
+          senderName: mentionedMe
+              ? `${message.name} (đã nhắc đến bạn)`
+              : message.name,
           preview,
         });
       }
@@ -837,7 +837,7 @@ export const useChat = () => {
     incomingNotification,
     dismissIncomingNotification,
     roomMembers: currentRoomMembers,
-    isBlockedByOther
+    isBlockedByOther,
     saveCallHistory,
   };
 };

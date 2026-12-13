@@ -20,12 +20,6 @@ const quickReactions = [
   "❤️",
   "😂",
   "😮",
-  "😢",
-  "🙏",
-  "🎉",
-  "🔥",
-  "👏",
-  "💯",
 ];
 
 export const MessageBubble = ({
