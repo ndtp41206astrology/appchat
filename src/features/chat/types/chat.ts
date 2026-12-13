@@ -12,7 +12,7 @@ export interface Conversation {
 export type TabType = "all" | "personal" | "group";
 
 export interface ChatAttachment {
-  kind: "image" | "document" | "audio";
+  kind: "image" | "document" | "audio" |"video";
   url: string;
   name: string;
   format: string;
@@ -206,7 +206,7 @@ export interface ChatSharedItemsProps {
   onPreviewImage?: (item: ChatSharedItem) => void;
 }
 
-export type ChatSharedItemType = "image" | "file";
+export type ChatSharedItemType = "image" |"video"| "file";
 
 export interface PendingCheck {
   id: number;
