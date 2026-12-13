@@ -2,9 +2,9 @@ import {
   Download,
   FileText,
   Forward,
-  MoreHorizontal,
+  MoreVertical,
   Reply,
-  Smile,
+  Smile, Undo2,
   Users,
   X,
 } from "lucide-react";
@@ -13,6 +13,7 @@ import EmojiPicker from "emoji-picker-react";
 import { splitTextByMentions } from "../../../utils/mention";
 import {parseCallHistory} from "../utils/callHistory.ts";
 import {CallHistoryMessage} from "./CallHistoryMessage.tsx";
+import {RecallMessageModal} from "./RecallMessageModal.tsx";
 
 const SYSTEM_PREFIX = "[SYSTEM]";
 const quickReactions = [
@@ -21,7 +22,25 @@ const quickReactions = [
   "😂",
   "😮",
 ];
+const actionButton = `
+  grid size-9 place-items-center
+  rounded-full border border-[var(--border)]
+  bg-[var(--card-bg)] text-[var(--text-h)]
+  shadow-sm cursor-pointer
+  transition-all duration-150
+  hover:bg-[var(--accent-bg)]
+  hover:text-[var(--accent)]
+  active:scale-90
+`;
 
+const menuItem = `
+  flex w-full items-center
+  rounded-lg px-3 py-2.5
+  text-left text-sm font-medium
+  text-[var(--text-h)]
+  cursor-pointer transition-colors
+  hover:bg-[var(--accent-bg)]
+`;
 export const MessageBubble = ({
   t,
   message,
@@ -54,6 +73,12 @@ export const MessageBubble = ({
   onJumpToMessage,
   replyTargetExists,
   onCallBack,
+  canRecall,
+  isRecallOpen,
+  recallError,
+  openRecall,
+  closeRecall,
+  confirmRecall,
 }: MessageBubbleViewProps) => {
   const messageId = `chat-message-${encodeURIComponent(String(message.id))}`;
   const callHistory = parseCallHistory(message.mes);
@@ -96,6 +121,44 @@ export const MessageBubble = ({
     );
   }
 
+  if (message.isRecalled) {
+    return (
+        <article
+            id={messageId}
+            className={`message-row ${
+                isMine ? "message-row-mine" : ""
+            }`}
+        >
+          <div
+              className={`message-content w-fit ${
+                  isMine ? "message-content-mine" : ""
+              }`}
+          >
+            <div className="flex items-center gap-2
+                    rounded-2xl border border-[var(--border)]
+                    bg-transparent px-4 py-2.5
+                    text-xs italic text-[var(--text-subtle)]">
+
+              <Undo2 size={14} />
+
+              <span>
+                       {isMine
+                           ? t("chat.recalled_by_you")
+                           : t("chat.recalled_by_user", { name: message.name })}
+                    </span>
+            </div>
+
+            <time
+                className="message-time"
+                dateTime={message.createAt}
+            >
+              {time}
+            </time>
+          </div>
+        </article>
+    );
+  }
+
   if (message.mes?.startsWith(SYSTEM_PREFIX)) {
     return (
       <div
@@ -110,8 +173,11 @@ export const MessageBubble = ({
   return (
     <article
       id={messageId}
-      className={`message-row group relative ${isMine ? "message-row-mine" : ""}`}
-    >
+      className={`message-row group relative
+        ${isMine ? "message-row-mine" : ""}
+        ${isMenuOpen || isEmojiPickerOpen ? "z-50" : "hover:z-20"}
+      `}
+      >
       <div
         className={`message-content relative w-fit ${isMine ? "message-content-mine" : ""}`}
       >
@@ -147,10 +213,12 @@ export const MessageBubble = ({
             </span>
 
             <span className="line-clamp-2 max-w-full break-words text-[var(--text-h)]">
-              {message.replyTo.mes ||
-                (message.replyTo.attachments?.length
-                  ? t("chat.reply_attachment")
-                  : t("chat.reply_empty_original"))}
+             {message.replyTo.isRecalled
+                 ? t("chat.message_recalled")
+                 : message.replyTo.mes ||
+                 (message.replyTo.attachments?.length
+                     ? t("chat.reply_attachment")
+                     : t("chat.reply_empty_original"))}
             </span>
 
             {!replyTargetExists && (
@@ -166,7 +234,7 @@ export const MessageBubble = ({
             <div className="my-0.5 select-none">
               <img
                 src={stickerUrl}
-                alt="Sticker"
+                alt={t("chat.sticker_alt")}
                 loading="lazy"
                 onError={markStickerFailed}
                 className="max-h-[160px] max-w-[160px] w-auto h-auto rounded-xl object-contain"
@@ -174,7 +242,7 @@ export const MessageBubble = ({
             </div>
           ) : (
             <span className="attachment-unavailable" role="status">
-              Không tải được sticker.
+           {t("chat.sticker_load_error")}
             </span>
           )
         ) : message.mes ? (
@@ -361,59 +429,164 @@ export const MessageBubble = ({
         <time className="message-time" dateTime={message.createAt}>
           {time}
         </time>
-        {(onReply || onForward || onToggleReaction) && (
-          <div className={`absolute top-1/2 z-30 flex -translate-y-1/2 items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--card-bg)] p-1 text-[var(--text)] shadow-md opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 ${isMine ? "right-full mr-2" : "left-full ml-2"}`}>
-            {onReply && <button type="button" onClick={() => onReply(message)} aria-label={t("chat.reply_action")} title={t("chat.reply_action")} className="grid size-8 place-items-center rounded-full transition hover:bg-[var(--accent-bg)] hover:text-[var(--accent)]"><Reply size={16} aria-hidden="true" /></button>}
-            {onForward && <button type="button" onClick={() => onForward(message)} aria-label={t("chat.forward_action")} title={t("chat.forward_action")} className="grid size-8 place-items-center rounded-full transition hover:bg-[var(--accent-bg)] hover:text-[var(--accent)]"><Forward size={16} aria-hidden="true" /></button>}
-            {onToggleReaction && <button
-              type="button"
-              onClick={() => {
-                setIsEmojiPickerOpen(false);
-                setIsMenuOpen((open) => !open);
-              }}
-              aria-label={t("chat.message_actions")}
-              aria-expanded={isMenuOpen}
-              className="grid size-8 place-items-center rounded-full transition hover:bg-[var(--accent-bg)] hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+
+        {/* Message Action Bar */}
+        {(onReply || onForward || onToggleReaction || canRecall) && (
+            <div
+                className={`absolute top-1/2 z-30 flex -translate-y-1/2
+      items-center gap-1.5 px-2 transition-opacity duration-150
+      ${isMine ? "right-full" : "left-full"}
+      ${
+                    isMenuOpen || isEmojiPickerOpen
+                        ? "opacity-100"
+                        : "md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+                }`}
             >
-              <MoreHorizontal size={17} aria-hidden="true" />
-            </button>}
-            {isMenuOpen && (
-              <div
-                className="absolute left-1/2 top-full z-40 mt-2 min-w-36 -translate-x-1/2 rounded-xl border border-[var(--border)] bg-[var(--card-bg)] p-1.5 text-[var(--text-h)] shadow-lg"
-              >
-                {onToggleReaction && (
+              {/* Cảm xúc */}
+              {onToggleReaction && (
+                  <div className="relative">
+                    <button
+                        type="button"
+                        className={actionButton}
+                        title={t("chat.react_action")}
+                        aria-label={t("chat.react_action")}
+                        onClick={() => {
+                          setIsMenuOpen(false);
+                          setIsEmojiPickerOpen((open) => !open);
+                        }}
+                    >
+                      <Smile size={19} />
+                    </button>
+
+                    {isEmojiPickerOpen && (
+                        <div
+                            className={`absolute bottom-full z-50 mb-3
+              w-max rounded-2xl shadow-lg
+              ${isMine ? "right-0" : "left-0"}`}
+                        >
+                          <EmojiPicker
+                              reactionsDefaultOpen
+                              allowExpandReactions
+                              reactions={quickReactions}
+                              onReactionClick={handleReaction}
+                              onEmojiClick={handleReaction}
+                              width="min(320px, 90vw)"
+                              height={360}
+                              previewConfig={{ showPreview: false }}
+                              searchPlaceHolder={t("chat.search_emoji")}
+                          />
+                        </div>
+                    )}
+                  </div>
+              )}
+
+              {/* Trả lời */}
+              {onReply && (
                   <button
-                    type="button"
-                    onClick={() => {
-                      setIsMenuOpen(false);
-                      setIsEmojiPickerOpen((open) => !open);
-                    }}
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs transition hover:bg-[var(--accent-bg)] hover:text-[var(--accent)]"
+                      type="button"
+                      className={actionButton}
+                      title={t("chat.reply_action")}
+                      aria-label={t("chat.reply_action")}
+                      onClick={() => {
+                        setIsMenuOpen(false);
+                        setIsEmojiPickerOpen(false);
+                        onReply(message);
+                      }}
                   >
-                    <Smile size={14} aria-hidden="true" />
-                    {t("chat.react_action")}
+                    <Reply size={19} strokeWidth={2.5} />
                   </button>
-                )}
-              </div>
-            )}
-            {isEmojiPickerOpen && onToggleReaction && (
-              <div className="absolute bottom-full left-1/2 z-50 mb-2 w-max max-w-[90vw] -translate-x-1/2 rounded-2xl shadow-lg">
-                <EmojiPicker
-                  reactionsDefaultOpen
-                  allowExpandReactions
-                  reactions={quickReactions}
-                  onReactionClick={handleReaction}
-                  onEmojiClick={handleReaction}
-                  width="min(320px, 90vw)"
-                  height={360}
-                  previewConfig={{ showPreview: false }}
-                  searchPlaceHolder="Tìm cảm xúc..."
-                />
-              </div>
-            )}
-          </div>
+              )}
+
+              {/* Menu ba chấm */}
+              {(onForward || canRecall) && (
+                  <div
+                      className="relative"
+                      onBlur={(event) => {
+                        if (!event.currentTarget.contains(event.relatedTarget)) {
+                          setIsMenuOpen(false);
+                        }
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === "Escape") {
+                          setIsMenuOpen(false);
+                        }
+                      }}
+                  >
+                    <button
+                        type="button"
+                        className={actionButton}
+                        title={t("chat.message_actions")}
+                        aria-label={t("chat.message_actions")}
+                        aria-expanded={isMenuOpen}
+                        onClick={() => {
+                          setIsEmojiPickerOpen(false);
+                          setIsMenuOpen((open) => !open);
+                        }}
+                    >
+                      <MoreVertical size={20} />
+                    </button>
+
+                    {isMenuOpen && (
+                        <div
+                            className="absolute bottom-full left-1/2 z-50
+              mb-3 w-48 -translate-x-1/2
+              rounded-2xl border border-[var(--border)]
+              bg-[var(--card-bg)] p-2
+              shadow-[0_6px_24px_rgba(0,0,0,0.18)]"
+                        >
+                          {/* Mũi tên phía dưới */}
+                          <div
+                              className="absolute -bottom-2 left-1/2
+                size-4 -translate-x-1/2 rotate-45
+                rounded-br-sm border-r border-b
+                border-[var(--border)]
+                bg-[var(--card-bg)]"
+                          />
+
+                          <div className="relative z-10">
+                            {/* Thu hồi */}
+                            {canRecall && (
+                                <button
+                                    type="button"
+                                    className={menuItem}
+                                    onClick={() => {
+                                      setIsMenuOpen(false);
+                                      openRecall();
+                                    }}
+                                >
+                                  {t("chat.recall_action")}
+                                </button>
+                            )}
+
+                            {/* Chuyển tiếp */}
+                            {onForward && (
+                                <button
+                                    type="button"
+                                    className={menuItem}
+                                    onClick={() => {
+                                      setIsMenuOpen(false);
+                                      onForward(message);
+                                    }}
+                                >
+                                  {t("chat.forward_action")}
+                                </button>
+                            )}
+                          </div>
+                        </div>
+                    )}
+                  </div>
+              )}
+            </div>
         )}
       </div>
+
+      {isRecallOpen && (
+          <RecallMessageModal
+              onConfirm={confirmRecall}
+              onCancel={closeRecall}
+              hasError={recallError}
+          />
+      )}
 
       {expandedImage && (
         <div

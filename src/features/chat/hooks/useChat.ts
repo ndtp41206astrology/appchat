@@ -45,6 +45,7 @@ import {
 import {isCallMessage} from "../utils/callSignal.ts";
 import type {CallHistory} from "../types/call.ts";
 import {createCallHistory, getCallHistoryText, parseCallHistory} from "../utils/callHistory.ts";
+import {applyRecallMessages, createRecallMessage, isRecallMessage, parseRecallMessage} from "../utils/messageRecall.ts";
 
 const EMPTY_MESSAGES: ChatMessage[] = [];
 
@@ -149,6 +150,45 @@ export const useChat = () => {
         : messages,
     [messages, isBlockedConversation, currentUsername],
   );
+  const { visibleMessages: messagesWithReactions, toggleReaction } =
+      useMessageReactions(visibleMessages, currentUsername, (text) =>
+          handleSendMessage(text, [], null),
+      );
+
+  const messagesWithRecall = useMemo(() => {
+    return applyRecallMessages(messagesWithReactions);
+  }, [messagesWithReactions]);
+
+  console.log("Tin nhắn sau khi xử lý:", messagesWithRecall);
+
+  const handleRecallMessage = (message: ChatMessage) => {
+    if (!conversation || !activeKey) return false;
+
+    if (message.name !== currentUsername) return false;
+
+    if (message.isRecalled) return false;
+
+    if (message.mes.startsWith("[SYSTEM]")) return false;
+
+    if (parseCallHistory(message.mes)) return false;
+
+    if (!message.clientId && !(Number(message.id) > 0)) {
+      return false;
+    }
+
+    const exists = messagesWithRecall.some((item) =>
+        item.name === currentUsername &&
+        !item.isRecalled &&
+        (item.clientId ?? String(item.id)) ===
+        (message.clientId ?? String(message.id)),
+    );
+
+    if (!exists) return false;
+
+    const text = createRecallMessage(message);
+
+    return handleSendMessage(text, [], null);
+  };
 
   const [roomMembers, setRoomMembers] = useState<Record<string, RoomMember[]>>(
     {},
@@ -322,8 +362,11 @@ export const useChat = () => {
         );
 
         // tìm tin nhắn mới nhất cua mỗi conversation
-        const lastMessage = visibleHistory
-          .filter((message) => !isReactionMessage(message.mes))
+        const lastMessage = applyRecallMessages(visibleHistory)
+            .filter((message) =>
+                !isReactionMessage(message.mes) &&
+                !isRecallMessage(message.mes)
+            )
           .sort(
             (a, b) =>
               (Date.parse(b.createAt) || 0) - (Date.parse(a.createAt) || 0),
@@ -332,12 +375,14 @@ export const useChat = () => {
         if (lastMessage && conversationName) {
           const history = parseCallHistory(lastMessage.mes);
 
-          const preview = history
-              ? getCallHistoryText(
-                  history,
-                  lastMessage.name === currentUsername,
-              )
-              : lastMessage.mes;
+          const preview = lastMessage.isRecalled
+              ? "Tin nhắn đã được thu hồi"
+              : history
+                  ? getCallHistoryText(
+                      history,
+                      lastMessage.name === currentUsername,
+                  )
+                  : lastMessage.mes;
 
           dispatch(
               syncConversationActivity({
@@ -445,7 +490,8 @@ export const useChat = () => {
 
       const key = `${message.type}-${name}`;
 
-      if (isReactionMessage(message.mes)) {
+      if (isReactionMessage(message.mes) || parseRecallMessage(message.mes)
+      ) {
         dispatch(appendMessage({ key, message }));
         return;
       }
@@ -722,7 +768,7 @@ export const useChat = () => {
 
     dispatch(appendMessage({ key: activeKey, message }));
 
-    if (isReactionMessage(text)) {
+    if (isReactionMessage(text) || parseRecallMessage(text)) {
       return true;
     }
 
@@ -750,10 +796,7 @@ export const useChat = () => {
     return true;
   };
 
-  const { visibleMessages: messagesWithReactions, toggleReaction } =
-    useMessageReactions(visibleMessages, currentUsername, (text) =>
-      handleSendMessage(text, [], null),
-    );
+
 
   const saveCallHistory = useCallback(
       (history: CallHistory) => {
@@ -815,10 +858,30 @@ export const useChat = () => {
     [],
   );
 
+
+  useEffect(() => {
+    if (!replyTarget) return;
+
+    const original = messagesWithRecall.find((message) => {
+      if (message.name !== replyTarget.name) return false;
+
+      if (replyTarget.clientId) {
+        return message.clientId === replyTarget.clientId;
+      }
+
+      return String(message.id) === String(replyTarget.id);
+    });
+
+    if (original?.isRecalled) {
+      clearReply();
+    }
+  }, [messagesWithRecall, replyTarget, clearReply]);
+
   return {
     conversations,
     activeConversationId,
-    messages: messagesWithReactions,
+    messages: messagesWithRecall,
+    handleRecallMessage,
     toggleReaction,
     isLoading,
     isLoadingOlder,

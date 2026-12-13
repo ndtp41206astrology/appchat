@@ -84,6 +84,7 @@ export const useMessageBubble = ({
   onJumpToMessage,
   replyTargetExists = false,
   onCallBack,
+                                   onRecall
 }: MessageBubbleProps) => {
   const { t } = useTranslation();
   const [expandedImage, setExpandedImage] = useState<ChatAttachment | null>(
@@ -97,11 +98,50 @@ export const useMessageBubble = ({
     string | null
   >(null);
 
+  const [isRecallOpen, setIsRecallOpen] = useState(false);
+
+  const [recallError, setRecallError] = useState(false);
+
   useEffect(() => {
     setStickerFailed(false);
   }, [message.mes]);
 
   const isMine = message.name === currentUsername;
+  //quyền thu hồi
+  const canRecall =
+      isMine &&
+      !message.isRecalled &&
+      !message.mes.startsWith("[SYSTEM]") &&
+      !message.mes.startsWith("__appchat_call_history__:") &&
+      Boolean(message.clientId || Number(message.id) > 0) &&
+      Boolean(onRecall);
+  //mở popup thu hồi
+  const openRecall = () => {
+    if (!canRecall) return;
+
+    setIsMenuOpen(false);
+    setIsEmojiPickerOpen(false);
+    setRecallError(false);
+    setIsRecallOpen(true);
+  };
+  // đống popup thu hồi
+  const closeRecall = () => {
+    setIsRecallOpen(false);
+    setRecallError(false);
+  };
+  // xác nhận thu hồi
+  const confirmRecall = () => {
+    if (!canRecall || !onRecall) return;
+
+    const success = onRecall(message);
+
+    if (!success) {
+      setRecallError(true);
+      return;
+    }
+
+    closeRecall();
+  };
   const sticker = parseStickerMessage(message.mes);
   const stickerUrl =
     sticker.isSticker && sticker.url && isSafeStickerUrl(sticker.url)
@@ -161,6 +201,12 @@ export const useMessageBubble = ({
     onJumpToMessage,
     replyTargetExists,
     onCallBack,
+    canRecall,
+    isRecallOpen,
+    recallError,
+    openRecall,
+    closeRecall,
+    confirmRecall,
   };
 };
 
