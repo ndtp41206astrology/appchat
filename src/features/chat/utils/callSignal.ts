@@ -42,8 +42,6 @@ const sendParts = (
         );
 
         if (!sent) return false;
-
-        console.log(`📤 Gửi phần ${i + 1}/${total}`);
     }
 
     return true;
@@ -85,17 +83,15 @@ export const readParts = (
 
         list[i] = chunk;
 
-        console.log(`📥 Nhận phần ${i + 1}/${total}`);
 
         if (list.includes("")) return null;
 
         parts.delete(id);
 
-        console.log("✅ Ghép dữ liệu thành công");
+
 
         return decodeURIComponent(list.join(""));
     } catch (error) {
-        console.error("Lỗi ghép dữ liệu:", error);
         return null;
     }
 };
@@ -123,8 +119,6 @@ export const sendCallSignal = (
         });
     };
 
-    console.log("📤 Gửi tín hiệu:", action);
-    console.log("Độ dài:", text.length);
 
     if (action === "offer" || action === "answer") {
         return sendParts(text, send);

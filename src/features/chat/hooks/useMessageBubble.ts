@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { parseStickerMessage } from "../utils/stickerMessage.ts";
 import type { MouseEvent as ReactMouseEvent } from "react";
+import {canEditText} from "../utils/messageEdit.ts";
+import {canPinMessage} from "../utils/messagePin.ts";
 
 const formatTime = (value: string) => {
   const date = new Date(value);
@@ -84,6 +86,7 @@ export const useMessageBubble = ({
   onJumpToMessage,
   replyTargetExists = false,
   onCallBack,
+                                   onRecall,  onEdit, onPin,
 }: MessageBubbleProps) => {
   const { t } = useTranslation();
   const [expandedImage, setExpandedImage] = useState<ChatAttachment | null>(
@@ -96,12 +99,65 @@ export const useMessageBubble = ({
   const [expandedReactionEmoji, setExpandedReactionEmoji] = useState<
     string | null
   >(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editText, setEditText] = useState("");
+  const [editError, setEditError] = useState(false);
+
+  const [isRecallOpen, setIsRecallOpen] = useState(false);
+
+  const [recallError, setRecallError] = useState(false);
 
   useEffect(() => {
     setStickerFailed(false);
   }, [message.mes]);
 
   const isMine = message.name === currentUsername;
+
+  const canPin = !!onPin && canPinMessage(message);
+
+  const handlePin = () => {
+    setIsMenuOpen(false);
+
+    if (!canPin) return;
+
+    onPin?.(message);
+  };
+
+  //quyền thu hồi
+  const canRecall =
+      isMine &&
+      !message.isRecalled &&
+      !message.mes.startsWith("[SYSTEM]") &&
+      !message.mes.startsWith("__appchat_call_history__:") &&
+      Boolean(message.clientId || Number(message.id) > 0) &&
+      Boolean(onRecall);
+  //mở popup thu hồi
+  const openRecall = () => {
+    if (!canRecall) return;
+
+    setIsMenuOpen(false);
+    setIsEmojiPickerOpen(false);
+    setRecallError(false);
+    setIsRecallOpen(true);
+  };
+  // đống popup thu hồi
+  const closeRecall = () => {
+    setIsRecallOpen(false);
+    setRecallError(false);
+  };
+  // xác nhận thu hồi
+  const confirmRecall = () => {
+    if (!canRecall || !onRecall) return;
+
+    const success = onRecall(message);
+
+    if (!success) {
+      setRecallError(true);
+      return;
+    }
+
+    closeRecall();
+  };
   const sticker = parseStickerMessage(message.mes);
   const stickerUrl =
     sticker.isSticker && sticker.url && isSafeStickerUrl(sticker.url)
@@ -128,6 +184,47 @@ export const useMessageBubble = ({
     if (event.target === event.currentTarget) {
       closeImage();
     }
+  };
+
+  const canEdit =
+      isMine &&
+      !!onEdit &&
+      canEditText(message);
+
+  const openEdit = () => {
+    setIsMenuOpen(false);
+    setIsEmojiPickerOpen(false);
+    setEditText(message.mes);
+    setEditError(false);
+    setIsEditing(true);
+  };
+
+  const cancelEdit = () => {
+    setIsEditing(false);
+    setEditText("");
+    setEditError(false);
+  };
+
+  const confirmEdit = () => {
+    if (!canEdit || !onEdit) return;
+
+    const text = editText.trim();
+
+    if (!text) return;
+
+    if (text === message.mes) {
+      cancelEdit();
+      return;
+    }
+
+    const success = onEdit(message, text);
+
+    if (!success) {
+      setEditError(true);
+      return;
+    }
+
+    cancelEdit();
   };
   return {
     t,
@@ -161,6 +258,22 @@ export const useMessageBubble = ({
     onJumpToMessage,
     replyTargetExists,
     onCallBack,
+    canRecall,
+    isRecallOpen,
+    recallError,
+    openRecall,
+    closeRecall,
+    confirmRecall,
+    canEdit,
+    isEditing,
+    editText,
+    setEditText,
+    editError,
+    openEdit,
+    cancelEdit,
+    confirmEdit,
+    canPin,
+    handlePin,
   };
 };
 

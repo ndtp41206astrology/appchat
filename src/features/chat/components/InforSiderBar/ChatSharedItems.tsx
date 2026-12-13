@@ -1,3 +1,4 @@
+import { Play } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ChatSharedItem } from "../../types/chat.ts";
@@ -7,6 +8,61 @@ interface ChatSharedItemsProps {
   fileItems: ChatSharedItem[];
   onPreviewImage?: (item: ChatSharedItem) => void;
 }
+
+const MediaTile = ({
+  item,
+  onSelect,
+  showHoverZoom = false,
+}: {
+  item: ChatSharedItem;
+  onSelect?: (item: ChatSharedItem) => void;
+  showHoverZoom?: boolean;
+}) => {
+  const isVideo = item.type === "video";
+
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect?.(item)}
+      style={{ backgroundColor: "var(--bg)" }}
+      className="group relative aspect-square overflow-hidden rounded-lg"
+      title={item.name}
+    >
+      {isVideo ? (
+        <>
+          <video
+            src={item.url}
+            preload="metadata"
+            muted
+            playsInline
+            className={`pointer-events-none h-full w-full object-cover ${
+              showHoverZoom
+                ? "transition-transform duration-200 group-hover:scale-105"
+                : ""
+            }`}
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute right-1.5 bottom-1.5 grid size-5 place-items-center rounded-full bg-black/65 text-white"
+          >
+            <Play size={10} fill="currentColor" />
+          </span>
+        </>
+      ) : (
+        <img
+          src={item.url}
+          alt={item.name}
+          loading="lazy"
+          className={`h-full w-full object-cover ${
+            showHoverZoom
+              ? "transition-transform duration-200 group-hover:scale-105"
+              : ""
+          }`}
+        />
+      )}
+    </button>
+  );
+};
 
 export const ChatSharedItems = ({
   mediaItems,
@@ -49,21 +105,12 @@ export const ChatSharedItems = ({
         ) : (
           <div className="grid grid-cols-3 gap-1.5">
             {previewMedia.map((item) => (
-              <button
+              <MediaTile
                 key={item.id}
-                type="button"
-                onClick={() => onPreviewImage?.(item)}
-                style={{ backgroundColor: "var(--bg)" }}
-                className="group relative aspect-square overflow-hidden rounded-lg"
-                title={item.name}
-              >
-                <img
-                  src={item.url}
-                  alt={item.name}
-                  loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
-                />
-              </button>
+                item={item}
+                onSelect={onPreviewImage}
+                showHoverZoom
+              />
             ))}
           </div>
         )}
@@ -169,21 +216,11 @@ export const ChatSharedItems = ({
             {viewAllMode === "media" ? (
               <div className="grid grid-cols-3 gap-2">
                 {mediaItems.map((item) => (
-                  <button
+                  <MediaTile
                     key={item.id}
-                    type="button"
-                    onClick={() => onPreviewImage?.(item)}
-                    style={{ backgroundColor: "var(--bg)" }}
-                    className="aspect-square overflow-hidden rounded-lg"
-                    title={item.name}
-                  >
-                    <img
-                      src={item.url}
-                      alt={item.name}
-                      loading="lazy"
-                      className="h-full w-full object-cover"
-                    />
-                  </button>
+                    item={item}
+                    onSelect={onPreviewImage}
+                  />
                 ))}
               </div>
             ) : (

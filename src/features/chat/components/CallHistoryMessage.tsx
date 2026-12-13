@@ -12,6 +12,7 @@ import {
     formatCallDuration,
     getCallHistoryText,
 } from "../utils/callHistory";
+import {useTranslation} from "react-i18next";
 
 interface CallHistoryMessageProps {
     history: CallHistory;
@@ -25,6 +26,7 @@ export const CallHistoryMessage = ({
                                        onCallBack,
                                    }: CallHistoryMessageProps) => {
     const isCompleted = history.status === "completed";
+    const { t } = useTranslation();
 
     const isMissed =
         !isMine &&
@@ -80,8 +82,8 @@ export const CallHistoryMessage = ({
                         {isCompleted
                             ? formatCallDuration(history.duration)
                             : history.callType === "video"
-                                ? "Cuộc gọi video"
-                                : "Cuộc gọi thoại"}
+                                ? t("call.video_call")
+                                : t("call.voice_call")}
                     </div>
                 </div>
             </div>
@@ -97,7 +99,7 @@ export const CallHistoryMessage = ({
                         hover:bg-[var(--accent-bg)]"
                 >
                     <CallIcon size={16} />
-                    Gọi lại
+                    {t("call.call_back")}
                 </button>
             )}
         </div>

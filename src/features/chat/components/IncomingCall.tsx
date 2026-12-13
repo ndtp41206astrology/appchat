@@ -1,5 +1,6 @@
 import { Phone, PhoneOff, Video } from "lucide-react";
 import type {IncomingCallProps} from "../types/call.ts";
+import {useTranslation} from "react-i18next";
 
 
 
@@ -9,6 +10,7 @@ export const IncomingCall = ({
                                  onReject,
                                  isOpening,
                              }: IncomingCallProps) => {
+    const { t } = useTranslation();
     return (
         <div className="fixed inset-0 z-[100] flex items-center
             justify-center bg-black/40 p-4 backdrop-blur-sm">
@@ -16,7 +18,7 @@ export const IncomingCall = ({
             <div
                 role="dialog"
                 aria-modal="true"
-                aria-label="Cuộc gọi video đến"
+                aria-label={t("call.incoming")}
                 className="flex w-full max-w-sm flex-col
                     items-center rounded-3xl
                     bg-[var(--card-bg)] px-8 py-10 shadow-2xl"
@@ -41,7 +43,7 @@ export const IncomingCall = ({
                 <div className="mt-2 flex items-center gap-2
                     text-sm text-[var(--text)]">
                     <Video size={17} />
-                    Cuộc gọi video đến...
+                    {t("call.incoming")}...
                 </div>
 
                 <div className="mt-10 flex gap-14">
@@ -49,7 +51,7 @@ export const IncomingCall = ({
                         <button
                             type="button"
                             onClick={onReject}
-                            aria-label="Từ chối"
+                            aria-label={t("call.reject")}
                             className="grid size-14 place-items-center
                                 rounded-full bg-red-500 text-white
                                 transition hover:scale-110
@@ -59,7 +61,7 @@ export const IncomingCall = ({
                         </button>
 
                         <span className="text-xs text-[var(--text)]">
-                            Từ chối
+                        {t("call.reject")}
                         </span>
                     </div>
 
@@ -68,7 +70,7 @@ export const IncomingCall = ({
                             type="button"
                             onClick={onAccept}
                             disabled={isOpening}
-                            aria-label="Chấp nhận"
+                            aria-label={t("call.accept")}
                             className="grid size-14 place-items-center
                                 rounded-full bg-emerald-500 text-white
                                 transition hover:scale-110
@@ -79,7 +81,7 @@ export const IncomingCall = ({
                         </button>
 
                         <span className="text-xs text-[var(--text)]">
-                            Chấp nhận
+                          {t("call.accept")}
                         </span>
                     </div>
                 </div>

@@ -13,6 +13,7 @@ import {
 
 import { useCallControls } from "../hooks/useCallControls";
 import type {VideoCallModalProps} from "../types/call.ts";
+import {useTranslation} from "react-i18next";
 
 
 
@@ -39,6 +40,7 @@ export const VideoCallModal = ({
         toggleFullscreen,
         handleActivity,
     } = useCallControls();
+    const { t } = useTranslation();
 
     const buttonStyle = `
         grid size-11 place-items-center rounded-full
@@ -65,7 +67,7 @@ export const VideoCallModal = ({
                 onKeyDown={handleActivity}
                 role="dialog"
                 aria-modal="true"
-                aria-label="Cuộc gọi video"
+                aria-label={t("call.video_call")}
                 className={`relative overflow-hidden bg-[#111118]
                     shadow-2xl ${
                     isFullscreen
@@ -111,8 +113,8 @@ export const VideoCallModal = ({
                         {callStatus !== "connected" && (
                             <p className="animate-pulse text-sm text-white/70">
                                 {callStatus === "calling"
-                                    ? "Đang gọi..."
-                                    : "Đang kết nối..."}
+                                    ? t("call.calling")
+                                    : t("call.connecting")}
                             </p>
                         )}
 
@@ -215,7 +217,7 @@ export const VideoCallModal = ({
                             type="button"
                             onClick={onToggleMic}
                             className={isMicOn ? buttonStyle : disabledStyle}
-                            title={isMicOn ? "Tắt micro" : "Bật micro"}
+                            title={isMicOn ? t("call.mic_off") : t("call.mic_on")}
                         >
                             {isMicOn
                                 ? <Mic size={21} />
@@ -240,7 +242,7 @@ export const VideoCallModal = ({
                         <button
                             type="button"
                             onClick={onEndCall}
-                            title="Kết thúc cuộc gọi"
+                            title={t("call.end")}
                             className="grid h-12 w-16 place-items-center
                                 rounded-full bg-red-500 text-white
                                 transition hover:bg-red-600
@@ -256,7 +258,7 @@ export const VideoCallModal = ({
                             className={
                                 isSpeakerOn ? buttonStyle : disabledStyle
                             }
-                            title={isSpeakerOn ? "Tắt loa" : "Bật loa"}
+                            title={isSpeakerOn ? t("call.speaker_off") : t("call.speaker_on")}
                         >
                             {isSpeakerOn
                                 ? <Volume2 size={21} />
@@ -270,8 +272,8 @@ export const VideoCallModal = ({
                             className={buttonStyle}
                             title={
                                 isFullscreen
-                                    ? "Thu nhỏ"
-                                    : "Toàn màn hình"
+                                    ? t("call.exit_fullscreen")
+                                    : t("call.fullscreen")
                             }
                         >
                             {isFullscreen

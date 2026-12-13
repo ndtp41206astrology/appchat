@@ -32,8 +32,6 @@ import { normalizeIncomingMessage } from "../utils/normalizeIncomingMessage.ts";
 import { BLOCK_CMD, isControlMessage } from "../utils/blockControl";
 import { encodeEmoji } from "../utils/emojiMessage.ts";
 
-import {persistMessageMetadata,persistReplyTarget,readMessageMetadataStore } from "../services/mockMessageMetadataStore";
-import {isReactionMessage,useMessageReactions,} from "./useMessageReactions.ts";
 import { isUserMentioned } from "../../../utils/mention.ts";
 import {
   persistMessageMetadata,
@@ -47,6 +45,10 @@ import {
 import {isCallMessage} from "../utils/callSignal.ts";
 import type {CallHistory} from "../types/call.ts";
 import {createCallHistory, getCallHistoryText, parseCallHistory} from "../utils/callHistory.ts";
+import {applyRecallMessages, createRecallMessage, isRecallMessage, parseRecallMessage} from "../utils/messageRecall.ts";
+import {getSeenMessageId, isSeenMessage, parseSeenMessage} from "../utils/messageSeen.ts";
+import {applyEditMessages, canEditText, createEditMessage, isEditMessage, validEditText} from "../utils/messageEdit.ts";
+import {canPinMessage, createPinMessage, isPinMessage, splitPinMessages} from "../utils/messagePin.ts";
 
 const EMPTY_MESSAGES: ChatMessage[] = [];
 
@@ -100,6 +102,10 @@ export const useChat = () => {
     (item) => item.name === activeConversationId,
   );
   const conversation = conversations[conversationIndex];
+  // seen tn
+  const [seenMessages, setSeenMessages] = useState<
+      Record<string, Record<string, boolean>>
+  >({});
   // key lưu tn
   const activeKey = conversation
     ? `${conversation.type}-${conversation.name}`
@@ -151,6 +157,173 @@ export const useChat = () => {
         : messages,
     [messages, isBlockedConversation, currentUsername],
   );
+  const {
+    messages: messagesWithoutPin,
+    target: pinnedMessageId,
+  } = useMemo(() => {
+    return splitPinMessages(visibleMessages);
+  }, [visibleMessages]);
+
+  const { visibleMessages: messagesWithReactions, toggleReaction } =
+      useMessageReactions(
+          messagesWithoutPin,
+          currentUsername,
+          (text) => handleSendMessage(text, [], null),
+      );
+
+  const messagesWithRecall = useMemo(() => {
+    return applyRecallMessages(messagesWithReactions);
+  }, [messagesWithReactions]);
+
+  const messagesWithEdit = useMemo(() => {
+    return applyEditMessages(messagesWithRecall);
+  }, [messagesWithRecall]);
+
+  const messagesWithSeen = useMemo(() => {
+    if (!activeKey || conversation?.type !== 0) {
+      return messagesWithEdit;
+    }
+
+    const seen =
+        seenMessages[`${currentUsername}-${activeKey}`];
+
+    if (!seen) return messagesWithEdit;
+
+    const latestSeen = [...messagesWithEdit]
+        .filter((message) =>
+            message.name === currentUsername &&
+            !message.isRecalled &&
+            seen[getSeenMessageId(message)]
+        )
+        .sort((a, b) =>
+            Date.parse(b.createAt) - Date.parse(a.createAt)
+        )[0];
+
+    if (!latestSeen) return messagesWithEdit;
+
+    return messagesWithEdit.map((message) =>
+        message === latestSeen
+            ? { ...message, isSeen: true }
+            : message
+    );
+  }, [
+    messagesWithEdit,
+    seenMessages,
+    activeKey,
+    conversation?.type,
+    currentUsername,
+  ]);
+
+  // Gắn trạng thái ghim vào tin nhắn
+  const messagesWithPin = useMemo(() => {
+    if (!pinnedMessageId) {
+      return messagesWithSeen;
+    }
+
+    return messagesWithSeen.map((message) => {
+      if (
+          message.clientId === pinnedMessageId &&
+          canPinMessage(message)
+      ) {
+        return {
+          ...message,
+          isPinned: true,
+        };
+      }
+
+      return message;
+    });
+  }, [messagesWithSeen, pinnedMessageId]);
+
+
+  const handleRecallMessage = (message: ChatMessage) => {
+    if (!conversation || !activeKey) return false;
+
+    if (message.name !== currentUsername) return false;
+
+    if (message.isRecalled) return false;
+
+    if (message.mes.startsWith("[SYSTEM]")) return false;
+
+    if (parseCallHistory(message.mes)) return false;
+
+    if (!message.clientId && !(Number(message.id) > 0)) {
+      return false;
+    }
+
+    const exists = messagesWithRecall.some((item) =>
+        item.name === currentUsername &&
+        !item.isRecalled &&
+        (item.clientId ?? String(item.id)) ===
+        (message.clientId ?? String(message.id)),
+    );
+
+    if (!exists) return false;
+
+    const text = createRecallMessage(message);
+
+    return handleSendMessage(text, [], null);
+  };
+
+  // Gim và bỏ gim
+  const handlePinMessage = (message: ChatMessage): boolean => {
+    if (!conversation || !activeKey) return false;
+
+    if (!message.clientId) return false;
+
+    const original = messagesWithPin.find(
+        (item) =>
+            item.clientId === message.clientId &&
+            item.name === message.name
+    );
+
+    if (!original || !canPinMessage(original)) {
+      return false;
+    }
+
+    const target = original.isPinned
+        ? ""
+        : message.clientId;
+
+    const text = createPinMessage(target);
+
+    return handleSendMessage(text, [], null);
+  };
+
+  // chỉnh sửa tin nhắn
+  const handleEditMessage = (
+      message: ChatMessage,
+      text: string,
+  ): boolean => {
+    if (!conversation || !activeKey) return false;
+
+    if (message.name !== currentUsername) return false;
+
+    if (!message.clientId) return false;
+
+    const content = text.trim();
+
+    if (!validEditText(content)) return false;
+
+    const original = messagesWithEdit.find(
+        (item) =>
+            item.clientId === message.clientId &&
+            item.name === currentUsername
+    );
+
+    if (!original || !canEditText(original)) {
+      return false;
+    }
+
+    if (original.mes === content) return true;
+
+    const editMessage = createEditMessage(
+        message.clientId,
+        content
+    );
+
+    return handleSendMessage(editMessage, [], null);
+  };
 
   const [roomMembers, setRoomMembers] = useState<Record<string, RoomMember[]>>(
     {},
@@ -277,12 +450,29 @@ export const useChat = () => {
       for (const item of rawMessages) {
         const message = normalizeIncomingMessage(item);
 
-        if (message) {
-          saveReply(request.key, message);
-          history.push(message);
-        }
-      }
+        if (!message) continue;
 
+        if (isSeenMessage(message.mes)) {
+          const messageId = parseSeenMessage(message.mes);
+
+          if (
+              messageId &&
+              message.type === 0 &&
+              message.name === request.name &&
+              message.to === currentUsername
+          ) {
+            saveSeenMessage(
+                `${currentUsername}-${request.key}`,
+                messageId
+            );
+          }
+
+          continue;
+        }
+
+        saveReply(request.key, message);
+        history.push(message);
+      }
       if (request.page === 1 && request.event === "GET_PEOPLE_CHAT_MES") {
         const lastControl = history
           .filter(
@@ -324,8 +514,12 @@ export const useChat = () => {
         );
 
         // tìm tin nhắn mới nhất cua mỗi conversation
-        const lastMessage = visibleHistory
-          .filter((message) => !isReactionMessage(message.mes))
+        const lastMessage = applyEditMessages(applyRecallMessages(visibleHistory))
+            .filter((message) =>
+                !isReactionMessage(message.mes) &&
+                !isRecallMessage(message.mes) &&
+                !isPinMessage(message.mes)
+            )
           .sort(
             (a, b) =>
               (Date.parse(b.createAt) || 0) - (Date.parse(a.createAt) || 0),
@@ -334,12 +528,14 @@ export const useChat = () => {
         if (lastMessage && conversationName) {
           const history = parseCallHistory(lastMessage.mes);
 
-          const preview = history
-              ? getCallHistoryText(
-                  history,
-                  lastMessage.name === currentUsername,
-              )
-              : lastMessage.mes;
+          const preview = lastMessage.isRecalled
+              ? "Tin nhắn đã được thu hồi"
+              : history
+                  ? getCallHistoryText(
+                      history,
+                      lastMessage.name === currentUsername,
+                  )
+                  : lastMessage.mes;
 
           dispatch(
               syncConversationActivity({
@@ -447,7 +643,29 @@ export const useChat = () => {
 
       const key = `${message.type}-${name}`;
 
-      if (isReactionMessage(message.mes)) {
+      if (isSeenMessage(message.mes)) {
+        const messageId = parseSeenMessage(message.mes);
+
+        if (
+            messageId &&
+            message.type === 0 &&
+            message.name !== currentUsername &&
+            message.to === currentUsername
+        ) {
+          saveSeenMessage(
+              `${currentUsername}-${key}`,
+              messageId
+          );
+        }
+
+        return;
+      }
+
+      if (
+          isReactionMessage(message.mes) ||
+          parseRecallMessage(message.mes) ||
+          isEditMessage(message.mes)
+      ) {
         dispatch(appendMessage({ key, message }));
         return;
       }
@@ -486,6 +704,7 @@ export const useChat = () => {
           setIncomingNotification({
             id: callHistory.callId,
             conversationName: name,
+            conversationType: message.type,
             senderName: message.name,
             preview,
           });
@@ -513,9 +732,10 @@ export const useChat = () => {
         setIncomingNotification({
           id: `${message.id}-${Date.now()}`,
           conversationName: name,
-          senderName: mentionedMe ? `${message.name} (đã nhắc đến bạn)`:message.name,
           conversationType: message.type,
-          senderName: message.name,
+          senderName: mentionedMe
+              ? `${message.name} (đã nhắc đến bạn)`
+              : message.name,
           preview,
         });
       }
@@ -722,7 +942,12 @@ export const useChat = () => {
 
     dispatch(appendMessage({ key: activeKey, message }));
 
-    if (isReactionMessage(text)) {
+    if (
+        isReactionMessage(text) ||
+        parseRecallMessage(text) ||
+        isEditMessage(text) ||
+        isPinMessage(text)
+    ) {
       return true;
     }
 
@@ -749,11 +974,27 @@ export const useChat = () => {
     websocketService.send("GET_USER_LIST");
     return true;
   };
+  // lưu trạng thái
+  const saveSeenMessage = useCallback(
+      (key: string, messageId: string) => {
+        setSeenMessages((previous) => {
+          if (previous[key]?.[messageId]) {
+            return previous;
+          }
 
-  const { visibleMessages: messagesWithReactions, toggleReaction } =
-    useMessageReactions(visibleMessages, currentUsername, (text) =>
-      handleSendMessage(text, [], null),
-    );
+          return {
+            ...previous,
+            [key]: {
+              ...previous[key],
+              [messageId]: true,
+            },
+          };
+        });
+      },
+      []
+  );
+
+
 
   const saveCallHistory = useCallback(
       (history: CallHistory) => {
@@ -815,10 +1056,32 @@ export const useChat = () => {
     [],
   );
 
+
+  useEffect(() => {
+    if (!replyTarget) return;
+
+    const original = messagesWithRecall.find((message) => {
+      if (message.name !== replyTarget.name) return false;
+
+      if (replyTarget.clientId) {
+        return message.clientId === replyTarget.clientId;
+      }
+
+      return String(message.id) === String(replyTarget.id);
+    });
+
+    if (original?.isRecalled) {
+      clearReply();
+    }
+  }, [messagesWithRecall, replyTarget, clearReply]);
+
   return {
     conversations,
     activeConversationId,
-    messages: messagesWithReactions,
+    messages: messagesWithPin,
+    handlePinMessage,
+    handleRecallMessage,
+    handleEditMessage,
     toggleReaction,
     isLoading,
     isLoadingOlder,
@@ -837,7 +1100,7 @@ export const useChat = () => {
     incomingNotification,
     dismissIncomingNotification,
     roomMembers: currentRoomMembers,
-    isBlockedByOther
+    isBlockedByOther,
     saveCallHistory,
   };
 };

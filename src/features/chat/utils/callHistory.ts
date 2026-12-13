@@ -2,6 +2,7 @@ import type {
     CallHistory,
     CallHistoryStatus,
 } from "../types/call";
+import i18n from "i18next";
 
 const CALL_HISTORY_PREFIX = "__appchat_call_history__:";
 
@@ -56,15 +57,19 @@ export const formatCallDuration = (seconds: number) => {
     const minutes = Math.floor((seconds % 3600) / 60);
     const remaining = seconds % 60;
 
+    const h = i18n.t("call.hour", { count: hours });
+    const m = i18n.t("call.minute", { count: minutes });
+    const s = i18n.t("call.second", { count: remaining });
+
     if (hours > 0) {
-        return `${hours} giờ ${minutes} phút ${remaining} giây`;
+        return `${h} ${m} ${s}`;
     }
 
     if (minutes > 0) {
-        return `${minutes} phút ${remaining} giây`;
+        return `${m} ${s}`;
     }
 
-    return `${remaining} giây`;
+    return s;
 };
 export const getCallHistoryText = (
     history: CallHistory,
@@ -72,26 +77,34 @@ export const getCallHistoryText = (
 ) => {
     switch (history.status) {
         case "completed":
-            return isMine ? "Cuộc gọi đi" : "Cuộc gọi đến";
+            return isMine
+                ? i18n.t("call.outgoing")
+                : i18n.t("call.incoming_call");
 
         case "missed":
-            return isMine ? "Không trả lời" : "Cuộc gọi nhỡ";
+            return isMine
+                ? i18n.t("call.no_answer")
+                : i18n.t("call.missed");
 
         case "cancelled":
-            return isMine ? "Đã hủy cuộc gọi" : "Cuộc gọi nhỡ";
+            return isMine
+                ? i18n.t("call.cancelled")
+                : i18n.t("call.missed");
 
         case "rejected":
             return isMine
-                ? "Cuộc gọi bị từ chối"
-                : "Đã từ chối cuộc gọi";
+                ? i18n.t("call.rejected")
+                : i18n.t("call.declined");
 
         case "busy":
-            return isMine ? "Người nhận đang bận" : "Cuộc gọi nhỡ";
+            return isMine
+                ? i18n.t("call.busy")
+                : i18n.t("call.missed");
 
         case "failed":
-            return "Cuộc gọi thất bại";
+            return i18n.t("call.failed");
 
         default:
-            return "Cuộc gọi";
+            return i18n.t("call.default");
     }
 };
