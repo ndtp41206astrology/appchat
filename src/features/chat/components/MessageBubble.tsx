@@ -1,18 +1,9 @@
-import {
-  Download,
-  FileText,
-  Forward,
-  MoreHorizontal,
-  Reply,
-  Smile,
-  Users,
-  X,
-} from "lucide-react";
+import {Download, FileText, Forward, MoreHorizontal, Reply, Smile, Users, X,} from "lucide-react";
 import type { MessageBubbleViewProps } from "../hooks/useMessageBubble";
 import EmojiPicker from "emoji-picker-react";
 import { splitTextByMentions } from "../../../utils/mention";
-import {parseCallHistory} from "../utils/callHistory.ts";
-import {CallHistoryMessage} from "./CallHistoryMessage.tsx";
+import { parseCallHistory } from "../utils/callHistory.ts";
+import { CallHistoryMessage } from "./CallHistoryMessage.tsx";
 
 const SYSTEM_PREFIX = "[SYSTEM]";
 const quickReactions = [
@@ -21,6 +12,13 @@ const quickReactions = [
   "😂",
   "😮",
 ];
+
+const getMultiImageGridClass = (count: number) => {
+  if (count === 2 || count === 4) {
+    return "grid w-full max-w-[300px] grid-cols-2 gap-1 overflow-hidden rounded-xl";
+  }
+  return "grid w-full max-w-[330px] grid-cols-3 gap-1 overflow-hidden rounded-xl";
+};
 
 export const MessageBubble = ({
   t,
@@ -62,37 +60,37 @@ export const MessageBubble = ({
     setIsEmojiPickerOpen(false);
   };
   if (
-      callHistory &&
-      message.type === 0 &&
-      callHistory.caller === message.name &&
-      callHistory.receiver === message.to
+    callHistory &&
+    message.type === 0 &&
+    callHistory.caller === message.name &&
+    callHistory.receiver === message.to
   ) {
     return (
-        <article
-            id={messageId}
-            className={`message-row ${
-                isMine ? "message-row-mine" : ""
-            }`}
+      <article
+        id={messageId}
+        className={`message-row ${
+          isMine ? "message-row-mine" : ""
+        }`}
+      >
+        <div
+          className={`message-content ${
+            isMine ? "message-content-mine" : ""
+          }`}
         >
-          <div
-              className={`message-content ${
-                  isMine ? "message-content-mine" : ""
-              }`}
-          >
-            <CallHistoryMessage
-                history={callHistory}
-                isMine={isMine}
-                onCallBack={onCallBack}
-            />
+          <CallHistoryMessage
+            history={callHistory}
+            isMine={isMine}
+            onCallBack={onCallBack}
+          />
 
-            <time
-                className="message-time"
-                dateTime={message.createAt}
-            >
-              {time}
-            </time>
-          </div>
-        </article>
+          <time
+            className="message-time"
+            dateTime={message.createAt}
+          >
+            {time}
+          </time>
+        </div>
+      </article>
     );
   }
 
@@ -106,6 +104,18 @@ export const MessageBubble = ({
       </div>
     );
   }
+
+  const validImageAttachments = attachments.filter(
+    ({ attachment, isSafe, hasFailed }) =>
+      isSafe && attachment.kind === "image" && !hasFailed,
+  );
+
+  const otherAttachments = attachments.filter(
+    ({ attachment, isSafe, hasFailed }) =>
+      !isSafe || attachment.kind !== "image" || hasFailed,
+  );
+
+  const isSingleImage = validImageAttachments.length === 1;
 
   return (
     <article
@@ -180,35 +190,77 @@ export const MessageBubble = ({
         ) : message.mes ? (
           <p className="message-bubble">
             {textParts.map((part, index) => {
-              if (part.highlight ) {
+              if (part.highlight) {
                 return (
-                <mark className="message-highlight" key={index}>
-                  {part.text}
-                </mark>
-              );
-            }
-            if (conversationType === 1) {
-        return splitTextByMentions(part.text).map((seg, segIdx) =>
-          seg.isMention ? (
-            <span
-              key={`${index}-${segIdx}`}
-              className="font-semibold text-sky-600 dark:text-sky-400"
-            >
-              {seg.text}
-            </span>
-          ) : (
-            <span key={`${index}-${segIdx}`}>{seg.text}</span>
-          ),
-        );
-      }
-      return part.text;
-    })}
-    </p>
-        ):null}
+                  <mark className="message-highlight" key={index}>
+                    {part.text}
+                  </mark>
+                );
+              }
+              if (conversationType === 1) {
+                return splitTextByMentions(part.text).map((seg, segIdx) =>
+                  seg.isMention ? (
+                    <span
+                      key={`${index}-${segIdx}`}
+                      className={`font-semibold ${
+                        isMine
+                          ? "text-cyan-100 underline decoration-cyan-200/70 underline-offset-2 dark:text-sky-300 dark:decoration-transparent"
+                          : "text-sky-700 dark:text-sky-400"
+                      }`}
+                    >
+                      {seg.text}
+                    </span>
+                  ) : (
+                    <span key={`${index}-${segIdx}`}>{seg.text}</span>
+                  ),
+                );
+              }
+              return part.text;
+            })}
+          </p>
+        ) : null}
 
         {attachments.length > 0 && (
           <div className="message-attachments">
-            {attachments.map(
+            {validImageAttachments.length > 0 && (
+              <div
+                className={
+                  isSingleImage
+                    ? "w-fit max-w-full"
+                    : getMultiImageGridClass(validImageAttachments.length)
+                }
+              >
+                {validImageAttachments.map(({ attachment, key }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={
+                      isSingleImage
+                        ? "message-image-button w-fit max-w-full !p-0 overflow-hidden bg-transparent"
+                        : "group relative aspect-square w-full overflow-hidden bg-[var(--surface-muted)]"
+                    }
+                    aria-label={t("chat.view_image", {
+                      name: attachment.name,
+                    })}
+                    onClick={() => openImage(attachment)}
+                  >
+                    <img
+                      src={attachment.url}
+                      alt={attachment.name}
+                      loading={isSingleImage ? undefined : "lazy"}
+                      className={
+                        isSingleImage
+                          ? "block w-auto max-w-[min(100%,320px)] max-h-[260px] h-auto object-contain"
+                          : "h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                      }
+                      onError={() => markImageFailed(attachment.url)}
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {otherAttachments.map(
               ({ attachment, key, isSafe, hasFailed, fileInfo }) => {
                 if (!isSafe || (attachment.kind === "image" && hasFailed)) {
                   return (
@@ -221,27 +273,6 @@ export const MessageBubble = ({
                         name: attachment.name,
                       })}
                     </span>
-                  );
-                }
-
-                if (attachment.kind === "image") {
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      className="message-image-button w-fit max-w-full !p-0 overflow-hidden bg-transparent"
-                      aria-label={t("chat.view_image", {
-                        name: attachment.name,
-                      })}
-                      onClick={() => openImage(attachment)}
-                    >
-                      <img
-                        src={attachment.url}
-                        alt={attachment.name}
-                        className="block w-auto max-w-[min(100%,320px)] max-h-[260px] h-auto object-contain"
-                        onError={() => markImageFailed(attachment.url)}
-                      />
-                    </button>
                   );
                 }
 
