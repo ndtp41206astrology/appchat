@@ -53,6 +53,9 @@ export interface ChatMessage {
   forwardedFrom?: MessageMetadata["forwardedFrom"];
   reactions?: MessageMetadata["reactions"];
   isRecalled?: boolean;
+  isSeen?: boolean;
+  isEdited?: boolean;
+  isPinned?: boolean;
 }
 
 export interface MessageBubbleProps {
@@ -68,6 +71,8 @@ export interface MessageBubbleProps {
   onCallBack?: () => void;
   onRecall?: (message: ChatMessage) => boolean;
   isRecalled?: boolean;
+  onEdit?: (message: ChatMessage, text: string) => boolean;
+  onPin?: (message: ChatMessage) => boolean;
 }
 
 export interface MessageListProps {
@@ -87,6 +92,8 @@ export interface MessageListProps {
   onJumpToMessage?: (messageId: ChatMessage["id"]) => void;
   onCallBack?: () => void;
   onRecall?: (message: ChatMessage) => boolean;
+  onEdit?: (message: ChatMessage, text: string) => boolean;
+  onPin?: (message: ChatMessage) => boolean;
 }
 
 export interface ChatHeaderProps {

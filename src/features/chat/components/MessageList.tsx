@@ -3,6 +3,9 @@ import { useMessageScroll } from "../hooks/useMessageScroll";
 import type { MessageListProps } from "../types/chat";
 import { useTranslation } from "react-i18next";
 import { useRef } from "react";
+import {useMessageSeen} from "../hooks/useMessageSeen.ts";
+import {PinnedMessageBar} from "./PinnedMessageBar.tsx";
+import {ArrowDown} from "lucide-react";
 
 export const MessageList: React.FC<MessageListProps> = ({
   conversationId,
@@ -19,28 +22,67 @@ export const MessageList: React.FC<MessageListProps> = ({
   onForward,
   onToggleReaction,
   onJumpToMessage,
-                                                          onCallBack, onRecall,
+                                                          onCallBack, onRecall,onEdit,onPin,
 }) => {
   const { t } = useTranslation();
   const stackRef = useRef<HTMLDivElement>(null);
-  const { viewportRef, sortedMessages, handleScroll } = useMessageScroll(
-    conversationId,
-    messages,
-    isLoading,
-    isLoadingOlder,
-    loadOlderMessages,
-    stackRef,
+  const {
+    viewportRef,
+    sortedMessages,
+    handleScroll,
+    scrollToBottom,
+    showScrollButton,
+  } = useMessageScroll(
+      conversationId,
+      messages,
+      isLoading,
+      isLoadingOlder,
+      loadOlderMessages,
+      stackRef,
+  );
+  useMessageSeen(
+      sortedMessages,
+      currentUsername,
+      conversationId,
+      conversationType === 0 &&
+      !isLoading &&
+      !searchQuery.trim()
   );
   const filteredMessages = searchQuery.trim()
     ? sortedMessages.filter((message) =>
         message.mes.toLocaleLowerCase().includes(searchQuery.trim().toLocaleLowerCase()),
       )
-    : sortedMessages;
-  const jumpToMessage = (messageId: string | number) => {
-    const target = document.getElementById(`chat-message-${encodeURIComponent(String(messageId))}`);
-    if (target && viewportRef.current?.contains(target)) {
-      target.scrollIntoView({ behavior: "smooth", block: "center" });
+    : sortedMessages;const jumpToMessage = (messageId: string | number) => {
+    const target = document.getElementById(
+        `chat-message-${encodeURIComponent(String(messageId))}`
+    );
+
+    if (!target || !viewportRef.current?.contains(target)) {
+      return;
     }
+
+    target.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+
+    target.animate(
+        [
+          {
+            backgroundColor: "transparent",
+          },
+          {
+            backgroundColor: "rgba(124, 58, 237, 0.15)",
+          },
+          {
+            backgroundColor: "transparent",
+          },
+        ],
+        {
+          duration: 1800,
+          easing: "ease-in-out",
+        }
+    );
   };
   const findReplyTarget = (message: typeof messages[number]) => {
     const reply = message.replyTo;
@@ -52,11 +94,27 @@ export const MessageList: React.FC<MessageListProps> = ({
             (reply.clientId && item.clientId === reply.clientId)
     );
   };
+  const pinnedMessage = sortedMessages.find(
+      (message) => message.isPinned && !message.isRecalled
+  );
 
   return (
+      <>
+        {pinnedMessage && onPin && !searchQuery.trim() && (
+            <PinnedMessageBar
+                message={pinnedMessage}
+                onJump={() =>
+                    (onJumpToMessage ?? jumpToMessage)(
+                        pinnedMessage.id
+                    )
+                }
+                onUnpin={() => onPin(pinnedMessage)}
+            />
+        )}
+          <div className="relative flex min-h-0 flex-1 flex-col">
     <div
-      className="message-area"
-      ref={viewportRef}
+        className="message-area min-h-0 flex-1 overflow-y-auto"
+        ref={viewportRef}
       onScroll={handleScroll}
       aria-live="polite"
     >
@@ -103,6 +161,8 @@ export const MessageList: React.FC<MessageListProps> = ({
                     }}
                     onCallBack={onCallBack}
                     onRecall={onRecall}
+                    onEdit={onEdit}
+                    onPin={onPin}
                 />
             );
           })}
@@ -120,6 +180,39 @@ export const MessageList: React.FC<MessageListProps> = ({
         </div>
       )}
     </div>
+        {/* Cuộn xuống tin nhắn mới nhất */}
+        <button
+            type="button"
+            onClick={scrollToBottom}
+            title={t("chat.scroll_to_bottom")}
+            aria-label={t("chat.scroll_to_bottom")}
+            tabIndex={showScrollButton ? 0 : -1}
+            aria-hidden={!showScrollButton}
+            className={`
+            absolute bottom-5  left-1/2 -translate-x-1/2 z-30
+            grid size-11 place-items-center
+            rounded-full border border-[var(--border)]
+            bg-[var(--card-bg)]
+            text-[var(--accent)]
+            shadow-[0_4px_16px_rgba(0,0,0,0.14)]
+            cursor-pointer
+            transition-all duration-200
+            hover:scale-110
+            hover:bg-[var(--accent)]
+            hover:text-white
+            active:scale-95
+            ${
+                showScrollButton
+                    ? "translate-y-0 opacity-100"
+                    : "pointer-events-none translate-y-3 opacity-0"
+            }
+        `}
+        >
+          <ArrowDown size={21} strokeWidth={2.2} />
+        </button>
+      </div>
+    </>
   );
+
 };
 export default MessageList;

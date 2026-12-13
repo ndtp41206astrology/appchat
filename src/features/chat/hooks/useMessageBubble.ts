@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { parseStickerMessage } from "../utils/stickerMessage.ts";
 import type { MouseEvent as ReactMouseEvent } from "react";
+import {canEditText} from "../utils/messageEdit.ts";
+import {canPinMessage} from "../utils/messagePin.ts";
 
 const formatTime = (value: string) => {
   const date = new Date(value);
@@ -84,7 +86,7 @@ export const useMessageBubble = ({
   onJumpToMessage,
   replyTargetExists = false,
   onCallBack,
-                                   onRecall
+                                   onRecall,  onEdit, onPin,
 }: MessageBubbleProps) => {
   const { t } = useTranslation();
   const [expandedImage, setExpandedImage] = useState<ChatAttachment | null>(
@@ -97,6 +99,9 @@ export const useMessageBubble = ({
   const [expandedReactionEmoji, setExpandedReactionEmoji] = useState<
     string | null
   >(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editText, setEditText] = useState("");
+  const [editError, setEditError] = useState(false);
 
   const [isRecallOpen, setIsRecallOpen] = useState(false);
 
@@ -107,6 +112,17 @@ export const useMessageBubble = ({
   }, [message.mes]);
 
   const isMine = message.name === currentUsername;
+
+  const canPin = !!onPin && canPinMessage(message);
+
+  const handlePin = () => {
+    setIsMenuOpen(false);
+
+    if (!canPin) return;
+
+    onPin?.(message);
+  };
+
   //quyền thu hồi
   const canRecall =
       isMine &&
@@ -169,6 +185,47 @@ export const useMessageBubble = ({
       closeImage();
     }
   };
+
+  const canEdit =
+      isMine &&
+      !!onEdit &&
+      canEditText(message);
+
+  const openEdit = () => {
+    setIsMenuOpen(false);
+    setIsEmojiPickerOpen(false);
+    setEditText(message.mes);
+    setEditError(false);
+    setIsEditing(true);
+  };
+
+  const cancelEdit = () => {
+    setIsEditing(false);
+    setEditText("");
+    setEditError(false);
+  };
+
+  const confirmEdit = () => {
+    if (!canEdit || !onEdit) return;
+
+    const text = editText.trim();
+
+    if (!text) return;
+
+    if (text === message.mes) {
+      cancelEdit();
+      return;
+    }
+
+    const success = onEdit(message, text);
+
+    if (!success) {
+      setEditError(true);
+      return;
+    }
+
+    cancelEdit();
+  };
   return {
     t,
     message,
@@ -207,6 +264,16 @@ export const useMessageBubble = ({
     openRecall,
     closeRecall,
     confirmRecall,
+    canEdit,
+    isEditing,
+    editText,
+    setEditText,
+    editError,
+    openEdit,
+    cancelEdit,
+    confirmEdit,
+    canPin,
+    handlePin,
   };
 };
 

@@ -1,27 +1,24 @@
 import {
+  CheckCheck,
   Download,
   FileText,
   Forward,
   MoreVertical,
   Reply,
-  Smile, Undo2,
+  Smile,
+  Undo2,
   Users,
   X,
 } from "lucide-react";
 import type { MessageBubbleViewProps } from "../hooks/useMessageBubble";
 import EmojiPicker from "emoji-picker-react";
 import { splitTextByMentions } from "../../../utils/mention";
-import {parseCallHistory} from "../utils/callHistory.ts";
-import {CallHistoryMessage} from "./CallHistoryMessage.tsx";
-import {RecallMessageModal} from "./RecallMessageModal.tsx";
+import { parseCallHistory } from "../utils/callHistory.ts";
+import { CallHistoryMessage } from "./CallHistoryMessage.tsx";
+import { RecallMessageModal } from "./RecallMessageModal.tsx";
 
 const SYSTEM_PREFIX = "[SYSTEM]";
-const quickReactions = [
-  "👍",
-  "❤️",
-  "😂",
-  "😮",
-];
+const quickReactions = ["👍", "❤️", "😂", "😮"];
 const actionButton = `
   grid size-9 place-items-center
   rounded-full border border-[var(--border)]
@@ -86,6 +83,16 @@ export const MessageBubble = ({
   openRecall,
   closeRecall,
   confirmRecall,
+  canEdit,
+  isEditing,
+  editText,
+  setEditText,
+  editError,
+  openEdit,
+  cancelEdit,
+  confirmEdit,
+  canPin,
+  handlePin,
 }: MessageBubbleViewProps) => {
   const messageId = `chat-message-${encodeURIComponent(String(message.id))}`;
   const callHistory = parseCallHistory(message.mes);
@@ -102,14 +109,10 @@ export const MessageBubble = ({
     return (
       <article
         id={messageId}
-        className={`message-row ${
-          isMine ? "message-row-mine" : ""
-        }`}
+        className={`message-row ${isMine ? "message-row-mine" : ""}`}
       >
         <div
-          className={`message-content ${
-            isMine ? "message-content-mine" : ""
-          }`}
+          className={`message-content ${isMine ? "message-content-mine" : ""}`}
         >
           <CallHistoryMessage
             history={callHistory}
@@ -117,10 +120,7 @@ export const MessageBubble = ({
             onCallBack={onCallBack}
           />
 
-          <time
-            className="message-time"
-            dateTime={message.createAt}
-          >
+          <time className="message-time" dateTime={message.createAt}>
             {time}
           </time>
         </div>
@@ -130,39 +130,35 @@ export const MessageBubble = ({
 
   if (message.isRecalled) {
     return (
-        <article
-            id={messageId}
-            className={`message-row ${
-                isMine ? "message-row-mine" : ""
-            }`}
+      <article
+        id={messageId}
+        className={`message-row ${isMine ? "message-row-mine" : ""}`}
+      >
+        <div
+          className={`message-content w-fit ${
+            isMine ? "message-content-mine" : ""
+          }`}
         >
           <div
-              className={`message-content w-fit ${
-                  isMine ? "message-content-mine" : ""
-              }`}
-          >
-            <div className="flex items-center gap-2
+            className="flex items-center gap-2
                     rounded-2xl border border-[var(--border)]
                     bg-transparent px-4 py-2.5
-                    text-xs italic text-[var(--text-subtle)]">
+                    text-xs italic text-[var(--text-subtle)]"
+          >
+            <Undo2 size={14} />
 
-              <Undo2 size={14} />
-
-              <span>
-                       {isMine
-                           ? t("chat.recalled_by_you")
-                           : t("chat.recalled_by_user", { name: message.name })}
-                    </span>
-            </div>
-
-            <time
-                className="message-time"
-                dateTime={message.createAt}
-            >
-              {time}
-            </time>
+            <span>
+              {isMine
+                ? t("chat.recalled_by_you")
+                : t("chat.recalled_by_user", { name: message.name })}
+            </span>
           </div>
-        </article>
+
+          <time className="message-time" dateTime={message.createAt}>
+            {time}
+          </time>
+        </div>
+      </article>
     );
   }
 
@@ -196,7 +192,7 @@ export const MessageBubble = ({
         ${isMine ? "message-row-mine" : ""}
         ${isMenuOpen || isEmojiPickerOpen ? "z-50" : "hover:z-20"}
       `}
-      >
+    >
       <div
         className={`message-content relative w-fit ${isMine ? "message-content-mine" : ""}`}
       >
@@ -232,12 +228,12 @@ export const MessageBubble = ({
             </span>
 
             <span className="line-clamp-2 max-w-full break-words text-[var(--text-h)]">
-             {message.replyTo.isRecalled
-                 ? t("chat.message_recalled")
-                 : message.replyTo.mes ||
-                 (message.replyTo.attachments?.length
-                     ? t("chat.reply_attachment")
-                     : t("chat.reply_empty_original"))}
+              {message.replyTo.isRecalled
+                ? t("chat.message_recalled")
+                : message.replyTo.mes ||
+                  (message.replyTo.attachments?.length
+                    ? t("chat.reply_attachment")
+                    : t("chat.reply_empty_original"))}
             </span>
 
             {!replyTargetExists && (
@@ -261,9 +257,69 @@ export const MessageBubble = ({
             </div>
           ) : (
             <span className="attachment-unavailable" role="status">
-           {t("chat.sticker_load_error")}
+              {t("chat.sticker_load_error")}
             </span>
           )
+        ) : isEditing ? (
+          <div
+            className="w-72 max-w-full rounded-2xl
+        border border-[var(--accent)]
+        bg-[var(--card-bg)] p-3 shadow-sm"
+          >
+            <textarea
+              autoFocus
+              rows={3}
+              value={editText}
+              onChange={(event) => setEditText(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing) return;
+
+                if (event.key === "Escape") {
+                  cancelEdit();
+                }
+
+                if (event.key === "Enter" && !event.shiftKey) {
+                  event.preventDefault();
+                  confirmEdit();
+                }
+              }}
+              aria-label={t("chat.edit_action")}
+              className="w-full resize-none bg-transparent
+                text-sm leading-6 text-[var(--text-h)]
+                outline-none"
+            />
+
+            {editError && (
+              <p className="mb-2 text-xs text-red-500">
+                {t("chat.edit_error")}
+              </p>
+            )}
+
+            <div className="mt-2 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={cancelEdit}
+                className="rounded-xl px-4 py-2
+                    text-xs font-medium text-[var(--text)]
+                    hover:bg-[var(--surface-muted)]"
+              >
+                {t("chat.cancel")}
+              </button>
+
+              <button
+                type="button"
+                onClick={confirmEdit}
+                disabled={!editText.trim()}
+                className="rounded-xl bg-[var(--accent)]
+                    px-4 py-2 text-xs font-medium text-white
+                    transition hover:opacity-90
+                    disabled:cursor-not-allowed
+                    disabled:opacity-40"
+              >
+                {t("chat.save")}
+              </button>
+            </div>
+          </div>
         ) : message.mes ? (
           <p className="message-bubble">
             {textParts.map((part, index) => {
@@ -355,9 +411,20 @@ export const MessageBubble = ({
 
                 if (attachment.kind === "audio") {
                   return (
-                    <div key={key} className="flex min-w-0 max-w-full items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-2">
-                      <span className="shrink-0 text-xs font-medium text-[var(--text-h)]">{t("chat.voice_message")}</span>
-                      <audio controls preload="metadata" src={attachment.url} className="h-9 min-w-0 max-w-full" aria-label={t("chat.voice_message")} />
+                    <div
+                      key={key}
+                      className="flex min-w-0 max-w-full items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-2"
+                    >
+                      <span className="shrink-0 text-xs font-medium text-[var(--text-h)]">
+                        {t("chat.voice_message")}
+                      </span>
+                      <audio
+                        controls
+                        preload="metadata"
+                        src={attachment.url}
+                        className="h-9 min-w-0 max-w-full"
+                        aria-label={t("chat.voice_message")}
+                      />
                     </div>
                   );
                 }
@@ -482,166 +549,214 @@ export const MessageBubble = ({
           </span>
         )}
 
-        <time className="message-time" dateTime={message.createAt}>
-          {time}
-        </time>
+        <div className="flex items-end gap-1">
+          {message.isEdited && (
+            <span
+              className="text-[10px] italic
+            text-[var(--text-subtle)]"
+            >
+              {t("chat.edited")}
+            </span>
+          )}
+          <time className="message-time" dateTime={message.createAt}>
+            {time}
+          </time>
+
+          {isMine && message.isSeen && (
+            <div
+              className="flex items-center gap-1
+            text-[11px] text-[var(--text-subtle)]"
+            >
+              <CheckCheck size={14} className="text-[var(--accent)]" />
+              {t("chat.seen")}
+            </div>
+          )}
+        </div>
 
         {/* Message Action Bar */}
-        {(onReply || onForward || onToggleReaction || canRecall) && (
+        {!isEditing &&
+          (onReply ||
+            onForward ||
+            onToggleReaction ||
+            canRecall ||
+            canEdit ||
+            canPin) && (
             <div
-                className={`absolute top-1/2 z-30 flex -translate-y-1/2
+              className={`absolute top-1/2 z-30 flex -translate-y-1/2
       items-center gap-1.5 px-2 transition-opacity duration-150
       ${isMine ? "right-full" : "left-full"}
       ${
-                    isMenuOpen || isEmojiPickerOpen
-                        ? "opacity-100"
-                        : "md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
-                }`}
+        isMenuOpen || isEmojiPickerOpen
+          ? "opacity-100"
+          : "md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+      }`}
             >
               {/* Cảm xúc */}
               {onToggleReaction && (
-                  <div className="relative">
-                    <button
-                        type="button"
-                        className={actionButton}
-                        title={t("chat.react_action")}
-                        aria-label={t("chat.react_action")}
-                        onClick={() => {
-                          setIsMenuOpen(false);
-                          setIsEmojiPickerOpen((open) => !open);
-                        }}
-                    >
-                      <Smile size={19} />
-                    </button>
+                <div className="relative">
+                  <button
+                    type="button"
+                    className={actionButton}
+                    title={t("chat.react_action")}
+                    aria-label={t("chat.react_action")}
+                    onClick={() => {
+                      setIsMenuOpen(false);
+                      setIsEmojiPickerOpen((open) => !open);
+                    }}
+                  >
+                    <Smile size={19} />
+                  </button>
 
-                    {isEmojiPickerOpen && (
-                        <div
-                            className={`absolute bottom-full z-50 mb-3
+                  {isEmojiPickerOpen && (
+                    <div
+                      className={`absolute bottom-full z-50 mb-3
               w-max rounded-2xl shadow-lg
               ${isMine ? "right-0" : "left-0"}`}
-                        >
-                          <EmojiPicker
-                              reactionsDefaultOpen
-                              allowExpandReactions
-                              reactions={quickReactions}
-                              onReactionClick={handleReaction}
-                              onEmojiClick={handleReaction}
-                              width="min(320px, 90vw)"
-                              height={360}
-                              previewConfig={{ showPreview: false }}
-                              searchPlaceHolder={t("chat.search_emoji")}
-                          />
-                        </div>
-                    )}
-                  </div>
+                    >
+                      <EmojiPicker
+                        reactionsDefaultOpen
+                        allowExpandReactions
+                        reactions={quickReactions}
+                        onReactionClick={handleReaction}
+                        onEmojiClick={handleReaction}
+                        width="min(320px, 90vw)"
+                        height={360}
+                        previewConfig={{ showPreview: false }}
+                        searchPlaceHolder={t("chat.search_emoji")}
+                      />
+                    </div>
+                  )}
+                </div>
               )}
 
               {/* Trả lời */}
               {onReply && (
-                  <button
-                      type="button"
-                      className={actionButton}
-                      title={t("chat.reply_action")}
-                      aria-label={t("chat.reply_action")}
-                      onClick={() => {
-                        setIsMenuOpen(false);
-                        setIsEmojiPickerOpen(false);
-                        onReply(message);
-                      }}
-                  >
-                    <Reply size={19} strokeWidth={2.5} />
-                  </button>
+                <button
+                  type="button"
+                  className={actionButton}
+                  title={t("chat.reply_action")}
+                  aria-label={t("chat.reply_action")}
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    setIsEmojiPickerOpen(false);
+                    onReply(message);
+                  }}
+                >
+                  <Reply size={19} strokeWidth={2.5} />
+                </button>
               )}
 
               {/* Menu ba chấm */}
-              {(onForward || canRecall) && (
-                  <div
-                      className="relative"
-                      onBlur={(event) => {
-                        if (!event.currentTarget.contains(event.relatedTarget)) {
-                          setIsMenuOpen(false);
-                        }
-                      }}
-                      onKeyDown={(event) => {
-                        if (event.key === "Escape") {
-                          setIsMenuOpen(false);
-                        }
-                      }}
+              {(onForward || canRecall || canEdit || canPin) && (
+                <div
+                  className="relative"
+                  onBlur={(event) => {
+                    if (!event.currentTarget.contains(event.relatedTarget)) {
+                      setIsMenuOpen(false);
+                    }
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") {
+                      setIsMenuOpen(false);
+                    }
+                  }}
+                >
+                  <button
+                    type="button"
+                    className={actionButton}
+                    title={t("chat.message_actions")}
+                    aria-label={t("chat.message_actions")}
+                    aria-expanded={isMenuOpen}
+                    onClick={() => {
+                      setIsEmojiPickerOpen(false);
+                      setIsMenuOpen((open) => !open);
+                    }}
                   >
-                    <button
-                        type="button"
-                        className={actionButton}
-                        title={t("chat.message_actions")}
-                        aria-label={t("chat.message_actions")}
-                        aria-expanded={isMenuOpen}
-                        onClick={() => {
-                          setIsEmojiPickerOpen(false);
-                          setIsMenuOpen((open) => !open);
-                        }}
-                    >
-                      <MoreVertical size={20} />
-                    </button>
+                    <MoreVertical size={20} />
+                  </button>
 
-                    {isMenuOpen && (
-                        <div
-                            className="absolute bottom-full left-1/2 z-50
+                  {isMenuOpen && (
+                    <div
+                      className="absolute bottom-full left-1/2 z-50
               mb-3 w-48 -translate-x-1/2
               rounded-2xl border border-[var(--border)]
               bg-[var(--card-bg)] p-2
               shadow-[0_6px_24px_rgba(0,0,0,0.18)]"
-                        >
-                          {/* Mũi tên phía dưới */}
-                          <div
-                              className="absolute -bottom-2 left-1/2
+                    >
+                      {/* Mũi tên phía dưới */}
+                      <div
+                        className="absolute -bottom-2 left-1/2
                 size-4 -translate-x-1/2 rotate-45
                 rounded-br-sm border-r border-b
                 border-[var(--border)]
                 bg-[var(--card-bg)]"
-                          />
+                      />
 
-                          <div className="relative z-10">
-                            {/* Thu hồi */}
-                            {canRecall && (
-                                <button
-                                    type="button"
-                                    className={menuItem}
-                                    onClick={() => {
-                                      setIsMenuOpen(false);
-                                      openRecall();
-                                    }}
-                                >
-                                  {t("chat.recall_action")}
-                                </button>
-                            )}
+                      <div className="relative z-10">
+                        {/* Thu hồi */}
+                        {canRecall && (
+                          <button
+                            type="button"
+                            className={menuItem}
+                            onClick={() => {
+                              setIsMenuOpen(false);
+                              openRecall();
+                            }}
+                          >
+                            {t("chat.recall_action")}
+                          </button>
+                        )}
+                        {/* Chỉnh sửa */}
+                        {canEdit && (
+                          <button
+                            type="button"
+                            onClick={openEdit}
+                            className={menuItem}
+                          >
+                            {t("chat.edit_action")}
+                          </button>
+                        )}
+                        {/* Ghim tin nhắn */}
+                        {canPin && (
+                          <button
+                            type="button"
+                            onClick={handlePin}
+                            className={menuItem}
+                          >
+                            {message.isPinned
+                              ? t("chat.unpin_action")
+                              : t("chat.pin_action")}
+                          </button>
+                        )}
 
-                            {/* Chuyển tiếp */}
-                            {onForward && (
-                                <button
-                                    type="button"
-                                    className={menuItem}
-                                    onClick={() => {
-                                      setIsMenuOpen(false);
-                                      onForward(message);
-                                    }}
-                                >
-                                  {t("chat.forward_action")}
-                                </button>
-                            )}
-                          </div>
-                        </div>
-                    )}
-                  </div>
+                        {/* Chuyển tiếp */}
+                        {onForward && (
+                          <button
+                            type="button"
+                            className={menuItem}
+                            onClick={() => {
+                              setIsMenuOpen(false);
+                              onForward(message);
+                            }}
+                          >
+                            {t("chat.forward_action")}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
               )}
             </div>
-        )}
+          )}
       </div>
 
       {isRecallOpen && (
-          <RecallMessageModal
-              onConfirm={confirmRecall}
-              onCancel={closeRecall}
-              hasError={recallError}
-          />
+        <RecallMessageModal
+          onConfirm={confirmRecall}
+          onCancel={closeRecall}
+          hasError={recallError}
+        />
       )}
 
       {expandedImage && (
