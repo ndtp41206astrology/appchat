@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject, } from "react";
+import {useEffect, useLayoutEffect, useMemo, useRef, type RefObject, useState,} from "react";
 import type { ChatMessage } from "../types/chat";
 
 export const useMessageScroll = (
@@ -15,6 +15,7 @@ export const useMessageScroll = (
   const previousLastId = useRef<string | number | undefined>(undefined);
   const previousConversation = useRef(conversationId);
   const nearBottom = useRef(true);
+  const [showScrollButton, setShowScrollButton] = useState(false);
 
   const sortedMessages = useMemo(() => {
     return [...messages].sort((a, b) => {
@@ -94,16 +95,51 @@ export const useMessageScroll = (
     sortedMessages,
     loadOlderMessages,
   ]);
+
+  // cuộn xuống cuối
+  const scrollToBottom = () => {
+    const viewport = viewportRef.current;
+
+    if (!viewport) return;
+
+    viewport.scrollTo({
+      top: viewport.scrollHeight,
+      behavior: "smooth",
+    });
+  };
+
   const handleScroll = () => {
     const viewport = viewportRef.current;
-    if (!viewport) return;
-    nearBottom.current =
-      viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight < 100;
 
-    if (viewport.scrollTop <= 12) {
+    if (!viewport) return;
+
+    const distanceToBottom =
+        viewport.scrollHeight -
+        viewport.scrollTop -
+        viewport.clientHeight;
+
+    nearBottom.current = distanceToBottom < 100;
+
+    setShowScrollButton(distanceToBottom > 200);
+
+    if (
+        viewport.scrollTop <= 12 &&
+        !isLoading &&
+        !isLoadingOlder
+    ) {
       loadOlderMessages();
     }
   };
 
-  return { viewportRef, sortedMessages, handleScroll };
+  useEffect(() => {
+    setShowScrollButton(false);
+  }, [conversationId]);
+
+
+  return {
+    viewportRef,
+    sortedMessages,
+    handleScroll,
+    showScrollButton,
+    scrollToBottom, };
 };

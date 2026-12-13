@@ -164,8 +164,6 @@
     "back_to_info": "Quay lại thông tin cuộc trò chuyện",
     "preview_sticker": "[Sticker]",
     "recall_action": "Gỡ",
-    "pin_action": "Ghim",
-    "report_action": "Báo cáo",
     "search_emoji": "Tìm cảm xúc...",
     "message_recalled": "Tin nhắn đã được thu hồi",
     "recall_label": "Thu hồi tin nhắn",
@@ -179,7 +177,15 @@
     "recalled_by_user": "{{name}} đã thu hồi một tin nhắn",
     "sticker_alt": "Nhãn dán",
     "sticker_load_error": "Không tải được nhãn dán.",
-    "seen": "Đã xem"
+    "seen": "Đã xem",
+    "edit_action": "Chỉnh sửa",
+    "edited": "Đã chỉnh sửa",
+    "edit_error": "Không thể chỉnh sửa tin nhắn. Vui lòng thử lại.",
+    "save": "Lưu",
+    "pin_action": "Ghim",
+    "unpin_action": "Bỏ ghim",
+    "pinned_message": "Tin nhắn đã ghim",
+    "scroll_to_bottom": "Cuộn đến tin nhắn mới nhất"
 
   },
   "create_room": {

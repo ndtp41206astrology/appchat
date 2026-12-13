@@ -200,7 +200,14 @@
     "recalled_by_user": "{{name}} unsent a message",
     "sticker_alt": "Sticker",
     "sticker_load_error": "Unable to load sticker.",
-    "seen": "Seen"
+    "seen": "Seen",
+    "edit_action": "Edit",
+    "edited": "Edited",
+    "edit_error": "Unable to edit the message. Please try again.",
+    "save": "Save",
+    "unpin_action": "Unpin",
+    "pinned_message": "Pinned message",
+    "scroll_to_bottom": "Scroll to latest message"
   },
   "create_room": {
     "title": "Create New Room",

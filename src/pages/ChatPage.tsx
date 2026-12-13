@@ -44,7 +44,9 @@ export const ChatPage = () => {
     toggleReaction,
     isBlockedByOther,
     saveCallHistory,
-    handleRecallMessage
+    handleRecallMessage,
+    handleEditMessage,
+    handlePinMessage,
   } = useChat();
 
   const {
@@ -167,6 +169,8 @@ export const ChatPage = () => {
                     : undefined
               }
               onRecall={handleRecallMessage}
+              onEdit={handleEditMessage}
+              onPin={handlePinMessage}
             />
             {sendError && (
               <p role="alert">
