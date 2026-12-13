@@ -23,6 +23,7 @@ export const MessageComposer = ({
     selectionError,
     images,
     documents,
+    videos,
     voice,
     isStickerOpen,
     imageInputRef,
@@ -35,7 +36,7 @@ export const MessageComposer = ({
     handleSelectSticker,
     handleDraftChange,
     handleSubmit,
-    handleImagesSelected,
+    handleMediaSelected,
     handleDocumentsSelected,
     removeImage,
     removeDocument,
@@ -49,6 +50,7 @@ export const MessageComposer = ({
     selectedMentionIndex,
     handleSelectMention,
     handleComposerKeyDown,
+    removeVideo,
   } = useMessageComposer(onSendMessage, replyTarget, onCancelReply, roomMembers, currentUsername,);
   if (isBlockedByMe) {
     return (
@@ -116,9 +118,11 @@ export const MessageComposer = ({
 
       <AttachmentPreview
         images={images}
+        videos={videos}
         documents={documents}
         removeImage={removeImage}
         removeDocument={removeDocument}
+        removeVideo={removeVideo}
       />
       {(voice.recording || voice.uploading || voice.previewUrl || voice.error) && (
         <div className="mx-3 mb-2 flex min-w-0 items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 sm:mx-7">
@@ -171,9 +175,9 @@ export const MessageComposer = ({
           ref={imageInputRef}
           className="attachment-file-input"
           type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif"
+          accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime,video/ogg"
           multiple
-          onChange={handleImagesSelected}
+          onChange={handleMediaSelected}
           tabIndex={-1}
           aria-hidden="true"
         />

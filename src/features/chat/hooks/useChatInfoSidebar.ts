@@ -182,29 +182,54 @@ export const useChatInfoSidebar = ({
 
       list.forEach((att, attIndex) => {
         if (!att?.url) return;
+        
+        const mime = att.mimeType?.toLowerCase() ?? "";
+        const isAudio =
+          att.kind === "audio" ||
+          mime.startsWith("audio/") ||
+          /\.(mp3|wav|aac|m4a|flac|opus)(\?|$)/i.test(att.url);
+
+        if (isAudio) {
+          return;
+        }
 
         const isImage =
           att.kind === "image" ||
           (att.mimeType?.toLowerCase().startsWith("image/") ?? false) ||
           /\.(png|jpe?g|gif|webp|bmp|svg)(\?|$)/i.test(att.url);
 
-        const item: ChatSharedItem = {
+        const isVideo =
+          att.kind === "video" ||
+          (att.mimeType?.toLowerCase().startsWith("video/") ?? false) ||
+          /\.(mp4|webm|mov|ogg|m4v)(\?|$)/i.test(att.url);
+
+        if (isImage || isVideo) {
+          media.push({
+            id: `${msg.id ?? msgIndex}-${attIndex}-${att.name}`,
+            name: att.name || (isVideo ? "Video" : "Hình ảnh"),
+            url: att.url,
+            type: isVideo ? "video" : "image",
+            sizeLabel: formatFileSize(att.size),
+            uploadedAt: msg.createAt,
+          });
+          return;
+        } 
+        if (
+          att.kind === "audio" ||
+          att.mimeType?.toLowerCase().startsWith("audio/")
+        ) {
+          return;
+        }
+        files.push({
           id: `${msg.id ?? msgIndex}-${attIndex}-${att.name}`,
           name: att.name || "Tệp đính kèm",
           url: att.url,
-          type: isImage ? "image" : "file",
+          type: "file",
           sizeLabel: formatFileSize(att.size),
           uploadedAt: msg.createAt,
-        };
-
-        if (isImage) {
-          media.push(item);
-        } else {
-          files.push(item);
-        }
+        });
       });
     });
-
     return { mediaItems: media, fileItems: files };
   }, [messages]);
 

@@ -31,7 +31,13 @@ const DOCUMENT_MIME_TYPES: Record<string, string> = {
   pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
   txt: "text/plain",
 };
-
+const MAX_VIDEO_SIZE = 50*1024*1024;
+const VIDEO_TYPES = new Set ([
+  "video/mp4", 
+  "video/webm",
+  "video/quicktime",
+  "video/ogg",
+])
 export const validateImageFile = (file: File): string | null => {
   if (!IMAGE_TYPES.has(file.type)) {
     return "chat.image_invalid_type";
@@ -60,17 +66,28 @@ export const validateDocumentFile = (file: File): string | null => {
   }
   return null;
 };
-
+export const validateVideoFile = (file:File): string | null => {
+  if(!VIDEO_TYPES.has(file.type)) {
+    return "chat.video_invalid_type";
+  }
+  if (file.size >MAX_VIDEO_SIZE) {
+    return "chat.video_too_large";
+  }
+  return null;
+}
 export const uploadToCloudinary = async (
   file: File,
   resourceType: CloudinaryResourceType,
 ): Promise<CloudinaryAttachment> => {
   const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME?.trim();
+  const isVideoFile = file.type.startsWith("video/")
   const uploadPreset =
     (resourceType === "raw"
       ? import.meta.env.VITE_CLOUDINARY_RAW_UPLOAD_PRESET?.trim()
       : resourceType === "video"
+        ? isVideoFile
         ? import.meta.env.VITE_CLOUDINARY_VIDEO_UPLOAD_PRESET?.trim()
+        : import.meta.env.VITE_CLOUDINARY_VOICE_UPLOAD_PRESET?.trim()
         : undefined) || import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET?.trim();
   if (!cloudName || !uploadPreset) {
     throw new Error("chat.cloudinary_not_configured");
@@ -94,9 +111,9 @@ export const uploadToCloudinary = async (
   if (url.protocol !== "https:") {
     throw new Error("chat.upload_invalid_url");
   }
-
+  
   return {
-    kind: resourceType === "image" ? "image" : resourceType === "video" ? "audio" : "document",
+    kind: resourceType === "image" ? "image" : resourceType === "video" ? isVideoFile ? "video" : "audio" : "document",
     url: url.toString(),
     publicId: result.public_id,
     name: result.original_filename || file.name,
