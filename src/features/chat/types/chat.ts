@@ -53,6 +53,7 @@ export interface ChatMessage {
   forwardedFrom?: MessageMetadata["forwardedFrom"];
   reactions?: MessageMetadata["reactions"];
   isRecalled?: boolean;
+  isSeen?: boolean;
 }
 
 export interface MessageBubbleProps {

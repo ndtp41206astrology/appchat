@@ -178,7 +178,9 @@
     "recalled_by_you": "Bạn đã thu hồi một tin nhắn",
     "recalled_by_user": "{{name}} đã thu hồi một tin nhắn",
     "sticker_alt": "Nhãn dán",
-    "sticker_load_error": "Không tải được nhãn dán."
+    "sticker_load_error": "Không tải được nhãn dán.",
+    "seen": "Đã xem"
+
   },
   "create_room": {
     "title": "Tạo phòng chat mới",

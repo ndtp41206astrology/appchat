@@ -46,6 +46,7 @@ import {isCallMessage} from "../utils/callSignal.ts";
 import type {CallHistory} from "../types/call.ts";
 import {createCallHistory, getCallHistoryText, parseCallHistory} from "../utils/callHistory.ts";
 import {applyRecallMessages, createRecallMessage, isRecallMessage, parseRecallMessage} from "../utils/messageRecall.ts";
+import {getSeenMessageId, isSeenMessage, parseSeenMessage} from "../utils/messageSeen.ts";
 
 const EMPTY_MESSAGES: ChatMessage[] = [];
 
@@ -99,6 +100,10 @@ export const useChat = () => {
     (item) => item.name === activeConversationId,
   );
   const conversation = conversations[conversationIndex];
+  // seen tn
+  const [seenMessages, setSeenMessages] = useState<
+      Record<string, Record<string, boolean>>
+  >({});
   // key lưu tn
   const activeKey = conversation
     ? `${conversation.type}-${conversation.name}`
@@ -158,6 +163,41 @@ export const useChat = () => {
   const messagesWithRecall = useMemo(() => {
     return applyRecallMessages(messagesWithReactions);
   }, [messagesWithReactions]);
+
+  const messagesWithSeen = useMemo(() => {
+    if (!activeKey || conversation?.type !== 0) {
+      return messagesWithRecall;
+    }
+
+    const seen =
+        seenMessages[`${currentUsername}-${activeKey}`];
+
+    if (!seen) return messagesWithRecall;
+
+    const latestSeen = [...messagesWithRecall]
+        .filter((message) =>
+            message.name === currentUsername &&
+            !message.isRecalled &&
+            seen[getSeenMessageId(message)]
+        )
+        .sort((a, b) =>
+            Date.parse(b.createAt) - Date.parse(a.createAt)
+        )[0];
+
+    if (!latestSeen) return messagesWithRecall;
+
+    return messagesWithRecall.map((message) =>
+        message === latestSeen
+            ? { ...message, isSeen: true }
+            : message
+    );
+  }, [
+    messagesWithRecall,
+    seenMessages,
+    activeKey,
+    conversation?.type,
+    currentUsername,
+  ]);
 
   console.log("Tin nhắn sau khi xử lý:", messagesWithRecall);
 
@@ -315,12 +355,29 @@ export const useChat = () => {
       for (const item of rawMessages) {
         const message = normalizeIncomingMessage(item);
 
-        if (message) {
-          saveReply(request.key, message);
-          history.push(message);
-        }
-      }
+        if (!message) continue;
 
+        if (isSeenMessage(message.mes)) {
+          const messageId = parseSeenMessage(message.mes);
+
+          if (
+              messageId &&
+              message.type === 0 &&
+              message.name === request.name &&
+              message.to === currentUsername
+          ) {
+            saveSeenMessage(
+                `${currentUsername}-${request.key}`,
+                messageId
+            );
+          }
+
+          continue;
+        }
+
+        saveReply(request.key, message);
+        history.push(message);
+      }
       if (request.page === 1 && request.event === "GET_PEOPLE_CHAT_MES") {
         const lastControl = history
           .filter(
@@ -489,6 +546,24 @@ export const useChat = () => {
       }
 
       const key = `${message.type}-${name}`;
+
+      if (isSeenMessage(message.mes)) {
+        const messageId = parseSeenMessage(message.mes);
+
+        if (
+            messageId &&
+            message.type === 0 &&
+            message.name !== currentUsername &&
+            message.to === currentUsername
+        ) {
+          saveSeenMessage(
+              `${currentUsername}-${key}`,
+              messageId
+          );
+        }
+
+        return;
+      }
 
       if (isReactionMessage(message.mes) || parseRecallMessage(message.mes)
       ) {
@@ -795,6 +870,25 @@ export const useChat = () => {
     websocketService.send("GET_USER_LIST");
     return true;
   };
+  // lưu trạng thái
+  const saveSeenMessage = useCallback(
+      (key: string, messageId: string) => {
+        setSeenMessages((previous) => {
+          if (previous[key]?.[messageId]) {
+            return previous;
+          }
+
+          return {
+            ...previous,
+            [key]: {
+              ...previous[key],
+              [messageId]: true,
+            },
+          };
+        });
+      },
+      []
+  );
 
 
 
@@ -880,7 +974,7 @@ export const useChat = () => {
   return {
     conversations,
     activeConversationId,
-    messages: messagesWithRecall,
+    messages: messagesWithSeen,
     handleRecallMessage,
     toggleReaction,
     isLoading,

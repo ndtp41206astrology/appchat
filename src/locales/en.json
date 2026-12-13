@@ -199,7 +199,8 @@
     "recalled_by_you": "You unsent a message",
     "recalled_by_user": "{{name}} unsent a message",
     "sticker_alt": "Sticker",
-    "sticker_load_error": "Unable to load sticker."
+    "sticker_load_error": "Unable to load sticker.",
+    "seen": "Seen"
   },
   "create_room": {
     "title": "Create New Room",

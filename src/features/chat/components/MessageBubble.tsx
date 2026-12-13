@@ -1,4 +1,5 @@
 import {
+  CheckCheck,
   Download,
   FileText,
   Forward,
@@ -14,6 +15,7 @@ import { splitTextByMentions } from "../../../utils/mention";
 import {parseCallHistory} from "../utils/callHistory.ts";
 import {CallHistoryMessage} from "./CallHistoryMessage.tsx";
 import {RecallMessageModal} from "./RecallMessageModal.tsx";
+import {useTranslation} from "react-i18next";
 
 const SYSTEM_PREFIX = "[SYSTEM]";
 const quickReactions = [
@@ -426,9 +428,19 @@ export const MessageBubble = ({
           </span>
         )}
 
-        <time className="message-time" dateTime={message.createAt}>
-          {time}
-        </time>
+        <div className="flex flex items-end gap-1">
+          <time className="message-time" dateTime={message.createAt}>
+            {time}
+          </time>
+
+          {isMine && message.isSeen && (
+              <div className="flex items-center gap-1
+            text-[11px] text-[var(--text-subtle)]">
+                <CheckCheck size={14} className="text-[var(--accent)]" />
+                {t("chat.seen")}
+              </div>
+          )}
+        </div>
 
         {/* Message Action Bar */}
         {(onReply || onForward || onToggleReaction || canRecall) && (

@@ -3,6 +3,7 @@ import { useMessageScroll } from "../hooks/useMessageScroll";
 import type { MessageListProps } from "../types/chat";
 import { useTranslation } from "react-i18next";
 import { useRef } from "react";
+import {useMessageSeen} from "../hooks/useMessageSeen.ts";
 
 export const MessageList: React.FC<MessageListProps> = ({
   conversationId,
@@ -30,6 +31,14 @@ export const MessageList: React.FC<MessageListProps> = ({
     isLoadingOlder,
     loadOlderMessages,
     stackRef,
+  );
+  useMessageSeen(
+      sortedMessages,
+      currentUsername,
+      conversationId,
+      conversationType === 0 &&
+      !isLoading &&
+      !searchQuery.trim()
   );
   const filteredMessages = searchQuery.trim()
     ? sortedMessages.filter((message) =>
