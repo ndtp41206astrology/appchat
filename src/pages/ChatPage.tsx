@@ -16,6 +16,7 @@ import { useMessageForwarding } from "../features/chat/hooks/useMessageForwardin
 import {VideoCallModal} from "../features/chat/components/VideoCallModal.tsx";
 import {useVideoCall} from "../features/chat/hooks/useVideoCall.ts";
 import {IncomingCall} from "../features/chat/components/IncomingCall.tsx";
+import { useAppSelector } from "../store/hooks.ts";
 
 export const ChatPage = () => {
   useUserList();
@@ -45,7 +46,14 @@ export const ChatPage = () => {
     isBlockedByOther,
     saveCallHistory
   } = useChat();
-
+  const customNames = useAppSelector((state) => state.contact.customNames);
+  const rawCustomName = conversation?.name
+    ? customNames?.[conversation.name]
+    : undefined;
+  const displayName =
+    typeof rawCustomName === "string" && rawCustomName.trim().length > 0
+      ? rawCustomName.trim()
+      : conversation?.name ?? "";
   const {
     localStream,
     remoteStream,
@@ -127,7 +135,7 @@ export const ChatPage = () => {
         {conversation ? (
           <>
             <ChatHeader
-                name={conversation.name}
+                name={displayName}
                 type={conversation.type}
                 avatarIndex={conversationIndex}
                 roomMembers={roomMembers}
